@@ -1,0 +1,40 @@
+# systemd service — M12 W3 freshdesk_recent hourly refresh.
+#
+# Re-pulls the 10-day FD window for every callback_queue row whose
+# status IN ('pending','in_progress') AND latest interaction.fetched_at
+# < NOW() - 1 hour. UPSERTs into freshdesk_recent.interaction; writes a
+# fetch_log row per attempt for silent-under-coverage detection.
+#
+# Single-writer: voc_freshdesk_recent (mig 067).
+# Pair with: voc-ct-freshdesk-recent-refresh.timer (hourly at :00 UTC).
+# Spec: docs/plans/freshdesk-recent-spec.md §5 cadence.
+
+[Unit]
+Description=VoC Control Tower — freshdesk_recent refresh (M12 W3, hourly)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-freshdesk-recent-refresh \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_freshdesk_recent \
+    -e PG_PASSWORD=${VOC_PG_FRESHDESK_RECENT_PASSWORD} \
+    -e FRESHDESK_API_KEY=${FRESHDESK_API_KEY} \
+    -e FRESHDESK_DOMAIN=${FRESHDESK_DOMAIN} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.freshdesk_recent_sync --mode refresh --max-customers 500
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-freshdesk-recent-refresh
+
+[Install]
+WantedBy=multi-user.target

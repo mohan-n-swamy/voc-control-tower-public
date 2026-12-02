@@ -1,0 +1,177 @@
+<!-- ============================================================================
+  M15 adhoc — "Add Manual VOC" modal markup.
+  Reference copy only. Runtime markup is built by _adhoc.js as a string
+  template (no fetch round-trip; modal must open in <50ms on click).
+  This file is kept in sync with the JS template so reviewers can read the
+  semantic HTML without scanning the JS.
+============================================================================ -->
+<dialog id="adhoc-modal" class="adhoc-modal" aria-labelledby="adhoc-modal-title">
+  <div class="adhoc-modal-inner">
+
+    <header class="adhoc-modal-header">
+      <span class="eyebrow">M15 · Adhoc VOC</span>
+      <h2 id="adhoc-modal-title">Add Manual VOC</h2>
+      <button type="button" class="close-x" aria-label="Close" data-act="close">&times;</button>
+    </header>
+
+    <!-- Stage indicator (cur=current, done=passed) -->
+    <div class="adhoc-stages" role="tablist" aria-label="Modal stages">
+      <span class="stage cur" data-stage="input">1 · Input</span>
+      <span class="stage" data-stage="extracting">2 · Extracting</span>
+      <span class="stage" data-stage="review">3 · Review</span>
+    </div>
+
+    <div class="adhoc-modal-body">
+
+      <!-- =========================================================
+           STAGE 1 — Input form
+           ========================================================= -->
+      <div data-stage-panel="input">
+
+        <div class="adhoc-error-banner hidden" data-role="input-error" role="alert"></div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-request-id">
+            Request ID <span class="req" aria-hidden="true">*</span>
+            <span class="hint">Validated on blur against customer 360</span>
+          </label>
+          <input type="text" id="adhoc-request-id" name="request_id"
+                 autocomplete="off" spellcheck="false"
+                 placeholder="BLR1234567" />
+          <div class="adhoc-preview" data-role="request-preview" aria-live="polite"></div>
+        </div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-channel-source">
+            How did this reach us? <span class="req" aria-hidden="true">*</span>
+            <span class="hint">Required</span>
+          </label>
+          <select id="adhoc-channel-source" name="channel_source" required>
+            <option value="">Select a channel…</option>
+            <option value="email">Email</option>
+            <option value="whatsapp">WhatsApp</option>
+            <option value="call">Call</option>
+            <option value="walk_in">Walk-in</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-raw-content">
+            Message / Email body
+            <span class="hint">At least one of body or screenshot URL required</span>
+          </label>
+          <textarea id="adhoc-raw-content" name="raw_content" rows="9"
+                    maxlength="20000"
+                    placeholder="Paste customer's email / WhatsApp / chat message here…"></textarea>
+          <div class="adhoc-char-counter" data-role="char-counter">0 / 20000</div>
+        </div>
+
+        <div class="adhoc-field">
+          <span class="lbl-row">
+            Screenshot URLs
+            <span class="hint">S3 / R2 / Slack / WhatsApp pre-hosted</span>
+          </span>
+          <div class="adhoc-url-list" data-role="url-list">
+            <!-- url rows injected by JS -->
+          </div>
+          <button type="button" class="adhoc-add-url" data-act="add-url">+ Add another URL</button>
+        </div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-entered-by">
+            Entered by
+            <span class="hint">Auto from session</span>
+          </label>
+          <input type="text" id="adhoc-entered-by" name="entered_by" readonly />
+        </div>
+
+      </div><!-- /stage:input -->
+
+      <!-- =========================================================
+           STAGE 2 — Extracting spinner
+           ========================================================= -->
+      <div data-stage-panel="extracting" hidden>
+        <div class="adhoc-extracting">
+          <div class="spin" aria-hidden="true"></div>
+          <h3>Extracting structured fields…</h3>
+          <p>Claude Sonnet 4.6 is reading the paste, classifying category/sentiment, and inferring the source channel. Typically 3-8 seconds.</p>
+          <div class="progress" data-role="poll-progress">elapsed 0s</div>
+          <div class="timeout-actions" data-role="timeout-actions" hidden>
+            <button type="button" class="btn btn-ghost" data-act="poll-cancel">Save as draft</button>
+            <button type="button" class="btn btn-primary" data-act="poll-retry">Keep waiting</button>
+          </div>
+        </div>
+      </div><!-- /stage:extracting -->
+
+      <!-- =========================================================
+           STAGE 3 — Review extraction
+           ========================================================= -->
+      <div data-stage-panel="review" hidden>
+
+        <div class="adhoc-error-banner hidden" data-role="review-error" role="alert"></div>
+
+        <div class="adhoc-review-summary" data-role="review-summary">
+          <!-- key/value pairs injected by JS -->
+        </div>
+
+        <div class="adhoc-review-section-title">LLM extracted · you can edit</div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-summary">
+            Summary
+            <span class="hint" data-role="flag-summary"></span>
+          </label>
+          <textarea id="adhoc-summary" name="override_summary" rows="3" maxlength="500"></textarea>
+        </div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-category">
+            Category
+            <span class="hint" data-role="flag-category"></span>
+          </label>
+          <select id="adhoc-category" name="override_category"></select>
+        </div>
+
+        <div class="adhoc-field">
+          <label for="adhoc-subcategory">
+            Subcategory
+            <span class="hint" data-role="flag-subcategory"></span>
+          </label>
+          <select id="adhoc-subcategory" name="override_subcategory"></select>
+        </div>
+
+        <div class="adhoc-field">
+          <span class="lbl-row">
+            Sentiment
+            <span class="hint" data-role="flag-sentiment"></span>
+          </span>
+          <div class="adhoc-radio-row" data-role="sentiment-row"></div>
+        </div>
+
+        <div class="adhoc-field">
+          <span class="lbl-row">Source (inferred)</span>
+          <div class="adhoc-radio-row" data-role="source-row"></div>
+        </div>
+
+        <div class="adhoc-note">
+          Override fields you correct will mark this row <b>has_override=true</b>;
+          tracked for LLM quality monitoring via <span class="mono">/stats/extractor-quality</span>.
+        </div>
+
+      </div><!-- /stage:review -->
+
+    </div><!-- /modal body -->
+
+    <footer class="adhoc-modal-footer">
+      <span class="spacer" data-role="footer-status"></span>
+
+      <!-- Buttons swap by stage -->
+      <button type="button" class="btn btn-ghost" data-act="cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" data-act="submit" data-stage-btn="input" disabled>Submit · Extract</button>
+      <button type="button" class="btn btn-ghost" data-act="save-draft" data-stage-btn="review" hidden>Save draft</button>
+      <button type="button" class="btn btn-primary" data-act="save-open" data-stage-btn="review" hidden>Save &amp; Open case</button>
+    </footer>
+
+  </div>
+</dialog>

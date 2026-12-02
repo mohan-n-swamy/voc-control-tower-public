@@ -1,0 +1,44 @@
+# systemd service — voc-ct case-summary incremental backfill
+#
+# Synthesises case_summary rows for nps.callback_queue entries that lack one.
+# Closes the gap left by case_summary_trigger.py (which only fires post-transcript).
+#
+# Mode: incremental (cq rows scheduled in last 24h).
+# Cost: ~$0.045/case (Sonnet 4.6 + extended thinking; system prompt cached).
+# Steady-state: 50-200 cases/day = $2-10/day.
+# Cost cap: $20/run (well above expected hourly volume).
+#
+# Pair with: voc-ct-case-summary-backfill.timer
+# Schedule: hourly at :15 past the hour.
+
+[Unit]
+Description=VoC Control Tower — case-summary incremental synthesis (Sonnet 4.6)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-case-summary-backfill \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    -e VOC_CT_INTERNAL_API_KEY=${VOC_CT_INTERNAL_API_KEY} \
+    -e CASE_SUMMARY_API_URL=http://voc-ct-case-summary:8004 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.case_summary_backfill --mode incremental --since-hours 24 --concurrency 5 --max-cost-usd 20
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-case-summary-backfill
+
+[Install]
+WantedBy=multi-user.target

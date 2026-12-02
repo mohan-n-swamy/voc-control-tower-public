@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-360-mple-sync — sync MPle training / certification records into specialist_master
+  Schedule: 05:00 IST = 23:30 UTC (previous day)
+  RAM budget: 60 MiB peak (HTTP calls to MPle API; no local model)
+  Runs LAST in the specialist-360 chain — reads fresh 360 profile data written by mat-view refresh.
+
+  MPLE_TOKEN_FILE and other secrets are loaded from ENV_FILE (/opt/app-secrets/.env).
+
+  Chain order (IST):
+    04:00  orders-sync
+    04:15  penalty-sync
+    04:20  feedback-pick
+    04:35  refresh-mat-views
+    05:00  mple-sync        ← this plist
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux.
+  On Linux: convert to systemd timer (see ops/README.md §Systemd alternative).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-360-mple-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.mple_sync</string>
+        <string>--mode</string>
+        <string>nightly</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 23:30 UTC = 05:00 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>23</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-360-mple-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-360-mple-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

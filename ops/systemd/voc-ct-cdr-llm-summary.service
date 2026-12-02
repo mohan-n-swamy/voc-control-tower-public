@@ -1,0 +1,39 @@
+# systemd service — LLM-summary backfill for CDR transcripts lacking summaries.
+#
+# Uses migration 097 tables. Writes cdr.call_summary_llm — the ONLY writer of
+# that table (cdr_stt_llm_backfill._run_llm_for_row). case_dossier_synth READS
+# call_summary_llm but never writes it, so this unit is what feeds the
+# case-page InvestigationPanel (summary_text/call_outcome/customer_sentiment/
+# key_issues). --case-only restricts to rows matched to voc_complaints cases
+# (the panel's only consumer) to bound LLM spend.
+#
+# Pair with: voc-ct-cdr-llm-summary.timer
+
+[Unit]
+Description=VoC Control Tower — CDR LLM-summary backfill
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-cdr-llm-summary \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e DATABASE_URL=postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.cdr_stt_llm_backfill --mode llm --limit 40 --case-only
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-cdr-llm-summary
+
+[Install]
+WantedBy=multi-user.target

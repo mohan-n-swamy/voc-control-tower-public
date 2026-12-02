@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  voc-pipeline-sweeper — off-peak backlog driver (Slice M)
+  Fires every 30 minutes during IST off-peak window: 02:00-06:00 IST.
+
+  IST = UTC+5:30.  IST 02:00-06:00 = UTC 20:30-00:30 (spanning midnight).
+  The 8 UTC fire times:
+      20:30, 21:00, 21:30, 22:00, 22:30, 23:00, 23:30, 00:00
+
+  NOTE: launchd uses LOCAL system time.  The VPS is set to UTC, so all Hour
+  values below are UTC.  The worker also applies its own --off-peak-only gate
+  as a second defence against out-of-window runs (e.g. if the VPS TZ changes).
+
+  Image name: voc-ct-voc-orchestrator (docker compose project=voc-ct, service=voc-orchestrator).
+  Network: voc-ct_voc-ct-net (compose project prefix + network name from docker-compose.yml).
+
+  Linux note: this plist is the reference / Mac mini template.  On the NorthstarOps
+  VPS (Linux/Ubuntu) convert to a systemd timer.  See ops/README.md §Systemd alternative.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.voc-control-tower.pipeline-sweeper</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>sudo</string>
+        <string>docker</string>
+        <string>run</string>
+        <string>--rm</string>
+        <string>--network</string>
+        <string>voc-ct_voc-ct-net</string>
+        <string>--env-file</string>
+        <string>/opt/voc-control-tower/.env</string>
+        <string>voc-ct-voc-orchestrator</string>
+        <string>python</string>
+        <string>-m</string>
+        <string>src.workers.voc_pipeline_sweeper</string>
+        <string>sweep</string>
+        <string>--off-peak-only</string>
+    </array>
+
+    <!--
+      StartCalendarInterval fires at each listed Hour+Minute (UTC, launchd local time).
+      8 entries = every 30 min across the UTC 20:30-00:00 window (= IST 02:00-05:30).
+      The 00:00 UTC entry covers IST 05:30; the worker --off-peak-only gate handles
+      the IST 05:30-06:00 sub-window boundary gracefully.
+    -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <!-- IST 02:00 = UTC 20:30 -->
+        <dict>
+            <key>Hour</key><integer>20</integer>
+            <key>Minute</key><integer>30</integer>
+        </dict>
+        <!-- IST 02:30 = UTC 21:00 -->
+        <dict>
+            <key>Hour</key><integer>21</integer>
+            <key>Minute</key><integer>0</integer>
+        </dict>
+        <!-- IST 03:00 = UTC 21:30 -->
+        <dict>
+            <key>Hour</key><integer>21</integer>
+            <key>Minute</key><integer>30</integer>
+        </dict>
+        <!-- IST 03:30 = UTC 22:00 -->
+        <dict>
+            <key>Hour</key><integer>22</integer>
+            <key>Minute</key><integer>0</integer>
+        </dict>
+        <!-- IST 04:00 = UTC 22:30 -->
+        <dict>
+            <key>Hour</key><integer>22</integer>
+            <key>Minute</key><integer>30</integer>
+        </dict>
+        <!-- IST 04:30 = UTC 23:00 -->
+        <dict>
+            <key>Hour</key><integer>23</integer>
+            <key>Minute</key><integer>0</integer>
+        </dict>
+        <!-- IST 05:00 = UTC 23:30 -->
+        <dict>
+            <key>Hour</key><integer>23</integer>
+            <key>Minute</key><integer>30</integer>
+        </dict>
+        <!-- IST 05:30 = UTC 00:00 -->
+        <dict>
+            <key>Hour</key><integer>0</integer>
+            <key>Minute</key><integer>0</integer>
+        </dict>
+    </array>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/pipeline-sweeper.log</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/pipeline-sweeper.log</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Prevent tight restarts if docker exits quickly (e.g. off-peak skip = exit 0) -->
+    <key>ThrottleInterval</key>
+    <integer>600</integer>
+</dict>
+</plist>

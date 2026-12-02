@@ -1,0 +1,27 @@
+[Unit]
+Description=VoC Control Tower — nps-comment-extract (daily batch classifier)
+After=network.target docker.service
+
+# Alert on failure, and retry once every 4h until it succeeds.
+# Added 2026-08-12: the DEV_CITADEL_WH quota outage failed this unit for
+# five days with no notification and no reattempt between nightly runs.
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/docker run --rm \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PYTHONPATH=/app \
+    voc-ct-voc-orchestrator \
+    python3 -m src.workers.nps_comment_extract \
+    --mode batch \
+    --days 1 \
+    --max-cost-usd 5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-nps-comment-extract

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<!-- design-gate: ignore — hosted publish pack (Drive: H1 root causes Mar-Sep heatmap.html). Visual is this file, not new SPA UI. -->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>H1 root causes — heatmap + stepped stacked area</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root { --orange:#F7941D; --green:#17A578; --grey:#616262; --dark:#333; --heat-sticky:108px; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:Montserrat,system-ui,sans-serif; color:var(--grey); background:#fff; }
+header { padding:12px 20px 8px; border-bottom:3px solid var(--green); position:sticky; top:0; background:#fff; z-index:30; }
+h1 { margin:0 0 2px; font-size:18px; font-weight:700; color:var(--orange); }
+.lede { font-size:12px; color:var(--dark); max-width:1100px; margin:0; }
+.legend { font-size:11px; margin-top:6px; display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.sw { display:inline-block; width:12px; height:12px; border-radius:2px; vertical-align:-1px; margin-right:4px; }
+.tabs { display:flex; gap:8px; margin-top:8px; }
+.tabs button, .sorts button, .nav button { font-family:inherit; font-size:12px; font-weight:600; border:0; background:#E5F7F1; color:var(--dark); padding:7px 12px; border-radius:16px; cursor:pointer; }
+.tabs button.on, .sorts button.on { background:var(--green); color:#fff; }
+.filters { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px; font-size:12px; }
+.filters select { font-family:inherit; font-size:12px; padding:5px 7px; }
+.sorts { display:flex; gap:6px; align-items:center; }
+main { padding:8px 16px 48px; }
+.panel { display:none; }
+.panel.on { display:block; }
+table.heat { border-collapse:collapse; width:100%; table-layout:fixed; color:#616262; }
+table.heat th { position:sticky; top:var(--heat-sticky); background:#333; color:#fff; padding:6px 4px; text-align:left; font-weight:600; font-size:11px; z-index:5; }
+table.heat th.m, table.heat td.m { text-align:center; width:48px; }
+table.heat th.tot, table.heat td.tot { text-align:center; width:52px; font-weight:700; }
+table.heat th.st, table.heat td.st { width:88px; }
+table.heat th.cause { width:auto; }
+table.heat th.sorton { background:#17A578; }
+table.heat td { padding:4px 6px; border-bottom:1px solid #eee; vertical-align:middle; background:#fff; }
+table.heat td.cause { padding:4px 8px 4px 6px; }
+.cause-meta { font-size:9px; line-height:1.25; color:#878888; white-space:normal; overflow-wrap:anywhere; }
+.cause-rc { font-size:11px; font-weight:600; color:#333; line-height:1.25; white-space:normal; overflow-wrap:anywhere; margin-top:1px; }
+table.heat td.m { font-size:14px; font-weight:700; }
+table.heat td.tot { font-size:13px; color:#333; background:#FAFAFA; }
+table.heat tr.grp td { background:#E5F7F1; color:#333; font-weight:700; font-size:11px; padding:6px 8px; border-top:2px solid #17A578; }
+.overall { margin-top:10px; border:2px solid var(--green); border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+.overall .olabel { font-size:12px; font-weight:700; color:#333; }
+.overall .ohint { font-weight:400; color:#878888; }
+.overall .omonths { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.overall .om { background:#F4F4F4; border-radius:8px; padding:6px 10px; min-width:52px; text-align:center; }
+.overall .om .k { display:block; font-size:10px; color:#878888; }
+.overall .om .v { display:block; font-size:16px; font-weight:700; color:#333; }
+.overall .osum { font-size:22px; font-weight:700; color:var(--orange); white-space:nowrap; text-align:right; }
+.overall .osum small { display:block; font-size:11px; font-weight:600; color:#878888; }
+table.heat tr.overall-row td { background:#333; color:#fff; font-weight:700; font-size:12px; padding:7px 8px; }
+table.heat tr.overall-row td.cause { font-size:12px; }
+table.heat tr.overall-row td.tot { color:#fff; background:#333; }
+table.heat tr.overall-row .ohint { font-weight:400; opacity:.75; margin-left:6px; }
+table.heat tr.cat-row td { background:#17A578; color:#fff; font-weight:700; font-size:12px; padding:7px 8px; cursor:pointer; user-select:none; }
+table.heat tr.cat-row td.m, table.heat tr.cat-row td.tot { color:#fff; }
+table.heat tr.sub-row td { background:#E5F7F1; color:#333; font-weight:600; font-size:11px; padding:5px 8px; cursor:pointer; user-select:none; }
+table.heat tr.sub-row td.cause { padding-left:18px; }
+table.heat tr.rc-row td.cause { padding-left:32px; }
+.twirl { display:inline-block; width:14px; font-size:10px; }
+.n { font-weight:400; opacity:.85; margin-left:6px; }
+.fold { display:none; }
+.pill { display:inline-block; font-size:10px; font-weight:700; padding:3px 8px; border-radius:10px; letter-spacing:.02em; }
+.pill.st-RISING { background:#C62828; color:#fff; }
+.pill.st-REOPENED { background:#E64A19; color:#fff; }
+.pill.st-NEW { background:#FFC000; color:#333; }
+.pill.st-FLAT { background:#616262; color:#fff; }
+.pill.st-BETTER { background:#17A578; color:#fff; }
+.pill.st-FIXED { background:#2F5597; color:#fff; }
+th.m.prov, table.heat th.m.prov { background:#4A4A4A; }
+.provtag { display:block; font-size:8px; font-weight:600; color:#FFD666; letter-spacing:.04em; }
+#statusFilter button.on.st-RISING { background:#C62828; color:#fff; }
+#statusFilter button.on.st-REOPENED { background:#E64A19; color:#fff; }
+#statusFilter button.on.st-NEW { background:#FFC000; color:#333; }
+#statusFilter button.on.st-FLAT { background:#616262; color:#fff; }
+#statusFilter button.on.st-BETTER { background:#17A578; color:#fff; }
+#statusFilter button.on.st-FIXED { background:#2F5597; color:#fff; }
+.nav { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 16px; }
+.nav button.on { background:#2F5597; color:#fff; }
+.sub { border:1px solid #eee; border-radius:8px; padding:12px 14px; margin:0 0 20px; }
+.sub h3 { margin:0 0 8px; font-size:14px; color:var(--dark); }
+.chart-wrap { height:320px; background:#F7F7F7; border-radius:6px; padding:8px 8px 4px; }
+.note { font-size:11px; color:#878888; margin-top:6px; }
+footer { padding:8px 24px 28px; font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Root causes Mar–Sep — heatmap first, then stepped stacked area</h1>
+  <p class="lede">Status is trajectory on the last closed month. The open month is <b>provisional</b> — shown, not used in the pill. Click a category or subcategory to collapse it.</p>
+  <p class="legend">
+    Status
+    <span><i class="sw" style="background:#C62828"></i>RISING</span>
+    <span><i class="sw" style="background:#E64A19"></i>REOPENED</span>
+    <span><i class="sw" style="background:#FFC000"></i>NEW</span>
+    <span><i class="sw" style="background:#616262"></i>FLAT</span>
+    <span><i class="sw" style="background:#17A578"></i>BETTER</span>
+    <span><i class="sw" style="background:#2F5597"></i>FIXED</span>
+  </p>
+  <p class="legend">
+    Count
+    <span><i class="sw" style="background:#F4F4F4;border:1px solid #ddd"></i>none</span>
+    <span><i class="sw" style="background:#FFF3D6"></i>1–5</span>
+    <span><i class="sw" style="background:#FFD18A"></i>6–10</span>
+    <span><i class="sw" style="background:#F7941D"></i>&gt;10</span>
+  </p>
+  <p class="legend" id="orderLine"></p>
+  <div class="overall" id="overall"></div>
+  <div class="tabs">
+    <button class="on" data-tab="heat" data-view="tickets">Tickets</button>
+    <button data-tab="heat" data-view="dpmo">DPMO</button>
+    <button data-tab="charts">Stepped stacked area</button>
+  </div>
+  <div class="filters">
+    <label>Category
+      <select id="catFilter"><option value="">All</option></select>
+    </label>
+    <div class="sorts">
+      Sort
+      <button class="on" data-sort="total">Number (7-month total)</button>
+      <button data-sort="status">Status</button>
+    </div>
+    <div class="sorts" id="statusFilter">Status</div>
+    <div class="sorts">
+      <button type="button" id="expandAll">Expand all</button>
+      <button type="button" id="collapseAll">Collapse all</button>
+    </div>
+    <span id="count"></span>
+  </div>
+</header>
+<main>
+  <section class="panel on" id="heat"></section>
+  <section class="panel" id="charts">
+    <div class="nav" id="catNav"></div>
+    <div id="chartBody"></div>
+  </section>
+</main>
+<footer>WBR weekly VOC. Open month is provisional — status uses the last closed month. Synthetic offline fixture until live endpoint responds.</footer>
+<script>
+const D = {"months": ["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep 1\u20136"], "statusOrder": ["NEW", "REGENERATED", "STILL UP", "FLAT", "REDUCED", "DEAD"], "heat": [{"cat": "Lab", "sub": "Delay in reporting", "rc": "Seasonal demand spike", "origin": "NEW", "status": "NEW", "label": "NEW from Aug", "months": [0, 0, 0, 0, 0, 20, 4], "aug": 20, "total": 24}, {"cat": "Lab", "sub": "Delay in reporting", "rc": "ISO audit delay", "origin": "NEW", "status": "NEW", "label": "NEW from Aug", "months": [0, 0, 0, 0, 0, 5, 1], "aug": 5, "total": 6}, {"cat": "Lab", "sub": "Delay in reporting", "rc": "Instrument maintenance window", "origin": "OLD", "status": "REDUCED", "label": "REDUCED >=39% vs March", "months": [18, 12, 10, 9, 8, 6, 2], "aug": 6, "total": 65}, {"cat": "Sample Collection", "sub": "Delayed collection", "rc": "Traffic congestion", "origin": "OLD", "status": "FLAT", "label": "FLAT \u2014 same baseline", "months": [10, 9, 11, 10, 12, 10, 3], "aug": 10, "total": 65}, {"cat": "Sample Collection", "sub": "Painful prick/ Multiple pricks", "rc": "Difficult vein", "origin": "OLD", "status": "REDUCED", "label": "REDUCED >=39% vs March", "months": [22, 18, 15, 14, 12, 11, 3], "aug": 11, "total": 95}, {"cat": "RNR", "sub": "Not Connecting", "rc": "Customer not picking up after 3 calls", "origin": "OLD", "status": "STILL UP", "label": "STILL UP vs March", "months": [24, 22, 25, 26, 28, 30, 8], "aug": 30, "total": 163}], "cats": [{"cat": "Lab", "subs": [{"sub": "Delay in reporting", "total": 95, "series": [{"rc": "Seasonal demand spike", "status": "NEW", "data": [0, 0, 0, 0, 0, 20, 4]}, {"rc": "ISO audit delay", "status": "NEW", "data": [0, 0, 0, 0, 0, 5, 1]}, {"rc": "Instrument maintenance window", "status": "REDUCED", "data": [18, 12, 10, 9, 8, 6, 2]}]}]}, {"cat": "Sample Collection", "subs": [{"sub": "Delayed collection", "total": 65, "series": [{"rc": "Traffic congestion", "status": "FLAT", "data": [10, 9, 11, 10, 12, 10, 3]}]}, {"sub": "Painful prick/ Multiple pricks", "total": 95, "series": [{"rc": "Difficult vein", "status": "REDUCED", "data": [22, 18, 15, 14, 12, 11, 3]}]}]}, {"cat": "RNR", "subs": [{"sub": "Not Connecting", "total": 163, "series": [{"rc": "Customer not picking up after 3 calls", "status": "STILL UP", "data": [24, 22, 25, 26, 28, 30, 8]}]}]}], "colors": ["#5B9BD5", "#ED7D31", "#A5A5A5", "#70AD47", "#C00000"], "orders": [50000, 50000, 50000, 50000, 50000, 50000, 15000], "dpmoFactor": 86};
+const STATUS_ALIAS = { DEAD:'FIXED', REDUCED:'BETTER', REGENERATED:'REOPENED', 'STILL UP':'RISING' };
+const STATUS_CLASS = { RISING:'st-RISING', REOPENED:'st-REOPENED', NEW:'st-NEW', FLAT:'st-FLAT', BETTER:'st-BETTER', FIXED:'st-FIXED', REGENERATED:'st-REOPENED', 'STILL UP':'st-RISING', REDUCED:'st-BETTER', DEAD:'st-FIXED' };
+// Synthetic demo overall baseline (excludes Not a Complaint; RNR stays in).
+// Higher than the sum of heatmap rows because small RCs are not listed.
+D.overall = { months: [120, 110, 105, 115, 130, 140, 40], total: 760 };
+function coerceStatus(s) { return STATUS_ALIAS[s] || s; }
+function coerceStatusRow(r) {
+  if (!r) return;
+  const next = coerceStatus(r.status);
+  if (next === 'NEW' && !(r.aug|0)) r.status = 'FIXED';
+  else r.status = next;
+  if (r.label) r.label = String(r.label).replace(/^DEAD/, 'FIXED').replace(/^REDUCED/, 'BETTER').replace(/^REGENERATED/, 'REOPENED').replace(/^STILL UP/, 'RISING');
+}
+D.statusOrder = ['RISING', 'REOPENED', 'NEW', 'FLAT', 'BETTER', 'FIXED'];
+(D.heat || []).forEach(coerceStatusRow);
+(D.cats || []).forEach(c => (c.subs || []).forEach(s => (s.series || []).forEach(x => { if (x.status) x.status = coerceStatus(x.status); })));
+if (Array.isArray(D.months) && D.months.length) {
+  const last = String(D.months[D.months.length - 1]);
+  if (last && !/prov/i.test(last)) D.months[D.months.length - 1] = last + ' prov';
+}
+const cats = [...new Set(D.heat.map(r => r.cat))];
+const sel = document.getElementById('catFilter');
+cats.forEach(c => { const o=document.createElement('option'); o.value=c; o.textContent=c; sel.appendChild(o); });
+let sortMode = 'total'; // total | status | month
+let sortMonth = 0;
+let viewMode = 'tickets'; // tickets | dpmo
+const statusOn = new Set();
+const collapsedCats = new Set();
+const collapsedSubs = new Set();
+function subKey(cat, sub) { return cat + '	' + sub; }
+function toVal(tickets, i) {
+  if (viewMode !== 'dpmo') return Number(tickets) || 0;
+  const o = D.orders[i];
+  if (!o) return 0;
+  return (Number(tickets) || 0) / (D.dpmoFactor * o) * 1e6;
+}
+function toPeriod(totalTickets) {
+  if (viewMode !== 'dpmo') return Number(totalTickets) || 0;
+  const o = D.orders.reduce((a,b) => a+b, 0);
+  if (!o) return 0;
+  return (Number(totalTickets) || 0) / (D.dpmoFactor * o) * 1e6;
+}
+function fmtVal(v) {
+  if (v == null || Number(v) === 0) return '–';
+  if (viewMode === 'dpmo') return (Math.round(Number(v) * 10) / 10).toFixed(1);
+  return String(Math.round(Number(v)));
+}
+function updateChrome() {
+  const lede = document.querySelector('.lede');
+  if (viewMode === 'dpmo') {
+    lede.innerHTML = 'DPMO = tickets / (86 × complete orders) × 1,000,000. Orders from P0/P1 weekly, rolled to calendar months (Sep = 1–6). Same colour: 1–5 yellow, 6–10 orange, &gt;10 red. Click a category or subcategory to collapse.';
+  } else {
+    lede.innerHTML = 'Click a <b>category</b> or <b>subcategory</b> to collapse it. Default sort = 7-month total, highest first inside each group. Status sort reorders root causes inside the same groups.';
+  }
+  const ol = document.getElementById('orderLine');
+  if (ol && D.orders) {
+    ol.innerHTML = 'Complete orders (P0/P1) · ' + D.months.map((m,i) => m + '&nbsp;' + Number(D.orders[i]).toLocaleString('en-IN')).join(' · ');
+  }
+  renderOverall();
+  const head = document.querySelector('header');
+  if (head) document.documentElement.style.setProperty('--heat-sticky', head.offsetHeight + 'px');
+}
+function renderOverall() {
+  const o = D.overall;
+  const el = document.getElementById('overall');
+  if (!o || !el) return;
+  const months = o.months.map((t,i) => `<span class="om"><span class="k">${D.months[i]}</span><span class="v">${fmtVal(toVal(t, i))}</span></span>`).join('');
+  const grand = toPeriod(o.total);
+  const unit = viewMode === 'dpmo' ? 'DPMO' : 'tickets';
+  const title = viewMode === 'dpmo' ? 'Company overall DPMO' : 'Company overall tickets';
+  const big = viewMode === 'dpmo' ? fmtVal(grand) : Number(o.total).toLocaleString('en-IN');
+  el.innerHTML = `<div><div class="olabel">${title} <span class="ohint">excludes Not a Complaint (RNR stays in)</span></div><div class="omonths">${months}</div></div><div class="osum">${big}<small>${unit}</small></div>`;
+}
+
+function heatColor(v) {
+  v = Number(v);
+  if (v <= 0) return '#F4F4F4';
+  if (v <= 5) return '#FFF3D6';
+  if (v <= 10) return '#FFD18A';
+  return '#F7941D';
+}
+function fg(v) {
+  v = Number(v);
+  if (v <= 0) return '#878888';
+  if (v <= 10) return '#333';
+  return '#fff';
+}
+function rowTotal(r) { return r.total != null ? r.total : r.months.reduce((a,b)=>a+b,0); }
+function statusRank(s) {
+  const i = D.statusOrder.indexOf(s);
+  return i < 0 ? 99 : i;
+}
+function sortedRows(rows) {
+  const copy = rows.slice();
+  if (sortMode === 'status') {
+    copy.sort((a,b) => statusRank(a.status) - statusRank(b.status) || rowTotal(b) - rowTotal(a));
+  } else if (sortMode === 'month') {
+    copy.sort((a,b) => (b.months[sortMonth]||0) - (a.months[sortMonth]||0) || rowTotal(b) - rowTotal(a));
+  } else {
+    copy.sort((a,b) => rowTotal(b) - rowTotal(a) || (b.aug||0) - (a.aug||0));
+  }
+  return copy;
+}
+
+function monthCells(ticketArr) {
+  let html = '';
+  ticketArr.forEach((t, i) => {
+    const v = toVal(t, i);
+    html += `<td class="m" style="background:${heatColor(v)};color:${fg(v)}">${fmtVal(v)}</td>`;
+  });
+  return html;
+}
+function groupTree(rows) {
+  const catMap = new Map();
+  const tree = [];
+  rows.forEach(r => {
+    if (!catMap.has(r.cat)) {
+      const rec = { cat: r.cat, total: 0, months: D.months.map(() => 0), subs: new Map() };
+      catMap.set(r.cat, rec);
+      tree.push(rec);
+    }
+    const c = catMap.get(r.cat);
+    if (!c.subs.has(r.sub)) c.subs.set(r.sub, { sub: r.sub, total: 0, months: D.months.map(() => 0), rows: [] });
+    const s = c.subs.get(r.sub);
+    s.rows.push(r);
+    const t = rowTotal(r);
+    s.total += t;
+    c.total += t;
+    r.months.forEach((v, i) => { s.months[i] += v; c.months[i] += v; });
+  });
+  const metric = m => sortMode === 'month' ? (m.months[sortMonth] || 0) : m.total;
+  tree.forEach(c => {
+    c.subList = [...c.subs.values()];
+    c.subList.forEach(s => { s.rows = sortedRows(s.rows); });
+    c.subList.sort((a, b) => metric(b) - metric(a) || a.sub.localeCompare(b.sub));
+  });
+  if (sortMode !== 'status') tree.sort((a, b) => metric(b) - metric(a));
+  return tree;
+}
+
+function statusOk(s) { return statusOn.size === 0 || statusOn.has(s); }
+function renderStatusFilter() {
+  const box = document.getElementById('statusFilter');
+  if (!box) return;
+  box.innerHTML = 'Status ';
+  (D.statusOrder || []).forEach(s => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = s;
+    b.className = (STATUS_CLASS[s] || '') + (statusOn.has(s) ? ' on' : '');
+    b.onclick = () => {
+      if (statusOn.has(s)) statusOn.delete(s); else statusOn.add(s);
+      renderStatusFilter();
+      renderHeat();
+    };
+    box.appendChild(b);
+  });
+}
+function renderHeat() {
+  const cat = sel.value;
+  const rows = D.heat.filter(r => (!cat || r.cat === cat) && statusOk(r.status));
+  const tree = groupTree(rows);
+  document.getElementById('count').textContent = rows.length + ' root causes';
+  let html = '<table class="heat"><colgroup><col style="width:28%"><col style="width:72px">';
+  html += '<col style="width:52px">';
+  D.months.forEach(() => html += '<col style="width:48px">');
+  html += '</colgroup><thead><tr>';
+  html += '<th class="cause">Root cause</th><th class="st">Status</th>';
+  html += `<th class="tot${sortMode==='total'?' sorton':''}" data-sort="total">Total</th>`;
+  D.months.forEach((m,i) => {
+    const on = sortMode==='month' && sortMonth===i ? ' sorton' : '';
+    const prov = /prov/i.test(m);
+    const label = String(m).replace(/\s*prov$/i, '');
+    html += `<th class="m${on}${prov?' prov':''}" data-month="${i}">${esc(label)}${prov?'<span class="provtag">prov</span>':''}</th>`;
+  });
+  html += '</tr></thead><tbody>';
+  if (D.overall) {
+    html += `<tr class="overall-row"><td class="cause">Company overall <span class="ohint">excludes Not a Complaint</span></td><td class="st"></td>`;
+    html += `<td class="tot">${fmtVal(toPeriod(D.overall.total))}</td>${monthCells(D.overall.months)}</tr>`;
+  }
+  tree.forEach(c => {
+    const catDown = !collapsedCats.has(c.cat);
+    html += `<tr class="cat-row" data-cat="${esc(c.cat)}">`;
+    const rcN = c.subList.reduce((n, s) => n + s.rows.length, 0);
+    html += `<td class="cause"><span class="twirl">${catDown ? '▼' : '▶'}</span>${esc(c.cat)} <span class="n">${c.subList.length} subs · ${rcN} RCs</span></td>`;
+    html += `<td class="st"></td><td class="tot">${fmtVal(toPeriod(c.total))}</td>${monthCells(c.months)}</tr>`;
+    c.subList.forEach(s => {
+      const sk = subKey(c.cat, s.sub);
+      const subDown = catDown && !collapsedSubs.has(sk);
+      const subHide = catDown ? '' : ' fold';
+      html += `<tr class="sub-row${subHide}" data-cat="${esc(c.cat)}" data-sub="${esc(s.sub)}">`;
+      html += `<td class="cause"><span class="twirl">${subDown ? '▼' : '▶'}</span>${esc(s.sub)} <span class="n">${s.rows.length} RCs</span></td>`;
+      html += `<td class="st"></td><td class="tot">${fmtVal(toPeriod(s.total))}</td>${monthCells(s.months)}</tr>`;
+      s.rows.forEach(r => {
+        const hide = subDown ? '' : ' fold';
+        const sc = STATUS_CLASS[r.status] || 'FLAT';
+        html += `<tr class="rc-row${hide}" data-cat="${esc(c.cat)}" data-sub="${esc(s.sub)}">`;
+        html += `<td class="cause" title="${esc(r.cat+' · '+r.sub+' · '+r.rc+' — '+r.label)}"><div class="cause-rc">${esc(r.rc)}</div></td>`;
+        html += `<td class="st"><span class="pill ${sc}" title="${esc(r.label)}">${esc(r.status)}</span></td>`;
+        html += `<td class="tot">${fmtVal(toPeriod(rowTotal(r)))}</td>${monthCells(r.months)}</tr>`;
+      });
+    });
+  });
+  html += '</tbody></table>';
+  document.getElementById('heat').innerHTML = html;
+  document.querySelectorAll('th[data-sort="total"]').forEach(th => {
+    th.style.cursor = 'pointer';
+    th.onclick = () => { sortMode = 'total'; setSortButtons('total'); renderHeat(); };
+  });
+  document.querySelectorAll('th[data-month]').forEach(th => {
+    th.style.cursor = 'pointer';
+    th.onclick = () => {
+      sortMode = 'month';
+      sortMonth = Number(th.dataset.month);
+      setSortButtons('total');
+      renderHeat();
+    };
+  });
+  document.querySelectorAll('tr.cat-row').forEach(tr => {
+    tr.onclick = () => {
+      const k = tr.dataset.cat;
+      if (collapsedCats.has(k)) collapsedCats.delete(k); else collapsedCats.add(k);
+      renderHeat();
+    };
+  });
+  document.querySelectorAll('tr.sub-row').forEach(tr => {
+    tr.onclick = () => {
+      const k = subKey(tr.dataset.cat, tr.dataset.sub);
+      if (collapsedSubs.has(k)) collapsedSubs.delete(k); else collapsedSubs.add(k);
+      renderHeat();
+    };
+  });
+}
+function setSortButtons(mode) {
+  document.querySelectorAll('.sorts button[data-sort]').forEach(b => b.classList.toggle('on', b.dataset.sort === mode));
+}
+
+function esc(t) { return String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+
+document.querySelectorAll('.tabs button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x===b));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id===b.dataset.tab));
+    if (b.dataset.tab === 'heat') {
+      viewMode = b.dataset.view || 'tickets';
+      updateChrome();
+      renderHeat();
+    }
+    if (b.dataset.tab === 'charts') drawCats();
+  };
+});
+sel.onchange = () => { renderHeat(); if (document.getElementById('charts').classList.contains('on')) drawCats(true); };
+document.querySelectorAll('.sorts button[data-sort]').forEach(b => {
+  b.onclick = () => {
+    sortMode = b.dataset.sort;
+    setSortButtons(sortMode);
+    renderHeat();
+  };
+});
+document.getElementById('expandAll').onclick = () => {
+  collapsedCats.clear();
+  collapsedSubs.clear();
+  renderHeat();
+};
+document.getElementById('collapseAll').onclick = () => {
+  new Set(D.heat.map(r => r.cat)).forEach(c => collapsedCats.add(c));
+  renderHeat();
+};
+
+const drawn = {};
+function drawCats(force) {
+  const nav = document.getElementById('catNav');
+  const body = document.getElementById('chartBody');
+  const filter = sel.value;
+  const list = D.cats.filter(c => !filter || c.cat === filter);
+  if (!nav.dataset.ready || force) {
+    nav.innerHTML = '';
+    body.innerHTML = '';
+    list.forEach((c,i) => {
+      const b = document.createElement('button');
+      b.textContent = c.cat;
+      b.onclick = () => showCat(i);
+      nav.appendChild(b);
+      const sec = document.createElement('div');
+      sec.className = 'catblock';
+      sec.id = 'cb'+i;
+      sec.style.display = 'none';
+      c.subs.forEach((sub, si) => {
+        const box = document.createElement('div');
+        box.className = 'sub';
+        box.innerHTML = `<h3>${esc(c.cat)} · ${esc(sub.sub)} <span style="font-weight:400;color:#888">· ${sub.total} tickets</span></h3>
+          <div class="chart-wrap"><canvas id="c-${i}-${si}"></canvas></div>
+          <div class="note">Stepped stacked area — each colour is one root cause. Flat across the month, then a step. Gold = other smaller causes.</div>`;
+        sec.appendChild(box);
+      });
+      body.appendChild(sec);
+    });
+    nav.dataset.ready = '1';
+    drawn.charts = {};
+    showCat(0);
+  }
+}
+function showCat(i) {
+  [...document.getElementById('catNav').children].forEach((b,j)=>b.classList.toggle('on', j===i));
+  [...document.getElementById('chartBody').children].forEach((s,j)=>s.style.display = j===i ? 'block' : 'none');
+  if (drawn.charts[i]) return;
+  drawn.charts[i] = true;
+  const filter = sel.value;
+  const list = D.cats.filter(c => !filter || c.cat === filter);
+  const c = list[i];
+  if (!c) return;
+  c.subs.forEach((sub, si) => {
+    const ctx = document.getElementById('c-'+i+'-'+si);
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: D.months,
+        datasets: sub.series.map((x, k) => ({
+          label: x.rc,
+          data: x.data,
+          fill: true,
+          stepped: 'after',
+          stack: 'rc',
+          backgroundColor: D.colors[k % D.colors.length],
+          borderColor: D.colors[k % D.colors.length],
+          borderWidth: 0,
+          pointRadius: 0,
+          tension: 0
+        }))
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11, family: 'Montserrat' } } },
+          title: { display: false }
+        },
+        scales: {
+          x: { grid: { display: false } },
+          y: { stacked: true, beginAtZero: true, title: { display: true, text: 'Tickets' }, ticks: { precision: 0 } }
+        }
+      }
+    });
+  });
+}
+function applyPayload(p) {
+  if (!p || !p.heat || !p.months) return;
+  D.months = p.months;
+  D.statusOrder = (p.statusOrder || D.statusOrder).map(coerceStatus);
+  D.statusOrder = D.statusOrder.filter((s, i, a) => ['RISING','REOPENED','NEW','FLAT','BETTER','FIXED'].includes(s) && a.indexOf(s)===i);
+  if (!D.statusOrder.length) D.statusOrder = ['RISING','REOPENED','NEW','FLAT','BETTER','FIXED'];
+  D.heat = p.heat;
+  D.heat.forEach(coerceStatusRow);
+  if (p.cats) D.cats = p.cats;
+  if (p.orders) D.orders = p.orders;
+  if (p.dpmoFactor) D.dpmoFactor = p.dpmoFactor;
+  if (p.overall) D.overall = p.overall;
+  const foot = document.querySelector('footer');
+  if (foot && p.refreshed_at) {
+    foot.textContent = 'Live from WBR weekly VOC. Last pull ' + p.refreshed_at + '. ' + D.months[D.months.length - 1] + ' partial until the month closes. New months appear as week tabs land.';
+  }
+}
+function boot() {
+  updateChrome();
+  renderStatusFilter();
+  renderHeat();
+}
+boot();
+fetch('/voc-complaints/v1/metrics/root-cause-trends', { credentials: 'same-origin' })
+  .then(r => { if (!r.ok) throw new Error('live ' + r.status); return r.json(); })
+  .then(p => { applyPayload(p); boot(); })
+  .catch(err => {
+    // Never let the baked snapshot pass as live.
+    const foot = document.querySelector('footer');
+    if (foot) foot.textContent = 'Live pull failed (' + err.message + '). Showing synthetic offline demo fixture, not live data.';
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# One-shot importer override. Never use this file to start the API service.
+# The normal API mount remains read-only. Compose merges volumes by target.
+services:
+  specialist-360-api:
+    volumes:
+      - specialist-photo-data:/var/lib/specialist/photos:rw

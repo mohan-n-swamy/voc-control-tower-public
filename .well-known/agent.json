@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "name": "voc-control-tower-public",
+  "title": "VoC Control Tower \u2014 Voice-of-Customer, Staff-360 & Golden Flow",
+  "description": "Voice-of-Customer (VoC), Quality, Staff-360 & End-to-End Fulfillment Control Tower: multi-channel feedback classifier, defect root-cause ledger, and Golden Flow SLA metrics.",
+  "license": "MIT",
+  "url": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/",
+  "repository": "https://github.com/mohan-n-swamy/voc-control-tower-public",
+  "documentationUrl": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/llms-full.txt",
+  "llmsTxtUrl": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/llms.txt",
+  "aiManifestUrl": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/ai-manifest.json",
+  "capabilities": [
+    "Declarative `rules/voc_taxonomy.yaml` dynamically generating `VocCategory` enums, failure-point validators, and LLM prompt constraints.",
+    "Multi-channel extraction workers (`src/lib/extractors/`, `src/workers/`) with deterministic pre-LLM PII scrubbing.",
+    "PostgreSQL single-writer ledger schemas (`db/migrations/`) for VoC cases, NPS, Staff-360, Customer-360, and CAPA bridges.",
+    "Bundled `golden_flow/calculator.py` measuring zero-deviation end-to-end order completion + `bin/voc-demo.py` zero-credential demo."
+  ],
+  "keywords": [
+    "voice-of-customer",
+    "voc",
+    "control-tower",
+    "quality-management",
+    "customer-experience",
+    "sla-monitoring",
+    "operations-management",
+    "prometheus",
+    "python",
+    "open-source"
+  ]
+}

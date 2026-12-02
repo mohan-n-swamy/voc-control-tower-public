@@ -1,0 +1,22 @@
+# systemd timer — M16 Phase 1c voc_complaints reflector (every 15 min at :08/:23/:38/:53 UTC).
+#
+# Offset 8 min from the top of the hour to stagger from:
+#   :00 — M12 W3 freshdesk-recent
+#   :05 — M16 refresh (Phase 1a)
+#   :10 — M16 flush-sheet-queue (Phase 1c, dry-run gated until QA flip)
+#   :30 — M14 social-media-refresh
+# The 15-min cadence keeps reflector lag bounded — case-page timeline shows
+# external events within one tick of when they occurred upstream.
+#
+# Pair with: voc-ct-voc-complaints-reflect.service
+
+[Unit]
+Description=VoC Control Tower — voc_complaints reflector (M16 Phase 1c, every 15 min)
+
+[Timer]
+OnCalendar=*:08/30
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

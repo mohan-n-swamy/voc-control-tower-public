@@ -1,0 +1,17 @@
+# systemd timer — TelephonyProvider CDR pull.
+# Business hours 10:00-21:00 IST (04:30-15:30 UTC): every 3 min.
+# Off-hours: every 30 min.
+#
+# Pair with: voc-ct-cdr-api-pull.service
+
+[Unit]
+Description=VoC Control Tower — TelephonyProvider CDR API pull (3min 10:00-21:00 IST, else 30min)
+
+[Timer]
+OnCalendar=*-*-* 04..15:6/3:00 UTC
+OnCalendar=*-*-* 16..23,0..3:07/30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

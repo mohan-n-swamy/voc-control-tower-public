@@ -1,0 +1,38 @@
+# systemd service — coc_catalog cross-context contradiction detector
+#
+# Re-scans coc_catalog.violation_rule for label-level divergences between
+# at_home_specialist and occ_specialist contexts. Inserts new rows into
+# coc_catalog.contradiction_log (idempotent on rule_id pair + diff_field).
+#
+# Pair with: voc-ct-coc-contradiction-detector.timer
+# Schedule: nightly 22:55 UTC (= 04:25 IST), after CoC ingest steady-state.
+
+[Unit]
+Description=VoC Control Tower — coc_catalog cross-context contradiction detector
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-coc-contradiction-detector \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_coc_catalog \
+    -e PG_PASSWORD=${VOC_PG_COC_CATALOG_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.coc_contradiction_detector
+
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-coc-contradiction-detector
+
+[Install]
+WantedBy=multi-user.target

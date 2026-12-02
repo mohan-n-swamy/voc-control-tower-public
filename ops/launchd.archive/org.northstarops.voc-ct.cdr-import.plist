@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  cdr-import — daily CDR (call detail record) import from TelephonyProvider
+  Schedule: 04:00 IST = 22:30 UTC (previous day)
+  RAM budget: 200 MiB peak
+
+  File-watch alternative: In production you may prefer inotifywait (Linux) to trigger
+  on /opt/voc-control-tower/data/cdr/*.csv file arrival rather than polling on a fixed
+  schedule. See ops/README.md §File-watch alternative for the inotifywait wrapper pattern.
+
+  NOTE: launchd plist format — see specialist-sync.plist header for Linux deployment notes.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.cdr-import</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.cdr_import</string>
+        <string>--input-dir</string>
+        <string>/opt/voc-control-tower/data/cdr</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 22:30 UTC = 04:00 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/cdr-import.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/cdr-import.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

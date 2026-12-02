@@ -1,0 +1,37 @@
+# systemd service — M23 recompute-clusters (daily 03:30 UTC).
+#
+# Reads incident_intelligence.case_embedding rows from the last 90 days,
+# runs numpy k-means (k=20 default), TRUNCATEs cluster_membership +
+# recurrence_cluster, and atomically bulk-inserts new rows inside one
+# transaction. Consumers see a consistent snapshot.
+#
+# Single-writer: voc_incident_intel.
+# Pair with: voc-ct-m23-cluster.timer (daily 03:30 UTC).
+
+[Unit]
+Description=VoC Control Tower — M23 recompute-clusters (daily 03:30 UTC)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-m23-cluster \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER_INCIDENT_INTEL=voc_incident_intel \
+    -e VOC_PG_INCIDENT_INTEL_PASSWORD=${VOC_PG_INCIDENT_INTEL_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.m23_embedding_worker recompute-clusters --k 20
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-m23-cluster
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  llm-extract-worker — queue-driven LLM extraction worker (Claude Haiku → form-fill)
+  Schedule: queue-driven (no fixed calendar schedule — processes nps.extraction_queue)
+  RAM budget: 150 MiB peak (network I/O only; Anthropic API call, no local model)
+
+  This worker reads transcripts from nps.transcript (status=ready), calls Claude Haiku
+  for form-fill extraction, writes results to nps.extraction, and enqueues
+  extraction_review_queue rows where confidence is below threshold.
+
+  To trigger manually on VPS:
+    python3.11 -m src.workers.llm_extract_worker (mode=once)
+
+  NOTE: launchd plist format. The NorthstarOps VPS runs Linux.
+  On Linux, combine with a systemd path unit watching data/transcripts/
+  so the worker fires automatically when new transcript files land.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.llm-extract-worker</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.llm_extract_worker</string>
+        <string>--mode</string>
+        <string>once</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Queue-driven: no StartCalendarInterval. Trigger via: launchctl kickstart -->
+
+    <key>StartOnDemand</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/llm-extract-worker.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/llm-extract-worker.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Throttle: 30s prevents tight loops; Anthropic API has rate limits -->
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+</dict>
+</plist>

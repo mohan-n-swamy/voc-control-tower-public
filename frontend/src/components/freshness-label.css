@@ -1,0 +1,42 @@
+/**
+ * FreshnessLabel styles — inline label + partial badge.
+ * Tokens: NorthstarOps brand (from academy-design.css).
+ */
+
+.freshness-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--gk-text-secondary, #666);
+  padding: 0.25rem 0;
+  margin-bottom: 1rem;
+}
+
+.freshness-label__text {
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.freshness-label__partial-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  background-color: #fff3e0;
+  border-radius: 0.25rem;
+  font-weight: 500;
+  color: #f57c00;
+  font-size: 0.75rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .freshness-label {
+    color: var(--gk-text-secondary-dark, #aaa);
+  }
+  .freshness-label__partial-badge {
+    background-color: #4a3f35;
+    color: #ffb74d;
+  }
+}

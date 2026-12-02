@@ -1,0 +1,46 @@
+# systemd service — voc-ct wow-complaints-sync (M5 cross-link bridge).
+#
+# Reads WOW Complaints Tracker tab from FieldSpecialist Training Tracker workbook
+# (1EXAMPLE_SHEET_ID_00000000000000000000000000) and UPSERTs into
+# training.complaint_link. Idempotent on (sheet_source, sheet_row_num).
+#
+# Worker connects as voc_training (mig 060). Active-specialist resolution via
+# specialist_360.identity (status='active' AND is_deleted=FALSE).
+#
+# Pair with: voc-ct-wow-complaints-sync.timer
+# Schedule: daily 04:50 UTC (5 min after vpp-mp-sync).
+
+[Unit]
+Description=VoC Control Tower — WOW Complaints Tracker sheet ingest (M5 bridge)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wow-complaints-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_training \
+    -e PG_PASSWORD=${VOC_PG_TRAINING_PASSWORD} \
+    -e EXECUTE_M5_INGEST=${EXECUTE_M5_INGEST} \
+    -e GWS_WORK_HOME=/opt/voc-secrets/gws-work \
+    -v /opt/voc-secrets/gws-work:/opt/voc-secrets/gws-work \
+    -e VOC_CT_SA_PATH=/opt/app-secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/opt/app-secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.wow_complaints_sync --mode refresh
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-wow-complaints-sync
+
+[Install]
+WantedBy=multi-user.target

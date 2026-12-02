@@ -1,0 +1,558 @@
+/* 2026-09-01 palette conformance: custom warm-grey/blue/red literals re-pinned
+   to the DS tokens the V2-LOG artboard renders. */
+/* V2-LOG — Training log, phone-first (R64).
+ * Visual source of truth: specs/217-specialist-360-v2/design/V2-LOG.html (vendored
+ * auteur render; 390 primary artboard, 1440 single-column fallback, states 1-8).
+ * Translated faithfully — no invented UI, no shrunk fonts. Desktop is
+ * @media (min-width: 1440px) ONLY; a max-width query here is an R64 defect.
+ * design-gate: ignore — vendored pack lives in specs/217-specialist-360-v2/design/,
+ * not up-tree of frontend/src.
+ */
+
+.log-app {
+  --log-accent: #f7941d;
+  --log-green: #17a578;
+  --log-blue: var(--blue-500);
+  --log-red: var(--red-500);
+  --log-border: var(--border-default);
+  --log-border-subtle: var(--surface-inset);
+  --log-text: var(--text-heading, #333333);
+  --log-muted: var(--text-body);
+  --log-card: var(--surface-card, #ffffff);
+  --log-inset: var(--surface-sunken);
+  --log-sunken: var(--surface-sunken, #f7f7f7);
+  max-width: 390px;
+  margin: 0 auto;
+  min-height: 100vh;
+  background: var(--log-card);
+  color: var(--log-text);
+  font: 400 14px/1.45 Montserrat, system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sticky sync strip — always visible, counts derive from the outbox only. */
+.log-syncstrip {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--log-card);
+  border-bottom: 1px solid var(--log-border);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-height: 48px;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+.log-syncstrip .log-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.log-syncstrip .log-dot::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--log-muted);
+}
+.log-dot.is-queued::before { background: var(--log-accent); }
+.log-dot.is-syncing::before { background: var(--log-blue); }
+.log-dot.is-synced::before { background: var(--log-green); }
+.log-syncstrip .log-lastsync {
+  margin-left: auto;
+  color: var(--log-muted);
+}
+
+/* Amber offline banner — replaces the last-sync time (state 2). */
+.log-offline-banner {
+  background: var(--surface-accent-soft);
+  color: var(--text-accent);
+  border-bottom: 1px solid var(--orange-tint-6);
+  padding: 14px 16px;
+  min-height: 48px;
+  box-sizing: border-box;
+  font-weight: 600;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+}
+
+/* Session header summary — place · datetime · course · trainer (state 1). */
+.log-summary {
+  background: var(--log-inset);
+  border-bottom: 1px solid var(--log-border);
+  padding: 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.log-summary .log-summary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--log-text);
+}
+.log-summary code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--log-muted);
+}
+
+.log-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+}
+
+.log-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.log-step h1 {
+  font-size: 18px;
+  margin: 0;
+}
+.log-step p {
+  margin: 0;
+  color: var(--log-text);
+}
+
+.log-label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.log-caption {
+  font-size: 12px;
+  color: var(--log-muted);
+}
+.log-overline {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--log-muted);
+}
+.log-error {
+  color: var(--log-red);
+  font-size: 12px;
+}
+.log-empty {
+  color: var(--log-muted);
+  font-size: 13px;
+  padding: 8px 0;
+}
+.log-sentence {
+  font-weight: 600;
+  font-size: 15px;
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.log-input,
+.log-app textarea {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  border: 1px solid var(--log-border);
+  border-radius: 6px;
+  padding: 0 12px;
+  font: inherit;
+  background: var(--log-card);
+}
+.log-app textarea {
+  padding: 10px 12px;
+  resize: none;
+}
+
+/* Mode choice — two full-width targets, no default (state 7). */
+.log-choice {
+  width: 100%;
+  min-height: 76px;
+  border: 1px solid var(--log-border);
+  border-radius: 8px;
+  background: var(--log-card);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.log-choice strong { font-size: 16px; }
+.log-choice span { font-size: 12px; color: var(--log-muted); }
+
+/* Place / course rows — 56px, chip on the right. */
+.log-row-button {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid var(--log-border);
+  border-radius: 8px;
+  background: var(--log-card);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.log-row-button > span:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.log-row-button small {
+  font-size: 12px;
+  color: var(--log-muted);
+}
+
+.log-chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.log-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--log-border);
+  border-radius: 999px;
+  background: var(--log-inset);
+  color: var(--log-text);
+  font-size: 11px;
+  padding: 2px 8px;
+  width: fit-content;
+}
+.log-chip.is-info { background: var(--blue-100); color: var(--blue-700); border-color: var(--log-blue); }
+.log-chip.is-valid { background: var(--surface-success-soft); color: var(--green-500); border-color: var(--green-tint-7); }
+.log-chip.is-due { background: var(--red-100); color: var(--red-700); border-color: var(--log-red); }
+.log-chip.is-queued { background: var(--surface-accent-soft); color: var(--text-accent); border-color: var(--orange-tint-6); }
+.log-chip.is-synced { background: var(--surface-success-soft); color: var(--green-500); border-color: var(--green-tint-7); }
+
+.log-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--log-muted);
+}
+.log-divider::before,
+.log-divider::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: var(--log-border);
+}
+.log-noncert-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.log-noncert-grid button {
+  min-height: 48px;
+  border: 1px solid var(--log-border);
+  border-radius: 8px;
+  background: var(--log-card);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Person card — ticked accent border, needs-result red border (state 1). */
+.log-person {
+  border: 1.5px solid var(--log-border);
+  border-radius: 8px;
+  background: var(--log-card);
+  overflow: hidden;
+}
+.log-person.is-ticked { border-color: var(--log-accent); }
+.log-person.needs-result { border-color: var(--log-red); }
+.log-person-main {
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.log-person-main > span:first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.log-person-main code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--log-muted);
+  margin-left: 4px;
+}
+.log-tick {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1.5px solid var(--log-border);
+  background: var(--log-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.is-ticked .log-tick {
+  background: var(--log-accent);
+  border-color: var(--log-accent);
+  color: #fff;
+}
+
+/* Result controls — segmented Pass/Fail ≥44px, marks, remark. */
+.log-controls {
+  border-top: 1px solid var(--log-border-subtle);
+  background: var(--log-sunken);
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.log-controls button {
+  min-width: 64px;
+  min-height: 44px;
+  border: 1px solid var(--log-border);
+  border-radius: 6px;
+  background: var(--log-card);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.log-controls button.is-pass { background: var(--log-green); border-color: var(--log-green); color: #fff; }
+.log-controls button.is-fail { background: var(--log-red); border-color: var(--log-red); color: #fff; }
+.log-controls button.is-selected { background: var(--surface-inverse); border-color: var(--surface-inverse); color: var(--text-on-inverse); }
+.log-score {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--log-muted);
+}
+.log-score input {
+  width: 72px;
+  min-height: 44px;
+  border: 1px solid var(--log-border);
+  border-radius: 6px;
+  padding: 0 8px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Review + save. */
+.log-review-row {
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--log-border-subtle);
+}
+.log-save {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--log-accent);
+  color: #fff;
+  font: 600 15px/1 Montserrat, system-ui, sans-serif;
+  cursor: pointer;
+}
+.log-save:disabled { opacity: 0.5; cursor: not-allowed; }
+.log-offline {
+  background: var(--surface-accent-soft);
+  color: var(--text-accent);
+  border: 1px solid var(--orange-tint-6);
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Today at this place — expandable, superseded rows struck (states 1, 4). */
+.log-today {
+  border: 1px solid var(--log-border-subtle);
+  border-radius: 8px;
+  background: var(--log-card);
+}
+.log-today > summary {
+  list-style: none;
+  cursor: pointer;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.log-today > summary::-webkit-details-marker { display: none; }
+.log-today-body {
+  border-top: 1px solid var(--log-border-subtle);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.log-session-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-weight: 600;
+  font-size: 13px;
+}
+.log-attendee-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--log-border-subtle);
+}
+.log-attendee-row .log-correct-btn {
+  margin-left: auto;
+  min-height: 44px;
+  min-width: 72px;
+  border: 1px solid var(--log-border);
+  border-radius: 6px;
+  background: var(--log-card);
+  font: inherit;
+  cursor: pointer;
+}
+.log-struck {
+  text-decoration: line-through;
+  color: var(--log-muted);
+}
+.log-export-row {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--log-border-subtle);
+}
+.log-export-row button {
+  flex: 1;
+  min-height: 44px;
+  border: 1px solid var(--log-border);
+  border-radius: 6px;
+  background: var(--log-card);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Correct sheet — bottom sheet over a scrim (state 4). */
+.log-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(51, 51, 51, 0.5);
+  z-index: 40;
+}
+.log-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  background: var(--log-card);
+  border-top: 1px solid var(--log-border);
+  border-radius: 16px 16px 0 0;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 390px;
+  margin: 0 auto;
+}
+.log-sheet-grip {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--log-border);
+  align-self: center;
+}
+.log-sheet h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.log-sheet-actions {
+  display: flex;
+  gap: 8px;
+}
+.log-sheet-actions button {
+  min-height: 48px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.log-sheet-actions .log-cancel {
+  flex: 1;
+  border: 1px solid var(--log-border);
+  background: var(--log-card);
+}
+.log-sheet-actions .log-supersede {
+  flex: 2;
+  border: 0;
+  background: var(--log-accent);
+  color: #fff;
+}
+.log-sheet-actions .log-supersede:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.log-back {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+  margin-left: -10px;
+}
+.log-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.log-step-head > div { flex: 1; }
+
+/* Desktop fallback (state 8): the SAME content as one centred column.
+ * Sheets render as popovers (the fixed sheet centres); no extra tables. */
+@media (min-width: 1440px) {
+  .log-app {
+    max-width: 720px;
+    border-left: 1px solid var(--log-border);
+    border-right: 1px solid var(--log-border);
+  }
+  .log-sheet {
+    max-width: 480px;
+    bottom: auto;
+    top: 50%;
+    transform: translateY(-50%);
+    border-radius: 12px;
+    border: 1px solid var(--log-border);
+  }
+}
+
+/* Buttons don't inherit color: log-choice text rendered UA black — no
+   artboard renders #000. */
+.log-choice { color: var(--text-body); }
+.log-choice strong { color: var(--text-heading); }
+.v2-shell.log-theme { display: block; }

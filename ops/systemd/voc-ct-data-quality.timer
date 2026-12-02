@@ -1,0 +1,18 @@
+# systemd timer — voc-ct nightly data-quality check
+#
+# Fires at 06:00 UTC daily, after the nightly sync windows
+# (specialist-master-sync 04:00, mat-views 23:05 UTC the prior day).
+# Persistent=true → if the VPS was down, runs on next boot.
+#
+# Pair with: voc-ct-data-quality.service
+
+[Unit]
+Description=VoC Control Tower — nightly data-quality check timer
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

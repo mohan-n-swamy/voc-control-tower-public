@@ -1,0 +1,31 @@
+# systemd service — voc-ct state-of-system weekly snapshot
+#
+# Runs ops/state-of-system/render.sh which calls pg-side.sh + vps-side.sh,
+# assembles a full SNAPSHOT.md (PG freshness · systemd timers · docker
+# container health · cumulative LLM cost), and emits one canonical SUCCESS line.
+#
+# Output is captured to journal (journalctl -u voc-ct-state-of-system).
+# Exits non-zero if render.sh fails — `systemctl --failed` surfaces it.
+#
+# Pair with: voc-ct-state-of-system.timer
+# Schedule: Sun 00:30 UTC (= Sun 06:00 IST)
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-state-of-system.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-state-of-system.timer
+
+[Unit]
+Description=VoC Control Tower — state-of-system weekly snapshot
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/bash /opt/voc-control-tower/ops/state-of-system/render.sh
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-state-of-system
+TimeoutStartSec=300

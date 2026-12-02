@@ -1,0 +1,12 @@
+# systemd timer — nightly 22:55 UTC (= 04:25 IST).
+# Pair of voc-ct-specialist-collection-type-sync.service.
+
+[Unit]
+Description=Nightly specialist collection-type split sync (22:55 UTC)
+
+[Timer]
+OnCalendar=*-*-* 00:25:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

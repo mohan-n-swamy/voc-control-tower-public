@@ -1,0 +1,19 @@
+# systemd timer — M12 W3 freshdesk_recent refresh (twice-daily UTC).
+# Pair with: voc-ct-freshdesk-recent-refresh.service
+# Spec: docs/plans/freshdesk-recent-spec.md §5 cadence.
+# Cadence changed hourly → twice-daily 2026-07-06 (FD API rate-limit relief).
+# Real-time freshness for NEW pipeline entrants is covered by --mode trigger
+# (per-customer fetch on nps.callback_queue insert); this refresh only backfills
+# already-queued stale rows, so 12h staleness is acceptable.
+
+[Unit]
+Description=VoC Control Tower — freshdesk_recent refresh (M12 W3, twice-daily)
+
+[Timer]
+OnCalendar=*-*-* 06,18:00:00 UTC
+RandomizedDelaySec=300
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

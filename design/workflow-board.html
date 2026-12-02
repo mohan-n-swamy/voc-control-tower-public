@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VoC Control Tower — Why Sentiment Scores Lose to Fatal-Defect Taxonomies — Architecture & Operations Surface</title>
+<style>
+  :root {
+    --bg: #111110;
+    --panel: #191816;
+    --line: #2E2C28;
+    --ink: #F2EFE9;
+    --muted: #A39E93;
+    --accent: #D97757;
+    --ok: #5CA37C;
+    --warn: #E0A84B;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    padding: 36px 44px;
+    width: 1440px;
+    min-height: 900px;
+    font-variant-numeric: tabular-nums;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 4px 10px;
+    margin-bottom: 10px;
+  }
+  h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 6px; }
+  .sub { color: var(--muted); font-size: 15px; max-width: 960px; line-height: 1.45; }
+  .meta-right {
+    text-align: right;
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 18px 20px;
+  }
+  .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-bottom: 8px; }
+  .kpi-val { font-size: 26px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+  .kpi-note { font-size: 12px; color: var(--ok); }
+  .flow-bar {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    padding: 7px 12px;
+    background: var(--bg);
+  }
+  .step-idx {
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    color: var(--accent);
+    font-size: 11px;
+  }
+  .arrow { color: var(--muted); font-size: 14px; }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 20px 22px;
+    margin-bottom: 22px;
+  }
+  .panel-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th {
+    text-align: left;
+    color: var(--muted);
+    font-weight: 500;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+  }
+  tr:last-child td { border-bottom: none; }
+  .env-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  code {
+    font-family: ui-monospace, "JetBrains Mono", monospace;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--warn);
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="badge">LEAN QUALITY · GOLDEN FLOW · CAPA BRIDGE</div>
+      <h1>VoC Control Tower — Why Sentiment Scores Lose to Fatal-Defect Taxonomies</h1>
+      <div class="sub">Replaces Vague 'Positive/Negative' Dashboards With Actionable Stage-Level Failure Counts and Single-Writer Ledgers</div>
+    </div>
+    <div class="meta-right">
+      <div>LICENSE · MIT OPEN SOURCE</div>
+      <div>DATA · SYNTHETIC DEMO SEED</div>
+      <div>CONFIG · .env + ADAPTERS</div>
+    </div>
+  </div>
+  <div class="kpis"><div class="kpi"><div class="kpi-label">Taxonomy Reload</div><div class="kpi-val">Zero Code Edit</div><div class="kpi-note">Edit `rules/voc_taxonomy.yaml` and restart worker</div></div><div class="kpi"><div class="kpi-label">Fatal Defect Gate</div><div class="kpi-val">Deterministic</div><div class="kpi-note">`is_fatal(category, failure_point)` pages quality lead</div></div><div class="kpi"><div class="kpi-label">Single-Writer DB</div><div class="kpi-val">Enforced</div><div class="kpi-note">Dedicated schema grants prevent cross-service table corruption</div></div><div class="kpi"><div class="kpi-label">Offline Demo</div><div class="kpi-val">< 1 Second</div><div class="kpi-note">`python3 bin/voc-demo.py` runs with zero external APIs</div></div></div>
+  <div class="flow-bar"><div class="step"><span class="step-idx">01</span><span>Customer Complaint</span></div><span class="arrow">→</span><div class="step"><span class="step-idx">02</span><span>Stage + Failure Point</span></div><span class="arrow">→</span><div class="step"><span class="step-idx">03</span><span>Fatal Flag Check</span></div><span class="arrow">→</span><div class="step"><span class="step-idx">04</span><span>Specialist Coaching / CAPA</span></div><span class="arrow">→</span><div class="step"><span class="step-idx">05</span><span>Golden Flow Recovery</span></div></div>
+  <div class="panel">
+    <div class="panel-title">Live Synthetic Control Surface · Configurable Invariants</div>
+    <table>
+      <thead><tr><th>Traditional VoC Dashboard</th><th>`voc-control-tower-public`</th></tr></thead>
+      <tbody><tr><td>Tracks blended NPS score; nobody knows which operational step broke</td><td>Maps every complaint to `(Category, Stage, Failure Point, Fatal)`</td></tr><tr><td>Counts only finished orders in SLA denominator (hiding cancellations)</td><td>`golden_flow` divides zero-deviation completions by *all* started orders</td></tr><tr><td>Sends raw customer phone numbers and addresses to cloud LLMs</td><td>Deterministic pre-LLM PII scrubber redacts identifiers first</td></tr><tr><td>Insights die in BI slides with no corrective follow-through</td><td>Built-in VoC -> CAPA bridge triggers 5-Whys root-cause workflows</td></tr></tbody>
+    </table>
+  </div>
+  <div class="env-strip">
+    <span>Configurable Inputs (.env.example):</span>
+    <code>rules/voc_taxonomy.yaml</code><code>golden_flow/calculator.py</code><code>db/migrations/</code><code>tests_public/</code>
+  </div>
+</body>
+</html>

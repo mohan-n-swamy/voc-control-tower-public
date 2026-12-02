@@ -1,0 +1,28 @@
+# systemd template timer — 4h backoff before retrying a failed voc-ct unit
+#
+# Armed by OnFailure= in the triggering unit, alongside the alert:
+#     OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+#
+# Fires once, 4h after arming, and starts voc-ct-retry@<unit>.service, which
+# starts <unit> again.
+#
+# RemainAfterElapse=no is load-bearing. With the default (yes) the timer unit
+# stays active after firing, so the next OnFailure= would be a no-op on an
+# already-active unit and the second failure would never schedule a retry. With
+# no, the timer deactivates after firing and can be re-armed by the next failure.
+#
+# This is a genuine loop: fail -> retry in 4h -> fail -> retry in 4h. A multi-day
+# upstream outage therefore produces one alert email every 4h until it clears.
+# That is deliberate — the 2026-08-06 Snowflake quota outage ran five days
+# unnoticed precisely because nothing kept complaining.
+#
+# No [Install] section: this is started transiently by OnFailure=, never enabled.
+
+[Unit]
+Description=VoC Control Tower — 4h retry backoff for [%i]
+
+[Timer]
+OnActiveSec=4h
+AccuracySec=1min
+RemainAfterElapse=no
+Unit=voc-ct-retry@%i.service

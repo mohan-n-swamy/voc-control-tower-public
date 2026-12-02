@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Darwinbox people sync (spec 207) — 23:00 UTC / 04:30 IST
+
+[Timer]
+OnCalendar=*-*-* 23:00:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,17 @@
+# Flag-off rollback for #specialist-profile (V2-specialist → E2Profile).
+# Vite bakes VITE_* at image build time — this override must be present on
+# `docker compose build auth-gate`, not only on `up`.
+#
+# Use with the existing compose file, for example:
+#   docker compose -f docker-compose.yml -f ops/compose.specialist-record-flag-off.yml \
+#     build --no-cache auth-gate
+#   docker compose -f docker-compose.yml -f ops/compose.specialist-record-flag-off.yml \
+#     up -d --no-deps --force-recreate auth-gate
+#
+# Do not deploy from this worktree without an explicit ship request.
+# App.tsx also forces the E2Profile fallback until V2 parity is restored.
+services:
+  auth-gate:
+    build:
+      args:
+        VITE_V2_SPECIALIST_RECORD: "0"

@@ -1,0 +1,20 @@
+# systemd timer — voc-ct state-of-system weekly snapshot
+#
+# Fires Sun 00:30 UTC = Sun 06:00 IST.
+# Persistent=true: if VPS was down, runs on next boot.
+# RandomizedDelaySec=300: staggers startup to avoid all weekly timers spiking
+# simultaneously (see sibling timer pattern across this ops/systemd/ dir).
+#
+# Pair with: voc-ct-state-of-system.service
+
+[Unit]
+Description=VoC Control Tower — state-of-system weekly snapshot (Sun 06:00 IST)
+
+[Timer]
+OnCalendar=Sun 00:30
+Persistent=true
+RandomizedDelaySec=300
+Unit=voc-ct-state-of-system.service
+
+[Install]
+WantedBy=timers.target

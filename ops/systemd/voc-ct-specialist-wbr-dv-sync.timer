@@ -1,0 +1,13 @@
+# Nightly at 23:00 UTC — 20 min before voc-ct-specialist-wbr-fact-build (23:20 UTC),
+# so the fact build reads the night's fresh DV events. See the .service header.
+
+[Unit]
+Description=Nightly timer — specialist_wbr difficult-vein sync (spec 217 MEA-5)
+
+[Timer]
+OnCalendar=*-*-* 23:00:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

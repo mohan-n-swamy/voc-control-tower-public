@@ -1,0 +1,9 @@
+[Unit]
+Description=VoC Control Tower — NPS → Google Sheet sync timer (18:30 UTC = 00:00 IST nightly)
+
+[Timer]
+OnCalendar=*-*-* 18:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

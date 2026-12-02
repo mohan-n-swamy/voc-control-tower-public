@@ -1,0 +1,11 @@
+# systemd timer — specialist_360 identity hourly sync (M4)
+[Unit]
+Description=VoC Control Tower — specialist_360 identity sync (hourly)
+
+[Timer]
+OnCalendar=*-*-* *:45:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

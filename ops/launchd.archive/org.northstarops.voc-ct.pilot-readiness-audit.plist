@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.pilot-readiness-audit</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>-lc</string>
+        <string>cd "${HOME}/code workshop/claude projects/NorthstarOps/voc-control-tower" &amp;&amp; PILOT_READINESS_SSH_HOST=ops_host bash ops/pilot-readiness-audit.sh --ssh-host ops_host</string>
+    </array>
+
+    <!-- Run daily at 09:00 local time (IST equivalent on dev mac if TZ=IST). -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>9</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- Persistent: catch up if mac was asleep at scheduled time. -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Log to standard ops location parallel to other voc-ct launchd jobs. -->
+    <key>StandardOutPath</key>
+    <string>/tmp/voc-ct-pilot-readiness-audit.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/tmp/voc-ct-pilot-readiness-audit.err</string>
+
+    <!-- Don't restart automatically; daily cadence is the rhythm. -->
+    <key>KeepAlive</key>
+    <false/>
+</dict>
+</plist>

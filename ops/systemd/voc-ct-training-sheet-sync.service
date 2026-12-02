@@ -1,0 +1,48 @@
+# systemd service — voc-ct M5 training-sheet-sync.
+#
+# Reads 4 tabs of the "FieldSpecialist Training Tracker" Google Sheet
+# (workbook 1EXAMPLE_SHEET_ID_00000000000000000000000000) → training.event.
+# Writer role: voc_training (VOC_PG_TRAINING_PASSWORD).
+# Pair with: voc-ct-training-sheet-sync.timer
+# Schedule: daily 04:30 UTC (= 10:00 IST).
+#
+# Sheet reads go through the worker's service-account dispatch:
+# /opt/app-secrets/voc-dashboard-sa.json mounted read-only at /secrets and
+# exposed via VOC_CT_SA_PATH (training_sheet_sync._read_range_dispatch).
+#
+# Write-guard: EXECUTE_M5_INGEST=1 must be set in /opt/voc-control-tower/.env
+# to actually write. Default is dry-run.
+
+[Unit]
+Description=VoC Control Tower — M5 training-sheet sync (4-tab FieldSpecialist Training Tracker)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# Service-account key file is mounted read-only (exact file, not the dir).
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-training-sheet-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER_TRAINING=voc_training \
+    -e VOC_PG_TRAINING_PASSWORD=${VOC_PG_TRAINING_PASSWORD} \
+    -e EXECUTE_M5_INGEST=${EXECUTE_M5_INGEST} \
+    -e VOC_CT_SA_PATH=/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.training_sheet_sync --mode refresh
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-training-sheet-sync
+
+[Install]
+WantedBy=multi-user.target

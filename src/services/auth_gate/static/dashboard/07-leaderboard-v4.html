@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440" />
+<title>07 · Hub Leaderboard · v4</title>
+<!--
+================================================================================
+  V-GATE — Screen 07 v4 / Hub Leaderboard
+================================================================================
+  Q: What does the VoC Lead see in the first 2 seconds, and what action does
+     it enable?
+  A: Three "Watch this week" narrative bullets at the top — each with a
+     metric, a WoW delta, a 1-line driver, and a CTA question. They can act
+     on the most-volatile hub in 5 sec without ever scrolling. The full
+     268-hub grid is collapsed by default below.
+
+  Doctrine compliance:
+   1. Synthesis-first / BLUF        — narrative "watch this" bullets lead
+   2. Trust gradient                — confidence dot per bullet
+   3. Editable + auditable          — "edited by · vN" tag on the synthesis
+   4. Canonical taxonomy            — driver categories from voc_taxonomy.yaml
+   5. Cost discipline               — provenance footer (cost · cache · model)
+================================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_shared.css" />
+<script src="_shell.js" defer></script>
+<style>
+.lb-page { max-width:1240px; margin:0 auto; padding:28px 28px 80px; }
+
+/* Header */
+.lb-h { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding-bottom:18px; border-bottom:1px solid var(--brand-border); }
+.lb-h h1 { margin:0; font:800 24px/1.15 var(--brand-font); letter-spacing:-.01em; }
+.lb-h .sub { margin-top:6px; font:600 12px/1.4 var(--brand-font); color:var(--brand-grey); }
+.lb-h-r { display:flex; gap:10px; align-items:center; }
+
+/* Date selector */
+.date-pick {
+  display:inline-flex; align-items:center; border:1px solid var(--brand-border);
+  border-radius:8px; background:#fff; overflow:hidden;
+}
+.date-pick button {
+  background:transparent; border:0; cursor:pointer;
+  padding:8px 12px; font:700 11px/1 var(--brand-font); color:var(--brand-grey);
+}
+.date-pick button.cur { background:var(--brand-orange); color:#fff; }
+.date-pick .arrow { padding:8px 10px; color:var(--brand-grey); }
+
+/* Watch panel */
+.watch {
+  margin-top:24px;
+  background: linear-gradient(135deg, #1A1A1A 0%, #2A2A2A 100%);
+  border-radius:14px; padding:28px 28px 22px; color:#fff;
+  position:relative; overflow:hidden;
+}
+.watch::before {
+  content:""; position:absolute; right:-60px; top:-60px; width:280px; height:280px;
+  background: radial-gradient(circle, rgba(247,148,29,.18) 0%, transparent 60%);
+  pointer-events:none;
+}
+.watch-h {
+  font:800 11px/1 var(--brand-font); letter-spacing:.10em; color:var(--brand-orange-30); text-transform:uppercase;
+  display:flex; align-items:center; gap:10px;
+}
+.watch-h .icon {
+  display:inline-flex; width:18px; height:18px; border-radius:999px;
+  background:var(--brand-orange); color:#1A1A1A; align-items:center; justify-content:center;
+  font:800 10px/1 var(--mono);
+}
+.watch-title {
+  margin:8px 0 22px; font:800 28px/1.15 var(--brand-font); letter-spacing:-.015em;
+}
+.watch-title .accent { color:var(--brand-orange); }
+
+.bullets { display:flex; flex-direction:column; gap:14px; position:relative; }
+.bullet {
+  display:grid; grid-template-columns: 38px 1fr auto;
+  gap:18px; align-items:flex-start;
+  padding:14px 16px; border-radius:10px;
+  background: rgba(255,255,255,.04);
+  border:1px solid rgba(255,255,255,.08);
+}
+.bullet:hover { background: rgba(255,255,255,.07); }
+.bullet .num {
+  width:38px; height:38px; border-radius:10px;
+  background: var(--brand-orange); color:#1A1A1A;
+  display:inline-flex; align-items:center; justify-content:center;
+  font:800 18px/1 var(--mono);
+}
+.bullet.up   .num { background: var(--brand-red); color:#fff; }
+.bullet.new  .num { background: var(--brand-amber); color:#1A1A1A; }
+.bullet.good .num { background: var(--brand-green); color:#fff; }
+
+.bullet .body { color:#fff; }
+.bullet .head {
+  font:400 19px/1.3 var(--brand-font); letter-spacing:-.012em; color:#fff;
+  display:flex; gap:10px; align-items:baseline; flex-wrap:wrap;
+}
+.bullet .hub { color:var(--brand-orange); font-weight:700; }
+.bullet .head > span:not(.hub):not(.delta) { font-weight:400; color:#EAEAEA; }
+.bullet .delta {
+  font:700 13px/1 var(--mono); padding:3px 8px; border-radius:4px;
+}
+.bullet .delta.up { background: rgba(244,67,54,.18); color:#FF8A80; }
+.bullet .delta.down { background: rgba(23,165,120,.18); color:#7AE6BD; }
+.bullet .delta.flat { background: rgba(255,255,255,.10); color:#CCC; }
+
+.bullet .driver {
+  margin-top:8px; font:500 13px/1.5 var(--brand-font); color:#D8D8D8;
+}
+.bullet .driver b { color:#fff; font-weight:700; }
+.bullet .cta {
+  margin-top:10px; display:inline-flex; align-items:center; gap:6px;
+  padding:6px 12px; border-radius:6px;
+  background: rgba(247,148,29,.16); color:var(--brand-orange);
+  font:700 11px/1 var(--brand-font); letter-spacing:.04em; text-transform:uppercase;
+  cursor:pointer; border:0;
+}
+.bullet .cta:hover { background: var(--brand-orange); color:#1A1A1A; }
+
+.bullet .right { display:flex; flex-direction:column; gap:6px; align-items:flex-end; }
+.bullet .conf {
+  font:700 10px/1 var(--mono); padding:5px 8px; border-radius:4px; letter-spacing:.04em;
+}
+.bullet .conf.trust { background: rgba(23,165,120,.18); color:#7AE6BD; }
+.bullet .conf.review { background: rgba(245,124,0,.18); color:#FFB763; }
+.bullet .conf.capture { background: rgba(244,67,54,.18); color:#FF8A80; }
+.bullet .ssp {
+  font:600 10px/1 var(--mono); color:rgba(255,255,255,.5);
+}
+
+.watch-foot {
+  margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,.08);
+  display:flex; gap:14px; align-items:center; flex-wrap:wrap;
+  font:600 11px/1.4 var(--mono); color:rgba(255,255,255,.55);
+}
+.watch-foot a { color:var(--brand-orange); text-decoration:none; }
+.watch-foot .edit-btn {
+  margin-left:auto; background:transparent; color:#fff; border:1px solid rgba(255,255,255,.18);
+  padding:6px 12px; border-radius:6px; font:700 11px/1 var(--brand-font); cursor:pointer;
+}
+.watch-foot .edit-btn:hover { background:rgba(255,255,255,.06); }
+
+/* KPI strip */
+.kpis {
+  margin-top:24px;
+  display:grid; grid-template-columns: repeat(5, 1fr); gap:12px;
+}
+.kpi {
+  background:#fff; border:1px solid var(--brand-border); border-radius:10px;
+  padding:14px 16px;
+}
+.kpi .k { font:700 10px/1 var(--brand-font); letter-spacing:.06em; color:var(--brand-grey-50); text-transform:uppercase; }
+.kpi .v { margin:8px 0 4px; font:800 22px/1 var(--brand-font); color:#1A1A1A; letter-spacing:-.01em; }
+.kpi .v .unit { font:600 11px/1 var(--brand-font); color:var(--brand-grey); margin-left:3px; }
+.kpi .d { font:700 11px/1 var(--mono); }
+.kpi .d.up { color:var(--brand-red); }
+.kpi .d.down { color:var(--brand-green); }
+.kpi .d.flat { color:var(--brand-grey-50); }
+
+/* Grid section */
+.grid-h { margin:36px 0 12px; display:flex; align-items:center; gap:12px; }
+.grid-h h2 { margin:0; font:800 14px/1 var(--brand-font); letter-spacing:.04em; text-transform:uppercase; color:#333; }
+.grid-h .count { font:600 12px/1 var(--brand-font); color:var(--brand-grey); }
+.grid-h .right { margin-left:auto; display:flex; gap:8px; align-items:center; }
+.grid-h select { font:600 12px/1 var(--brand-font); padding:6px 10px; border:1px solid var(--brand-border); border-radius:6px; background:#fff; }
+
+.grid-table { background:#fff; border:1px solid var(--brand-border); border-radius:10px; overflow:hidden; }
+.grid-table table { width:100%; border-collapse:collapse; font:500 12px/1.4 var(--brand-font); }
+.grid-table thead th {
+  text-align:left; padding:12px 16px;
+  font:700 10px/1 var(--brand-font); letter-spacing:.06em; color:var(--brand-grey-50); text-transform:uppercase;
+  background:#FAFAFA; border-bottom:1px solid var(--brand-border);
+}
+.grid-table tbody td { padding:11px 16px; border-bottom:1px solid var(--brand-border); }
+.grid-table tbody tr:last-child td { border-bottom:0; }
+.grid-table tbody tr:hover { background:var(--brand-bg-soft); cursor:pointer; }
+.grid-table .hub-cell { font:700 12px/1.4 var(--brand-font); color:#1A1A1A; }
+.grid-table .vpp { font:700 12px/1 var(--mono); color:#1A1A1A; }
+.grid-table .delta { font:700 11px/1 var(--mono); padding:3px 8px; border-radius:4px; display:inline-block; }
+.grid-table .delta.up { background:var(--brand-red-bg); color:var(--brand-red); }
+.grid-table .delta.down { background:var(--brand-green-15); color:#0E7A55; }
+.grid-table .delta.flat { background:var(--brand-bg-soft); color:var(--brand-grey); }
+.grid-table .fatal-ct { font:700 11px/1 var(--mono); color:var(--brand-red); }
+.grid-table .spark {
+  width:80px; height:24px; vertical-align:middle;
+}
+.rank { font:700 11px/1 var(--mono); color:var(--brand-grey-50); }
+.rank.top3 { color:var(--brand-orange); }
+
+/* Provenance */
+.prov-bar {
+  margin-top:36px; padding:14px 16px; border-radius:8px;
+  background:var(--brand-bg-soft); border:1px solid var(--brand-border);
+}
+.prov-bar summary { cursor:pointer; outline:none; }
+.prov-bar summary::-webkit-details-marker { display:none; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel">
+// Watch-this-week narrative — currently empty. Pending leaderboard-watch
+// synthesizer (server-side aggregate). When wired, /api/orch/v1/analytics/hub_leaderboard
+// will return a `watch` array; until then, the watch panel renders an honest
+// empty state rather than fabricated drivers + named FieldSpecialist/hubs.
+const WATCH = [];
+
+// KPI strip — empty until server-side aggregate ships. Renders "—" tiles
+// rather than hardcoded numbers that drift from reality.
+const KPIS = [
+  { k:"VPP painful / 1k cases", v:"—", unit:"", d:"", dCls:"flat" },
+  { k:"Fatal-tier this week",   v:"—", unit:"", d:"", dCls:"flat" },
+  { k:"Hubs over 1000",         v:"—", unit:"/ 268", d:"", dCls:"flat" },
+  { k:"BIPs issued",            v:"—", unit:"", d:"", dCls:"flat" },
+  { k:"TERMINATIONS",           v:"—", unit:"", d:"", dCls:"flat" },
+];
+
+// Spark line generator
+function Spark({ data, up }) {
+  const w = 80, h = 24, pad = 2;
+  const max = Math.max(...data), min = Math.min(...data);
+  const r = max - min || 1;
+  const pts = data.map((v, i) => {
+    const x = pad + (i * (w - pad*2)) / (data.length - 1);
+    const y = h - pad - ((v - min) / r) * (h - pad*2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(" ");
+  const color = up ? "#F44336" : "#17A578";
+  return (
+    <svg className="spark" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+// Fallback rows — empty by default. The live error banner fires when
+// /api/orch/v1/analytics/hub_leaderboard fails; the grid renders empty
+// rather than showing fabricated hubs + ranks.
+const HUBS = [];
+
+// Live wiring (P6) — GET /api/orch/v1/analytics/hub_leaderboard?days=7
+function useHubLeaderboard(days) {
+  const [state, setState] = React.useState({ status: "loading", rows: [], totals: null, error: null, notes: [] });
+  React.useEffect(() => {
+    let alive = true;
+    function boot() {
+      if (!window.api || !window.api.orch) { setTimeout(boot, 50); return; }
+      window.api.orch("v1/analytics/hub_leaderboard?days=" + days + "&only_active=true&limit=500")
+        .then((data) => {
+          if (!alive) return;
+          setState({
+            status: "ok",
+            rows: data.rows || [],
+            totals: { total: data.total_hubs, window_days: data.window_days, generated_at: data.generated_at },
+            error: null,
+            notes: data.notes || [],
+          });
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setState({ status: "error", rows: HUBS, totals: null, error: err.message || String(err), notes: [] });
+        });
+    }
+    boot();
+    return () => { alive = false; };
+  }, [days]);
+  return state;
+}
+
+function adaptHubRow(r, rank) {
+  // Map HubLeaderboardRow → grid shape (vpp, wow, spark inferred — server has no spark yet)
+  // VPP unit: painful pricks per 1,000 NPS-flagged cases (vpp_count / case_count × 1000).
+  // Denominator is case_count (NPS-flagged), not total draws — server doesn't yet expose draws.
+  const cases = r.case_count || 0;
+  const detractor = r.nps_detractor_share == null ? 0 : r.nps_detractor_share;
+  const vpp = cases > 0 ? (r.vpp_count / cases) * 1000 : 0;
+  const fatal = r.fatal_count || 0;
+  return {
+    rank,
+    name: r.hub_name + (r.city_code ? " (" + r.city_code + ")" : ""),
+    vpp,
+    wow: 0,                        // WoW delta — server-side trend not yet exposed; v0 = 0
+    complaints: cases,
+    fatal,
+    specialist: r.specialist_count || 0,
+    spark: [vpp, vpp, vpp, vpp, vpp, vpp, vpp],
+    up: fatal > 0 || vpp > 500,    // per-1k threshold (was 0.5 ratio)
+    nps_avg: r.nps_avg,
+    capture_issue: r.capture_issue_count,
+    detractor_share: detractor,
+  };
+}
+
+function App() {
+  const [days, setDays] = React.useState(7);
+  const live = useHubLeaderboard(days);
+  const rows = live.status === "ok" ? live.rows.map((r, i) => adaptHubRow(r, i + 1)) : HUBS;
+  const isLive = live.status === "ok";
+
+  return (
+    <>
+      <header className="app-bar" data-screen-label="07 Hub Leaderboard">
+        <a className="logo" href="index.html" aria-label="VoC Control Tower — home"></a>
+        <div className="crumb">VoC Control Tower <span className="sep">/</span> <span className="here">Hub leaderboard</span></div>
+        <span className="version-tag">V4.2</span>
+        <nav className="nav" aria-label="primary">
+          <a href="04-reviewer-queue-v4.html">Reviewer queue</a>
+          <a href="07-leaderboard-v4.html" className="cur">Leaderboard</a>
+          <a href="08-weekly-digest-v4.html">Digest</a>
+          <a href="/dashboard/v2/#e1">FieldSpecialist 360</a>
+        </nav>
+        <div className="me"><span className="avatar">?</span><span className="name">loading…</span></div>
+      </header>
+
+      <main className="lb-page" data-screen-label="07 Leaderboard">
+
+        {live.status === "error" && (
+          <div className="live-error" style={{margin:"0 0 14px"}}>
+            Live leaderboard unavailable ({live.error}) — please reload.
+          </div>
+        )}
+        {live.status === "loading" && (
+          <div className="live-loading" style={{margin:"0 0 14px"}}>Loading hub aggregates…</div>
+        )}
+        {live.status === "ok" && live.notes && live.notes.length > 0 && (
+          <div className="live-empty" style={{margin:"0 0 14px"}}>
+            {live.notes.join(" · ")}
+          </div>
+        )}
+
+        <div className="lb-h">
+          <div>
+            <h1>Hub leaderboard</h1>
+            <div className="sub">
+              Window: last <b>{days}</b> days
+              {isLive && live.totals && <> · <b>{live.totals.total}</b> hubs · last sync {new Date(live.totals.generated_at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})} IST</>}
+              {!isLive && <> · live data unavailable</>}
+            </div>
+          </div>
+          <div className="lb-h-r">
+            <div className="date-pick">
+              <button className={days===7?"cur":""} onClick={()=>setDays(7)}>7d</button>
+              <button className={days===14?"cur":""} onClick={()=>setDays(14)}>14d</button>
+              <button className={days===30?"cur":""} onClick={()=>setDays(30)}>30d</button>
+            </div>
+            <button className="btn btn-ghost" onClick={()=>{
+              const csv = ["rank,hub,vpp_painful_per_1k_cases,case_count,fatal,specialist,nps_avg,detractor_share"]
+                .concat(rows.map(r=>[r.rank,'"'+r.name.replace(/"/g,'""')+'"',(r.vpp||0).toFixed(1),r.complaints,r.fatal,r.specialist,r.nps_avg==null?"":r.nps_avg.toFixed(2),r.detractor_share==null?"":r.detractor_share.toFixed(2)].join(",")))
+                .join("\n");
+              const blob = new Blob([csv],{type:"text/csv"}); const url=URL.createObjectURL(blob);
+              const a=document.createElement("a"); a.href=url; a.download="hub-leaderboard-"+new Date().toISOString().slice(0,10)+".csv"; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(url); a.remove();},0);
+            }}>⤓ Export</button>
+          </div>
+        </div>
+
+        {/* KPI strip */}
+        <div className="kpis">
+          {KPIS.map(k => (
+            <div key={k.k} className="kpi">
+              <div className="k">{k.k}</div>
+              <div className="v">{k.v}<span className="unit">{k.unit}</span></div>
+              <div className={`d ${k.dCls}`}>{k.d} WoW</div>
+            </div>
+          ))}
+        </div>
+
+        {/* The watch panel — synthesis-first. Hidden when no narrative is
+            available; the watch synthesizer is server-side backlog. */}
+        {WATCH.length > 0 && (
+          <section className="watch" aria-label="Top 3 things to watch this week">
+            <div className="watch-h">
+              <span className="icon">▸</span>
+              <span>Top 3 things to watch this week</span>
+            </div>
+
+            <div className="bullets" role="list">
+              {WATCH.map(b => {
+                const cCls = b.confidence >= 0.85 ? "trust" : b.confidence >= 0.70 ? "review" : "capture";
+                return (
+                  <div key={b.num} className={`bullet ${b.kind}`} role="listitem">
+                    <span className="num">{b.num}</span>
+                    <div className="body">
+                      <div className="head">
+                        <span className="hub">{b.hub}</span>
+                        <span>{b.head}</span>
+                        <span className={`delta ${b.deltaCls}`}>{b.delta}</span>
+                      </div>
+                      <div className="driver">{b.driver}</div>
+                    </div>
+                    <div className="right">
+                      <span className={`conf ${cCls}`}>● {cCls.toUpperCase()} · {b.confidence.toFixed(2)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Full grid — collapsed */}
+        <div className="grid-h">
+          <h2>Full hub grid</h2>
+          <span className="count">
+            {isLive && live.totals
+              ? `${live.totals.total} hubs · sorted by VPP descending`
+              : "sorted by VPP descending"}
+          </span>
+        </div>
+
+        <div className="grid-table">
+          <table>
+            <thead>
+              <tr>
+                <th style={{width:50}}>#</th>
+                <th>Hub</th>
+                <th>VPP painful / 1k cases</th>
+                <th>WoW</th>
+                <th>Trend (7w)</th>
+                <th>Complaints</th>
+                <th>Fatal</th>
+                <th>FieldSpecialist</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, 50).map(h => (
+                <tr key={h.name}>
+                  <td><span className={`rank ${h.rank<=3?"top3":""}`}>#{String(h.rank).padStart(2,"0")}</span></td>
+                  <td className="hub-cell">{h.name}</td>
+                  <td><span className="vpp">{(h.vpp||0).toFixed(1)}</span></td>
+                  <td>
+                    <span className={`delta ${h.wow>5?"up":h.wow<-5?"down":"flat"}`}>
+                      {h.wow>0?"+":""}{h.wow||0}%
+                    </span>
+                  </td>
+                  <td><Spark data={h.spark} up={h.up} /></td>
+                  <td>{h.complaints}</td>
+                  <td>{h.fatal>0 ? <span className="fatal-ct">{h.fatal}</span> : "0"}</td>
+                  <td>{h.specialist}</td>
+                </tr>
+              ))}
+              {rows.length > 50 && (
+                <tr>
+                  <td colSpan="8" style={{textAlign:"center",padding:"14px",color:"var(--brand-grey)",font:"600 11px/1 var(--brand-font)"}}>
+                    ▾ {rows.length - 50} more hubs not shown (export to view all)
+                  </td>
+                </tr>
+              )}
+              {rows.length === 0 && (
+                <tr><td colSpan="8" style={{textAlign:"center",padding:"32px",color:"var(--brand-grey)"}}>No hubs match the current window.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Provenance — KPI strip + grid sourced from specialist.master.hub_id +
+            nps.extraction; watch-this synthesizer is backlog. */}
+        <details className="prov-bar">
+          <summary>
+            <span style={{font:"700 11px/1 var(--brand-font)", letterSpacing:".06em", textTransform:"uppercase"}}>Provenance</span>
+            <span className="provenance" style={{marginLeft:14}}>
+              <span>data sources: nps.extraction · specialist.master.hub_id</span>
+              {isLive && live.totals && (
+                <span>last sync {new Date(live.totals.generated_at).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})} IST</span>
+              )}
+            </span>
+          </summary>
+        </details>
+
+      </main>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

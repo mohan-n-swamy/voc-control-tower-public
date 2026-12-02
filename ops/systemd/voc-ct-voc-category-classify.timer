@@ -1,0 +1,20 @@
+# systemd timer — voc_category_classify classify-batch (every 30 min on the
+# top-of-half-hour boundary in UTC).
+#
+# Cadence (30 min) ensures new cases (arriving from CDR STT+LLM backfill or
+# Freshdesk webhooks) get classified within ~30 min of summary availability.
+# Cost bounded by VOC_CATEGORY_CLASSIFY_DAILY_BUDGET_USD (default $1.00/day).
+#
+# Pair with: voc-ct-voc-category-classify.service
+
+[Unit]
+Description=VoC Control Tower — voc_category_classify classify-batch (every 30 min)
+
+[Timer]
+OnCalendar=*:00/30
+RandomizedDelaySec=120
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

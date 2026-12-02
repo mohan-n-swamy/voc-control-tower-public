@@ -1,0 +1,44 @@
+# systemd service — voc-ct training-snapshot sync
+#
+# Rolls up training.mple_module_event → training.snapshot (per-employee
+# completion summary: total/completed modules, completion_percentage). Pure
+# DB→DB aggregation, no external API. Runs as voc_training (INSERT/UPDATE on
+# training.snapshot). Source of truth for the FieldSpecialist-360 completion-% panel
+# (full_detail._fetch_training) + leaderboard (idx_snapshot_completion).
+#
+# Pair with: voc-ct-training-snapshot-sync.timer
+# Schedule: daily 05:30 UTC — 30 min AFTER mple-module-sync (05:00 UTC) so the
+#   rollup reads freshly-synced modules.
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-training-snapshot-sync.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-training-snapshot-sync.timer
+
+[Unit]
+Description=VoC Control Tower — training.snapshot rollup (mple_module_event → snapshot)
+After=docker.service network.target voc-ct-mple-module-sync.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-training-snapshot-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_training \
+    -e PG_PASSWORD=${VOC_PG_TRAINING_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.training_snapshot_sync --mode daily
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-training-snapshot-sync
+
+[Install]
+WantedBy=multi-user.target

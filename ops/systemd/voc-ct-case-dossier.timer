@@ -1,0 +1,10 @@
+[Unit]
+Description=VoC Control Tower — case dossier Batch synthesis every 3 hours at :40 UTC
+
+[Timer]
+OnCalendar=*-*-* 00/3:40:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

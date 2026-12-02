@@ -1,0 +1,43 @@
+# systemd service — voc-ct specialist-360 mat-view refresh
+#
+# REFRESH MATERIALIZED VIEW CONCURRENTLY for 7 views in dependency order:
+#   distribution_90d, distribution_lifetime,
+#   distribution_segment_{pediatric,geriatric}_{90d,lifetime},
+#   peer_percentile_30d.
+# Pair with: voc-ct-specialist-360-refresh-mat-views.timer
+# Schedule: nightly 23:05 UTC (= 04:35 IST), after orders+penalty+feedback.
+#
+# Runs the bash script on HOST (not docker) since the script uses psql binary
+# directly. DATABASE_URL is sourced from /opt/voc-control-tower/.env via
+# EnvironmentFile + admin role for CREATE/REFRESH privileges.
+
+[Unit]
+Description=VoC Control Tower — specialist-360 mat-view refresh (nightly)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+EnvironmentFile=/opt/voc-control-tower/.env
+# Admin role for CREATE/REFRESH MATERIALIZED VIEW privileges.
+# Falls back to constructing DB_URL from VOC_PG_ADMIN_PASSWORD + localhost:5434.
+Environment="DATABASE_URL=postgresql://voc_ct_admin@localhost:5434/voc_control_tower"
+
+# Build full DB_URL inline so PGPASSWORD-style auth picks up VOC_PG_ADMIN_PASSWORD
+# from the env-file. The script uses psql ${DB_URL}.
+ExecStart=/bin/bash -c '\
+    set -e; \
+    DB_URL="postgresql://voc_ct_admin:$${VOC_PG_ADMIN_PASSWORD}@localhost:5434/voc_control_tower"; \
+    DATABASE_URL="$$DB_URL" bash /opt/voc-control-tower/scripts/refresh_specialist_360_mat_views.sh \
+'
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-360-refresh-mat-views
+
+[Install]
+WantedBy=multi-user.target

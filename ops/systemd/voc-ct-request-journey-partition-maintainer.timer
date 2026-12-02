@@ -1,0 +1,12 @@
+# systemd timer — request_journey event partition maintainer (M3 Phase 1B)
+# Fires monthly on the 1st @ 03:00 UTC
+[Unit]
+Description=VoC Control Tower — request_journey event partition maintainer (monthly)
+
+[Timer]
+OnCalendar=*-*-01 03:00:00 UTC
+Persistent=true
+AccuracySec=600
+
+[Install]
+WantedBy=timers.target

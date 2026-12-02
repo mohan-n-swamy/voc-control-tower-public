@@ -1,0 +1,16 @@
+# systemd timer — TrainingAcademy daily Slack status.
+# Default: every day 11:00 IST = 05:30 UTC, after the daily Mple sync.
+# SAFETY: keep disabled until ACADEMY_SLACK_WEBHOOK_URL is configured and
+# verified to target private #TrainingAcademy.
+# Pair with: voc-ct-academy-daily-digest.service
+
+[Unit]
+Description=VoC Control Tower — TrainingAcademy daily Slack status (11:00 IST)
+
+[Timer]
+OnCalendar=*-*-* 05:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

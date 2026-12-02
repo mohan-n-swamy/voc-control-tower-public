@@ -1,0 +1,18 @@
+[Unit]
+Description=VoC Control Tower — capa-sla-breach (15-min SLA breach detector)
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/docker run --rm \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PYTHONPATH=/app \
+    voc-ct-voc-orchestrator \
+    python3 -m src.workers.capa_sla_breach \
+    --max-rows 500
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-capa-sla-breach

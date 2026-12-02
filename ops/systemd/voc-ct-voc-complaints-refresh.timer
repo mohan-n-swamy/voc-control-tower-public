@@ -1,0 +1,17 @@
+# systemd timer — M16 voc_complaints_aggregator refresh (every 5 min at :04/:09/… UTC).
+#
+# Offset four minutes from the five-minute boundary so the Freshdesk and NPS
+# feeders have completed. The five-minute cadence bounds workbench latency.
+#
+# Pair with: voc-ct-voc-complaints-refresh.service
+
+[Unit]
+Description=VoC Control Tower — voc_complaints_aggregator refresh (M16, every 5 min)
+
+[Timer]
+OnCalendar=*:04/30
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+# systemd timer — voc-ct specialist-360 mat-view refresh
+# Schedule: nightly 23:05 UTC (= 04:35 IST).
+# Pair with: voc-ct-specialist-360-refresh-mat-views.service
+
+[Unit]
+Description=VoC Control Tower — specialist-360 mat-view refresh (nightly)
+
+[Timer]
+OnCalendar=*-*-* 23:05:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

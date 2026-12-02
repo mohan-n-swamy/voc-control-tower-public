@@ -1,0 +1,88 @@
+# systemd template service — voc-ct unit failure alert
+#
+# Template unit for alerting on voc-ct service failures.
+# Instantiated via OnFailure= in other units (e.g., voc-ct-alert@voc-ct-data-quality.service).
+#
+# The %i (instance specifier) is the triggering unit name (e.g., voc-ct-data-quality.service).
+# Reads last 30 journal lines for that unit, logs them, and sends email alert if configured.
+#
+# Deployment: see ops/specs/061/alert-template-deployment.md
+# Alert delivery via: syslog (for rsyslog aggregation) + email if /root/.alert-email is set
+
+[Unit]
+Description=VoC Control Tower — alert on unit failure [%i]
+After=systemd-journald.service docker.service
+
+[Service]
+Type=oneshot
+User=root
+
+# Extract the last 30 journal lines for the triggering unit.
+# %i = instance name (e.g., voc-ct-data-quality.service from the OnFailure= invocation).
+# Write alert to:
+#   1. Syslog (SyslogIdentifier=voc-ct-alert) for centralized aggregation
+#   2. /var/log/voc-ct/alert-%i.log for local audit trail
+#   3. Email (if /root/.alert-email contains recipient) via the orchestrator
+#      image's gws + the mounted gws-work keyring — the SAME channel the WBR
+#      weekly email uses. (Rewired 2026-08-03: the original sendmail branch
+#      could never deliver — no MTA on this VPS — so the Jul-27/Aug-3 silent
+#      failures stayed silent.)
+#
+# Hardened 2026-08-17 after the prune incident, where this unit shared the
+# pruned image tag with the jobs it reports on and 7/8 alerts died silently:
+#   - If voc-ct-voc-orchestrator:latest is missing, self-heal by re-tagging
+#     the running orchestrator container's pinned image ID before sending.
+#   - A failed send now exits NON-ZERO (was `|| logger` exiting 0, which kept
+#     systemd green while alerting was dead). Safe: this unit has no OnFailure
+#     of its own, so no recursion.
+# NOTE systemd escaping: $$ passes a literal $ to bash — plain $(…)/${…}
+# is eaten by systemd's own expansion (the original template's recipient
+# was silently empty because of exactly this).
+#
+# NOTE %i vs %I — use %i here, never %I. %I is the *unescaped* instance, and
+# unescaping turns every "-" into "/": voc-ct-hub-org-sync.service becomes
+# voc/ct/hub/org/sync.service. That broke two things silently from this
+# template's introduction until 2026-08-12: the audit log path was
+# unwritable ("No such file or directory"), and journalctl -u got a
+# nonexistent unit name, so alert emails carried an error string instead of
+# the 30 log lines they advertise. The unit still exited 0 and the mail still
+# sent, which is why it went unnoticed. Our instance names are already
+# valid unit names needing no unescaping, so %i is correct.
+ExecStart=/bin/bash -c '\
+    set -o pipefail; \
+    mkdir -p /var/log/voc-ct; \
+    unit="%i"; \
+    logfile="/var/log/voc-ct/alert-$${unit}.log"; \
+    timestamp="$$(date -u +%%Y-%%m-%%dT%%H:%%M:%%SZ)"; \
+    { echo "=== $${timestamp} ALERT: unit failed: $${unit} ==="; \
+      journalctl -u "$${unit}" -n 30 --no-pager; } \
+    >> "$${logfile}" 2>&1; \
+    if [[ -f /root/.alert-email && -d /opt/app-secrets/gws-work ]]; then \
+      if ! docker image inspect voc-ct-voc-orchestrator:latest >/dev/null 2>&1; then \
+        img="$$(docker inspect voc-ct-voc-orchestrator --format "{{.Image}}" 2>/dev/null || true)"; \
+        if [[ -n "$${img}" ]] && docker tag "$${img}" voc-ct-voc-orchestrator:latest; then \
+          logger -t voc-ct-alert -p warning "self-healed missing orchestrator tag from running container ($${img})"; \
+        fi; \
+      fi; \
+      recipient="$$(cat /root/.alert-email)"; \
+      hostname="$$(hostname)"; \
+      body="$$(journalctl -u "$${unit}" -n 30 --no-pager 2>&1 | tail -c 3500)"; \
+      docker run --rm \
+        -v /opt/app-secrets/gws-work:/home/voc/.gws/work \
+        -e HOME=/home/voc/.gws/work \
+        -e GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file \
+        voc-ct-voc-orchestrator:latest \
+        gws gmail +send --to "$${recipient}" \
+          --subject "ALERT: [$${hostname}] voc-ct unit failed: $${unit}" \
+          --body "$${body}" \
+      || { logger -t voc-ct-alert -p err "gws alert email failed for $${unit}"; exit 1; }; \
+    fi'
+
+Restart=no
+TimeoutStartSec=30
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-alert
+
+[Install]
+WantedBy=multi-user.target

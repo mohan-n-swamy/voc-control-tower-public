@@ -1,0 +1,13 @@
+# systemd timer — coc_catalog contradiction detector (nightly)
+# Pair with: voc-ct-coc-contradiction-detector.service
+
+[Unit]
+Description=VoC Control Tower — coc_catalog contradiction detector (nightly)
+
+[Timer]
+OnCalendar=*-*-* 22:55:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  biweekly-synthesis — VoC NPS-comment classification digest, every 2nd Friday.
+  Schedule: 09:00 IST = 03:30 UTC  (Friday morning — Mohan reviews over weekend)
+
+  IMPORTANT: This plist fires EVERY Friday (launchd does not support biweekly natively).
+  The biweekly cadence is enforced by the worker itself: it checks if today is an
+  odd Friday of the year (ISO week % 2 == 0) and exits 0 silently if not.
+  Alternatively, for strict biweekly enforcement on the VPS (Linux), use the
+  systemd .timer unit (ops/launchd/in.NorthstarOps.voc-ct.biweekly-synthesis.timer).
+
+  Cost: ~$0.02/run (1 Sonnet 4.6 exec-summary call + prompt caching)
+  NPS scope: NPS_COMMENT_MAX_NPS=10 (full scope — improvements + positives + fatal)
+
+  Email path: Gmail API + service-account JWT-bearer (DWD impersonates _FROM_ADDRESS).
+  Set GOOGLE_SA_PATH to the SA JSON keyfile.
+
+  Docker run pattern (mirrors pipeline-sweeper VPS pattern):
+    docker run --rm \
+      --env-file /opt/app-secrets/.env \
+      -e NPS_COMMENT_MAX_NPS=10 \
+      -e GOOGLE_SA_PATH=/opt/app-secrets/service-account.json \
+      -v /var/lib/voc-ct-backfill:/tmp \
+      -v /opt/app-secrets/service-account.json:/opt/app-secrets/service-account.json:ro \
+      voc-ct-voc-orchestrator:latest \
+      python -m src.workers.biweekly_synthesis --days 14
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.biweekly-synthesis</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.biweekly_synthesis</string>
+        <string>--days</string>
+        <string>14</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+        <!-- Full NPS scope: improvements + positives + fatal tier -->
+        <key>NPS_COMMENT_MAX_NPS</key>
+        <string>10</string>
+        <!-- Service-account JSON for Gmail API + DWD impersonation -->
+        <key>GOOGLE_SA_PATH</key>
+        <string>/opt/app-secrets/service-account.json</string>
+    </dict>
+
+    <!-- 03:30 UTC = 09:00 IST Friday morning. Fires every Friday;
+         biweekly enforcement via ISO week parity check in the worker. -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key><integer>5</integer>
+        <key>Hour</key><integer>3</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/biweekly-synthesis.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/biweekly-synthesis.err</string>
+
+    <!-- Do not re-run on daemon load (only on schedule) -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Exit codes: 0=ok, 1=upstream-error (DB/LLM), 2=data-error, 3=config-error -->
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

@@ -1,0 +1,41 @@
+# systemd service — voc-ct call-summary worker (M11 W1)
+#
+# Synthesises TelephonyProvider.call_summary rows for TelephonyProvider.transcript rows lacking
+# a summary. Pure backfill / incremental sweep.
+#
+# Mode: backfill (LEFT JOIN TelephonyProvider.call_summary IS NULL).
+# Cost: ~$0.003/call (Sonnet 4.6 + prompt-cached system block).
+# Steady-state: ~50/day = ~$0.15/day; one-shot 2.85K backfill ~$8.50.
+# Cost cap: $20/run.
+#
+# Pair with: voc-ct-call-summary-backfill.timer
+# Schedule: every 5 min (matches stt_worker cadence for fresh case-page latency).
+
+[Unit]
+Description=VoC Control Tower — call-summary synthesis (M11 W1; Sonnet 4.6)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-call-summary-backfill \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e DATABASE_URL=postgresql://voc_telephony:${VOC_PG_TELEPHONY_PASSWORD}@voc-ct-db:5432/voc_control_tower \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.call_summary_worker --backfill --since 2026-05-01 --limit 100 --max-spend-usd 20
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-call-summary-backfill
+
+[Install]
+WantedBy=multi-user.target

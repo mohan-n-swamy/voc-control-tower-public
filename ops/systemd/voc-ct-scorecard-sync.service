@@ -1,0 +1,43 @@
+# systemd service — voc-ct scorecard sync
+#
+# Mirrors GOLD.LOGISTICS.SPECIALIST_SCORECARD → specialist.scorecard (B6 fix 2026-05-12).
+# Pair with: voc-ct-scorecard-sync.timer
+# Schedule: hourly (incremental mode).
+#
+# First run on a fresh VPS:
+#   docker exec ... python -m src.workers.scorecard_sync --mode full_resync
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-scorecard-sync.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-scorecard-sync.timer
+
+[Unit]
+Description=VoC Control Tower — scorecard sync (Snowflake → specialist.scorecard)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-scorecard-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_specialist_sync \
+    -e PG_PASSWORD=${VOC_PG_SPECIALIST_SYNC_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.scorecard_sync --mode incremental
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-scorecard-sync
+
+[Install]
+WantedBy=multi-user.target

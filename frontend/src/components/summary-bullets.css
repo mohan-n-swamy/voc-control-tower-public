@@ -1,0 +1,25 @@
+ul.summary-bullets[aria-label="Summary"] {
+  margin: 0;
+  padding: 0 0 0 1.25em;
+  display: block;
+  list-style: disc outside;
+  max-width: 96ch;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+ul.summary-bullets[aria-label="Summary"] > li {
+  display: list-item;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+ul.summary-bullets[aria-label="Summary"] > li + li { margin-top: 6px; }
+ul.summary-bullets[aria-label="Summary"] > li::before { content: none; }
+ul.summary-bullets[aria-label="Summary"] strong { font-weight: 600; }
+ul.summary-bullets--inverse[aria-label="Summary"] { color: var(--text-on-inverse, #fff); }

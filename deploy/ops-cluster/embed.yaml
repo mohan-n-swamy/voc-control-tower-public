@@ -1,0 +1,80 @@
+# bge-m3 embeddings for voc-ct-m23-embed (OLLAMA_BGE_M3_URL=http://voc-ct-embed:11434).
+# Replaces the VPS openbrain-embed container. Same Ollama version. The model (1.2 GB) is
+# pulled into an emptyDir on each start: an EBS volume would pin the pod to one zone, and
+# the only ops node in some zones is the one this pod must avoid.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voc-ct-embed
+  namespace: ops
+  labels: {app: voc-ct-embed, app.kubernetes.io/part-of: voc-control-tower}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: voc-ct-embed}
+  template:
+    metadata:
+      labels: {app: voc-ct-embed}
+    spec:
+      tolerations:
+        - {key: ns, operator: Equal, value: ops, effect: NoSchedule}
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - {key: ns, operator: In, values: [ops]}
+        # Both use far more memory than they request; sharing their node took it NotReady.
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchExpressions:
+                    - {key: app, operator: In, values: [drishti-frontend, superset]}
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.30.6
+          env:
+            - {name: OLLAMA_HOST, value: "0.0.0.0:11434"}
+            - {name: OLLAMA_KEEP_ALIVE, value: "1m"}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama serve &
+              until ollama list >/dev/null 2>&1; do sleep 1; done
+              ollama list | grep -q '^bge-m3' || ollama pull bge-m3
+              touch /tmp/model-ready
+              wait
+          ports:
+            - {name: http, containerPort: 11434}
+          readinessProbe:
+            exec: {command: ["test", "-f", "/tmp/model-ready"]}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket: {port: 11434}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests: {cpu: "1", memory: 1536Mi}
+            limits: {cpu: "3", memory: 3Gi}
+          volumeMounts:
+            - {name: models, mountPath: /root/.ollama}
+      volumes:
+        - name: models
+          emptyDir: {sizeLimit: 4Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: voc-ct-embed
+  namespace: ops
+  labels: {app: voc-ct-embed, app.kubernetes.io/part-of: voc-control-tower}
+spec:
+  selector: {app: voc-ct-embed}
+  ports:
+    - {name: http, port: 11434, targetPort: http}

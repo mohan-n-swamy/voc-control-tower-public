@@ -1,0 +1,14 @@
+# systemd timer — voc-ct M5 training-sheet-sync.
+# Schedule: daily 04:30 UTC (= 10:00 IST).
+# Pair with: voc-ct-training-sheet-sync.service
+
+[Unit]
+Description=VoC Control Tower — M5 training-sheet sync (daily)
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

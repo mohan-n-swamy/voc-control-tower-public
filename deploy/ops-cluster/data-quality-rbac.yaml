@@ -1,0 +1,34 @@
+# Lets voc-ct-data-quality read CronJob status for its worker-liveness guards
+# (check_cronjob_health in ops/data-quality-check.sh). Read-only, ops namespace.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: voc-ct-data-quality
+  namespace: ops
+  labels: {app.kubernetes.io/part-of: voc-control-tower}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: voc-ct-data-quality-cronjob-reader
+  namespace: ops
+  labels: {app.kubernetes.io/part-of: voc-control-tower}
+rules:
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: voc-ct-data-quality-cronjob-reader
+  namespace: ops
+  labels: {app.kubernetes.io/part-of: voc-control-tower}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: voc-ct-data-quality-cronjob-reader
+subjects:
+  - kind: ServiceAccount
+    name: voc-ct-data-quality
+    namespace: ops

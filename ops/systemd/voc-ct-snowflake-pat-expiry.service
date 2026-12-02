@@ -1,0 +1,17 @@
+# systemd service — warn a week before the shared Snowflake PAT expires
+#
+# The first PAT expired 2026-09-24 10:36 IST unannounced and every Snowflake
+# sync on all four /opt apps failed with 394401 until it was replaced.
+# Exit 1 when < 7 days remain; OnFailure emails via the alert template.
+
+[Unit]
+Description=VoC Control Tower — Snowflake PAT expiry check (warn 7 days prior)
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/usr/bin/python3 /opt/voc-control-tower/ops/snowflake-pat-expiry-check.py
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-pat-expiry

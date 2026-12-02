@@ -1,0 +1,24 @@
+# systemd timer — voc_summary_bridge synthesize-batch (every 5 min on the
+# top-of-minute boundary in UTC).
+#
+# Cadence (5 min) is the freshness target — new cases get auto-synthesized
+# summary within ~5 min of ingest. Cost is bounded by the daily-budget gate
+# inside the worker (VOC_SUMMARY_DAILY_BUDGET_USD env, default $50/day).
+#
+# Offset note: M16 refresh runs at :05/15 (every 15 min). This timer fires
+# every 5 min so half the runs naturally coincide with refresh; the worker's
+# advisory lock (key 820) is distinct from refresh (816) so they don't block
+# each other.
+#
+# Pair with: voc-ct-voc-summary.service
+
+[Unit]
+Description=VoC Control Tower — voc_summary_bridge synthesize-batch (every 5 min)
+
+[Timer]
+OnCalendar=*:00/30
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

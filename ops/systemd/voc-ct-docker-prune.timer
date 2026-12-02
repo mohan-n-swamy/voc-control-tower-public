@@ -1,0 +1,14 @@
+# systemd timer — weekly safe docker cleanup, Sun 04:00 UTC
+# (same slot the old root-cron prune used; keeps it 22.5h clear of the
+# Monday 02:30 UTC WBR weekly tracker).
+
+[Unit]
+Description=VoC Control Tower — weekly safe docker prune (Sun 04:00 UTC)
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 UTC
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=VoC Control Tower — nps-callback (Snowflake → callback_queue, hourly feeder)
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/docker run --rm \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PYTHONPATH=/app \
+    voc-ct-voc-orchestrator \
+    python3 -m src.workers.nps_callback \
+    --days 7 \
+    --nps-max 3 \
+    --include-vpp
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-nps-callback

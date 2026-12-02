@@ -1,0 +1,14 @@
+# systemd timer — voc-ct wow-complaints-sync (M5 cross-link bridge).
+# Schedule: daily 04:50 UTC.
+# Pair with: voc-ct-wow-complaints-sync.service
+
+[Unit]
+Description=VoC Control Tower — WOW Complaints Tracker sheet ingest (daily 04:50 UTC)
+
+[Timer]
+OnCalendar=*-*-* 04:50:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,50 @@
+# systemd service — Golden Flow v2 daily refresh (spec 061)
+#
+# Runs src/workers/golden_flow_sync.py --mode weekly: pulls per-order signal
+# flags from Snowflake (golden_flow_order_grain.sql), joins the Postgres
+# fatal-complaint set (G6), UPSERTs golden_flow.rollup (mig 140) — trailing
+# 8 ISO weeks + trailing 2 months (late reports/complaints/NPS settle ~30d).
+#
+# Advisory lock 826 (824=m28-rollup, 825=orders-count) — distinct keys, all
+# three may run concurrently. Writer role: voc_metrics_writer (mig 140 grants
+# on golden_flow.* only; voc_metrics single-writer canon untouched).
+#
+# Cold-start (one-shot on VPS): same docker run with --mode backfill
+# (floors: weeks ≥ 2026-01-05, months ≥ 2026-01).
+#
+# Runs IMAGE code only — zero host code bind-mounts (spec 059 T-1.3). A worker
+# code fix requires an image rebuild (docker compose build voc-orchestrator).
+#
+# Spec: specs/061-golden-flow-weekly/
+# Pair with: voc-ct-golden-flow.timer (daily 02:30 UTC = 08:00 IST).
+
+[Unit]
+Description=VoC Control Tower — Golden Flow v2 daily refresh (08:00 IST)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-golden-flow \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER_METRICS_WRITER=voc_metrics_writer \
+    -e VOC_PG_METRICS_WRITER_PASSWORD=${VOC_PG_METRICS_WRITER_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.golden_flow_sync --mode weekly
+
+Restart=no
+# Evidence snapshots accompany the trailing weeks and months (52 minutes observed).
+TimeoutStartSec=3h
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-golden-flow
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,19 @@
+# systemd timer — Golden Flow v2 daily refresh.
+#
+# Schedule: daily 02:30 UTC = 08:00 IST. The worker recomputes the current
+# partial week/month through the rows available when the run starts.
+#
+# Pair with: voc-ct-golden-flow.service
+# Spec: specs/061-golden-flow-weekly/
+
+[Unit]
+Description=VoC Control Tower — Golden Flow v2 daily refresh (08:00 IST)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+AccuracySec=1s
+RandomizedDelaySec=0
+
+[Install]
+WantedBy=timers.target

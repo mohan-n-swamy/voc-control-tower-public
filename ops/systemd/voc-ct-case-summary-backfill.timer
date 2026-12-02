@@ -1,0 +1,18 @@
+# systemd timer — voc-ct case-summary incremental backfill
+# Schedule: hourly at :15 past the hour.
+# Pair with: voc-ct-case-summary-backfill.service
+
+[Unit]
+Description=VoC Control Tower — case-summary incremental synthesis (hourly)
+
+[Timer]
+OnCalendar=*-*-* *:15:00
+Persistent=true
+AccuracySec=60
+# Spread the *:15 herd (3+ timers fire here simultaneously) across 5 min
+# to reduce Snowflake warehouse contention + Postgres lock churn.
+# Post-pass-2 perf audit (2026-05-14).
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

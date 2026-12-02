@@ -1,0 +1,663 @@
+/* fleet.css — V2-FLEET, ported from the locked artboard
+ * specs/217-specialist-360-v2/design/V2-FLEET.html (desktop 1440, R35).
+ * design-gate: ignore — this is a translation of that vendored auteur artboard, which lives
+ * under specs/, not up-tree from this folder; no rule here is invented.
+ *
+ * Every value below is lifted from that file's inline styles: 26.6 / 20.9 / 16.5 / 12.9 /
+ * 10.2 / 8 / 4.9 px spacing, 25.9 / 20.4 / 16 / 12.6 px type, 32px rows, tabular figures.
+ * Colours resolve through the bound NorthstarOps token set (design/_ds/tokens/colors.css);
+ * the token values inherit the shell in both themes so the screen cannot drift
+ * from the design system. No narrow-viewport media rule exists here: desktop-only (R64 §5).
+ */
+
+.fleet {
+  --red-500: #d32f2f;
+
+  width: 100%;
+  max-width: 1440px;
+  font-family: Montserrat, sans-serif;
+  background: var(--surface-page);
+  color: var(--text-body);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(51, 51, 51, 0.08);
+}
+
+/* Both themes inherit the shared shell palette. */
+
+.fleet a {
+  color: var(--text-link);
+  text-decoration: none;
+}
+
+.fleet a:hover {
+  color: var(--text-link-hover);
+  text-decoration: underline;
+}
+
+.fleet p {
+  margin: 0;
+}
+
+/* ---- header ------------------------------------------------------------- */
+
+.fleet-head {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20.9px;
+  padding: 0 20.9px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+
+.fleet-head-left,
+.fleet-head-right {
+  display: flex;
+  align-items: center;
+  gap: 12.9px;
+}
+
+.fleet-kicker {
+  font-size: 12.6px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.fleet-head-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--border-default);
+}
+
+.fleet-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.fleet-mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.fleet-code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.6px;
+  color: var(--text-faint);
+}
+
+.fleet-asof {
+  font-size: 12.6px;
+  color: var(--text-muted);
+}
+
+.fleet-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--text-accent);
+  background: var(--surface-accent-soft);
+  border-radius: 999px;
+  padding: 4.9px 10.2px;
+}
+
+/* ---- context chips ------------------------------------------------------ */
+
+.fleet-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12.9px 20.9px;
+  background: var(--surface-sunken);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.fleet-context .fleet-kicker {
+  color: var(--text-faint);
+  margin-right: 4.9px;
+}
+
+.fleet-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--text-heading);
+  background: var(--surface-card);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  padding: 4.9px 10.2px;
+}
+
+.fleet-chip-inset {
+  color: var(--text-body);
+  background: var(--surface-inset);
+}
+
+.fleet-context a,
+.fleet-link-sm {
+  font-size: 12.6px;
+  font-weight: 600;
+}
+
+/* ---- verdict ------------------------------------------------------------ */
+
+.fleet-verdict {
+  padding: 26.6px 20.9px 20.9px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  gap: 33.9px;
+  align-items: flex-start;
+}
+
+.fleet-verdict-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.fleet-sentence {
+  font-size: 25.9px;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--text-heading);
+  text-wrap: pretty;
+  max-width: 74ch;
+}
+
+.fleet-slot-status {
+  margin-top: 10.2px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  max-width: 104ch;
+  text-wrap: pretty;
+}
+
+.fleet-verdict-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.fleet-source-note {
+  font-size: 12.6px;
+  color: var(--text-muted);
+  text-align: right;
+  max-width: 32ch;
+}
+
+/* ---- buttons ------------------------------------------------------------ */
+
+.fleet-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.fleet-btn {
+  font-family: Montserrat, sans-serif;
+  font-size: 12.6px;
+  font-weight: 600;
+  height: 32px;
+  min-width: 96px;
+  padding: 0 12.9px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  color: var(--text-body);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.fleet-btn:hover {
+  background: var(--surface-inset);
+  color: var(--text-heading);
+}
+
+.fleet-btn:disabled {
+  cursor: default;
+  color: var(--text-faint);
+}
+
+/* ---- controls ----------------------------------------------------------- */
+
+.fleet-controls {
+  padding: 16.5px 20.9px;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 20.9px;
+}
+
+.fleet-control-label {
+  margin: 0 0 4.9px;
+  font-size: 12.6px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.fleet-seg {
+  display: flex;
+  border: 1px solid var(--border-default);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.fleet-seg button {
+  font-family: Montserrat, sans-serif;
+  font-size: 12.6px;
+  font-weight: 600;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-left: 1px solid var(--border-default);
+  cursor: pointer;
+  background: var(--surface-card);
+  color: var(--text-body);
+}
+
+.fleet-seg button:first-child {
+  border-left: 0;
+}
+
+.fleet-seg button.on {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.fleet-seg button:disabled {
+  cursor: default;
+  color: var(--text-faint);
+}
+
+.fleet-controls-note {
+  flex: 1;
+  min-width: 280px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+/* ---- blocks ------------------------------------------------------------- */
+
+.fleet-block {
+  padding: 26.6px 20.9px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+
+.fleet-block-sunken {
+  background: var(--surface-sunken);
+}
+
+.fleet-block-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20.9px;
+  margin-bottom: 12.9px;
+}
+
+.fleet-block-title {
+  font-size: 20.4px;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.fleet-block-title small {
+  font-size: 12.6px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.fleet-block-desc {
+  margin-top: 4.9px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-body);
+  max-width: 110ch;
+  text-wrap: pretty;
+}
+
+.fleet-block-desc-wide {
+  max-width: 112ch;
+}
+
+.fleet-scroll {
+  padding-bottom: 12.9px;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--surface-card);
+}
+
+.fleet-scroll::-webkit-scrollbar {
+  height: 10px;
+}
+
+.fleet-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: 999px;
+}
+
+.fleet-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.6px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fleet-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--text-heading);
+  background: var(--surface-sunken);
+  padding: 8px 12.9px;
+  border-bottom: 2px solid var(--border-default);
+  border-left: 1px solid var(--border-default);
+}
+
+.fleet-table th:first-child,
+.fleet-table td:first-child {
+  border-left: 0;
+}
+
+.fleet-table th a {
+  font-weight: 400;
+}
+
+.fleet-table th .fleet-th {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4.9px;
+}
+
+.fleet-table td {
+  height: 32px;
+  padding: 0 12.9px;
+  border-bottom: 1px solid var(--border-subtle);
+  border-left: 1px solid var(--border-default);
+  color: var(--text-body);
+}
+
+.fleet-table td.num,
+.fleet-table th.num {
+  text-align: right;
+}
+
+.fleet-table td.head,
+.fleet-table td.bold {
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.fleet-table td.faint {
+  color: var(--text-faint);
+}
+
+.fleet-table td.inset {
+  background: var(--surface-inset);
+}
+
+.fleet-table td.indent {
+  padding-left: 33.9px;
+}
+
+.fleet-table td.muted {
+  color: var(--text-muted);
+}
+
+.fleet-table tr.alt td {
+  background: var(--surface-sunken);
+}
+
+.fleet-table tr.headrow td {
+  background: var(--surface-sunken);
+}
+
+.fleet-table td a,
+.fleet-table td .fleet-links {
+  font-size: 12.6px;
+}
+
+.fleet-links {
+  display: inline-flex;
+  gap: 10.2px;
+  white-space: nowrap;
+}
+
+/* 8-period mini series: the design's dashed 88x18 stand-in box becomes a real bar strip */
+.fleet-series {
+  display: inline-flex;
+  align-items: center;
+  gap: 10.2px;
+}
+
+.fleet-spark {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 88px;
+  height: 18px;
+}
+
+.fleet-spark span {
+  flex: 1;
+  min-height: 2px;
+  background: var(--border-default);
+  border-radius: 1px;
+}
+
+.fleet-spark span.cur {
+  background: var(--border-accent);
+}
+
+.fleet-spark-empty {
+  width: 88px;
+  height: 18px;
+  border: 1px dashed var(--border-default);
+  border-radius: 3px;
+}
+
+.fleet-series-note {
+  font-size: 12.6px;
+  color: var(--text-faint);
+}
+
+.fleet-block-foot {
+  margin-top: 10.2px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-faint);
+}
+
+.fleet-block-notes {
+  margin-top: 10.2px;
+  display: flex;
+  flex-direction: column;
+  gap: 4.9px;
+}
+
+.fleet-not-wired {
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--text-danger);
+}
+
+.fleet-note-muted {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* PNG footer (RF-15): lives in the DOM so the snapshot carries it */
+.fleet-png-footer {
+  margin-top: 8px;
+  font-size: 12.6px;
+  color: var(--text-faint);
+}
+
+/* ---- state banners ------------------------------------------------------ */
+
+.fleet-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 10.2px;
+  margin-bottom: 12.9px;
+  padding: 12.9px 16.5px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--red-500);
+  border-radius: 6px;
+}
+
+.fleet-banner-glyph {
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--text-danger);
+}
+
+.fleet-banner-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.fleet-banner-body {
+  margin-top: 4.9px;
+  font-size: 12.6px;
+  color: var(--text-body);
+}
+
+.fleet-empty {
+  padding: 12.9px 16.5px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-body);
+  border: 1px dashed var(--border-default);
+  border-radius: 6px;
+}
+
+.fleet-empty strong {
+  color: var(--text-heading);
+}
+
+/* ---- joiner list export -------------------------------------------------- */
+
+.fleet-export-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.fleet-export-btn {
+  font-family: Montserrat, sans-serif;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.6px;
+  font-weight: 600;
+  height: 40px;
+  padding: 0 16.5px;
+  border-radius: 6px;
+  border: 1px solid var(--border-accent);
+  background: var(--surface-card);
+  color: var(--text-accent);
+  cursor: pointer;
+}
+
+.fleet-export-btn:hover {
+  background: var(--surface-accent-soft);
+}
+
+.fleet-export-note {
+  font-size: 12.6px;
+  color: var(--text-muted);
+  text-align: right;
+  max-width: 44ch;
+}
+
+/* ---- definitions -------------------------------------------------------- */
+
+.fleet-defs {
+  background: var(--surface-card);
+}
+
+.fleet-defs-toggle {
+  width: 100%;
+  text-align: left;
+  font-family: Montserrat, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-heading);
+  background: var(--surface-card);
+  border: 0;
+  padding: 16.5px 20.9px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12.9px;
+}
+
+.fleet-defs-toggle:hover {
+  background: var(--surface-sunken);
+}
+
+.fleet-defs-toggle span:last-child {
+  font-size: 12.6px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.fleet-defs-grid {
+  padding: 0 20.9px 26.6px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16.5px 33.9px;
+}
+
+.fleet-def-term {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-heading);
+}
+
+.fleet-def-body {
+  margin-top: 4.9px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text-body);
+  text-wrap: pretty;
+  max-width: 68ch;
+}
+
+.fleet-defs-grid .fleet-defs-all {
+  grid-column: 1 / -1;
+  font-size: 12.6px;
+}
+
+/* Honest blocked drill — fleet metrics are not raw-rows drillable yet.
+   Mirrors the report screen's disabled-drill affordance. */
+.fleet-drill-blocked {
+  color: var(--text-faint, #a1a2a2);
+  border-bottom: 1px dashed currentColor;
+  cursor: help;
+}

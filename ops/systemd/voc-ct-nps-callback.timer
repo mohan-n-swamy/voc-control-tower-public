@@ -1,0 +1,10 @@
+[Unit]
+Description=VoC Control Tower — nps-callback timer (every 5 min, after response sync)
+
+[Timer]
+OnCalendar=*:02/30
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

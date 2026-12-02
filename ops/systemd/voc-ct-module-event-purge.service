@@ -1,0 +1,36 @@
+# systemd service — module_event TTL purge (daily 02:20 UTC).
+#
+# Deletes rows from module_event older than 30 days.
+# Purge rate: N rows per module state change.
+#
+# Single-writer: voc_orchestrator role (existing; no new grant needed).
+# Pair with: voc-ct-module-event-purge.timer (daily 02:20 UTC, 20-min stagger).
+# Spec: Audit Theme 2 — T-7-purge-workers-audit-sinks.
+
+[Unit]
+Description=VoC Control Tower — module_event TTL purge (30d, daily)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-module-event-purge \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.module_event_purge --retention-days 30
+
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-module-event-purge
+
+[Install]
+WantedBy=multi-user.target

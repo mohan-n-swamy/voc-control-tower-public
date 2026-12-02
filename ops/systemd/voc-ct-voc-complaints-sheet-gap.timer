@@ -1,0 +1,19 @@
+# systemd timer — M16 sheet-gap + legacy-lift chain (hourly at :17 UTC).
+#
+# :17 = staggered offset from other voc-complaints jobs (refresh :05/15,
+# reflect :08/15, sheet-flush :10/15) and the freshdesk-recent :00 and
+# social-media :30 jobs. Hourly is enough — sheet edits don't need 15-min
+# latency, and a sheet read is ~16s.
+#
+# Pair with: voc-ct-voc-complaints-sheet-gap.service
+
+[Unit]
+Description=VoC Control Tower — voc_complaints sheet-gap + legacy-lift chain (M16 Phase 1c, hourly)
+
+[Timer]
+OnCalendar=*:17:00
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

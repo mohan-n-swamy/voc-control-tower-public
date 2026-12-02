@@ -1,0 +1,24 @@
+# systemd timer — M16 Phase 1c sheet-flush (every 15 min at :10/:25/:40/:55 UTC).
+#
+# Offset 10 min from the top of the hour to stagger from:
+#   :00 — M12 W3 freshdesk-recent
+#   :05 — M16 refresh
+#   :08 — M16 reflect-external
+#   :30 — M14 social-media-refresh
+#
+# DRY-RUN GATED: the .service unit hardcodes VOC_CT_SHEET_WRITER_DRY_RUN=1
+# so until Mohan signs off on QA, every fire is a no-op (queue stays pending).
+# This is intentional — see the .service file for the post-QA flip protocol.
+#
+# Pair with: voc-ct-voc-complaints-sheet-flush.service
+
+[Unit]
+Description=VoC Control Tower — voc_complaints sheet flush (M16 Phase 1c, every 15 min)
+
+[Timer]
+OnCalendar=*:10/30
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

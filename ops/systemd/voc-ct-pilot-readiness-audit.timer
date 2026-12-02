@@ -1,0 +1,18 @@
+[Unit]
+Description=voc-control-tower pilot-readiness-audit — daily 09:00 IST
+Documentation=file:///opt/voc-control-tower/docs/PILOT-LAUNCH-CHECKLIST.md
+Requires=voc-ct-pilot-readiness-audit.service
+
+[Timer]
+# 09:00 IST = 03:30 UTC. Hits before Mohan + VoC team standup.
+OnCalendar=*-*-* 03:30:00 UTC
+# Add ±2min jitter to avoid thundering herd with other 03:xx timers
+# (already 4 daily-cluster timers: csv-purge 03:33, request-journey-event 02:30,
+#  m28-rollup 03:00, m23-cluster 03:30, roster-sync 03:30).
+RandomizedDelaySec=120
+# If VPS was down at the scheduled time, run on next boot.
+Persistent=true
+Unit=voc-ct-pilot-readiness-audit.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,2576 @@
+adhoc|complaint_history|complaint_id|bigint|NO
+adhoc|complaint_history|edit_reason|text|YES
+adhoc|complaint_history|edited_at|timestamp with time zone|NO
+adhoc|complaint_history|edited_by|text|NO
+adhoc|complaint_history|history_id|bigint|NO
+adhoc|complaint_history|new_values|jsonb|NO
+adhoc|complaint_history|old_values|jsonb|NO
+adhoc|complaint|channel_source|text|YES
+adhoc|complaint|complaint_id|bigint|NO
+adhoc|complaint|corrective_action|text|YES
+adhoc|complaint|customer_id|bigint|NO
+adhoc|complaint|edited_at|timestamp with time zone|YES
+adhoc|complaint|edited_by|text|YES
+adhoc|complaint|specialist_id|bigint|YES
+adhoc|complaint|entered_at|timestamp with time zone|NO
+adhoc|complaint|entered_by|text|NO
+adhoc|complaint|hub_id|bigint|YES
+adhoc|complaint|llm_cached_tokens_in|integer|YES
+adhoc|complaint|llm_category|text|YES
+adhoc|complaint|llm_channel_inference|text|YES
+adhoc|complaint|llm_confidence|numeric|YES
+adhoc|complaint|llm_cost_usd|numeric|YES
+adhoc|complaint|llm_error_flag|boolean|YES
+adhoc|complaint|llm_extracted_at|timestamp with time zone|YES
+adhoc|complaint|llm_fatal_flag|boolean|YES
+adhoc|complaint|llm_model|text|YES
+adhoc|complaint|llm_next_action_hint|text|YES
+adhoc|complaint|llm_provider|text|YES
+adhoc|complaint|llm_sentiment|text|YES
+adhoc|complaint|llm_source_inference|text|YES
+adhoc|complaint|llm_subcategory|text|YES
+adhoc|complaint|llm_summary|text|YES
+adhoc|complaint|llm_tokens_in|integer|YES
+adhoc|complaint|llm_tokens_out|integer|YES
+adhoc|complaint|order_date|date|YES
+adhoc|complaint|override_category|text|YES
+adhoc|complaint|override_sentiment|text|YES
+adhoc|complaint|override_subcategory|text|YES
+adhoc|complaint|override_summary|text|YES
+adhoc|complaint|raw_content_len|integer|YES
+adhoc|complaint|raw_content_pii_flag|boolean|YES
+adhoc|complaint|raw_content|text|YES
+adhoc|complaint|raw_image_urls|ARRAY|YES
+adhoc|complaint|raw_payload|jsonb|YES
+adhoc|complaint|request_id|text|NO
+adhoc|complaint|resolution_date|date|YES
+adhoc|complaint|status|text|NO
+adhoc|complaint|test_count|integer|YES
+adhoc|complaint|ticket_id|text|YES
+adhoc|extractor_log|cached_tokens_in|integer|YES
+adhoc|extractor_log|complaint_id|bigint|NO
+adhoc|extractor_log|cost_usd|numeric|YES
+adhoc|extractor_log|error_detail|text|YES
+adhoc|extractor_log|invoked_at|timestamp with time zone|NO
+adhoc|extractor_log|llm_model|text|NO
+adhoc|extractor_log|llm_provider|text|NO
+adhoc|extractor_log|log_id|bigint|NO
+adhoc|extractor_log|mode|text|NO
+adhoc|extractor_log|status|text|NO
+adhoc|extractor_log|tokens_in|integer|YES
+adhoc|extractor_log|tokens_out|integer|YES
+adhoc|extractor_log|took_ms|integer|YES
+analysis|historical_complaints|channel|text|YES
+analysis|historical_complaints|city|text|YES
+analysis|historical_complaints|complaint_details|text|YES
+analysis|historical_complaints|complaint_identifier|text|YES
+analysis|historical_complaints|complaint_source|text|YES
+analysis|historical_complaints|complaint_summary|text|YES
+analysis|historical_complaints|corrective_action|text|YES
+analysis|historical_complaints|customer_contact|text|YES
+analysis|historical_complaints|customer_name|text|YES
+analysis|historical_complaints|date_of_connect|text|YES
+analysis|historical_complaints|date_raw|text|YES
+analysis|historical_complaints|error_flag|text|YES
+analysis|historical_complaints|extra_cols|jsonb|YES
+analysis|historical_complaints|fatal|text|YES
+analysis|historical_complaints|id|bigint|NO
+analysis|historical_complaints|ingested_at|timestamp with time zone|YES
+analysis|historical_complaints|issue_identified|text|YES
+analysis|historical_complaints|month_raw|text|YES
+analysis|historical_complaints|order_source|text|YES
+analysis|historical_complaints|rca_categories|text|YES
+analysis|historical_complaints|request_id|text|YES
+analysis|historical_complaints|request_link|text|YES
+analysis|historical_complaints|resolution_date|text|YES
+analysis|historical_complaints|sheet_id|text|NO
+analysis|historical_complaints|sheet_row_num|integer|NO
+analysis|historical_complaints|sheet_tab|text|NO
+analysis|historical_complaints|status|text|YES
+analysis|historical_complaints|subcategory|text|YES
+analysis|historical_complaints|ticket_closure_date|text|YES
+analysis|historical_complaints|ticket_id|text|YES
+analysis|historical_complaints|ticket_link|text|YES
+analysis|historical_complaints|voc_category|text|YES
+analysis|historical_complaints|voc_subcategory|text|YES
+analysis|historical_complaints|week_start|text|YES
+audit|pii_access|accessed_at|timestamp with time zone|YES
+audit|pii_access|accessor_role|text|NO
+audit|pii_access|accessor|text|NO
+audit|pii_access|audit_id|bigint|NO
+audit|pii_access|batch_request_id|text|YES
+audit|pii_access|customer_id|bigint|YES
+audit|pii_access|specialist_id|bigint|YES
+audit|pii_access|field|text|NO
+audit|pii_access|reason|text|YES
+audit|pii_access|request_id_context|text|YES
+audit|pii_access|request_id|bigint|YES
+cdr|call_summary_llm|call_outcome|text|YES
+cdr|call_summary_llm|cost_usd|numeric|YES
+cdr|call_summary_llm|customer_sentiment|text|YES
+cdr|call_summary_llm|import_row_id|bigint|NO
+cdr|call_summary_llm|key_issues|jsonb|YES
+cdr|call_summary_llm|summary_id|bigint|NO
+cdr|call_summary_llm|summary_text|text|YES
+cdr|call_summary_llm|synthesized_at|timestamp with time zone|YES
+cdr|call_summary_llm|tokens_in|integer|YES
+cdr|call_summary_llm|tokens_out|integer|YES
+cdr|call_summary_llm|transcript_id|bigint|YES
+cdr|call_transcript|duration_s|integer|YES
+cdr|call_transcript|file_hash|text|NO
+cdr|call_transcript|import_row_id|bigint|NO
+cdr|call_transcript|language|text|YES
+cdr|call_transcript|purge_at|timestamp with time zone|YES
+cdr|call_transcript|raw_text_redacted|text|YES
+cdr|call_transcript|raw_text|text|YES
+cdr|call_transcript|stt_model|text|YES
+cdr|call_transcript|stt_provider|text|YES
+cdr|call_transcript|transcribed_at|timestamp with time zone|YES
+cdr|call_transcript|transcript_id|bigint|NO
+cdr|import_file|error|text|YES
+cdr|import_file|file_id|bigint|NO
+cdr|import_file|file_path|text|NO
+cdr|import_file|file_sha256|text|NO
+cdr|import_file|file_size_bytes|bigint|YES
+cdr|import_file|finished_at|timestamp with time zone|YES
+cdr|import_file|imported_by|text|YES
+cdr|import_file|inserted_at|timestamp with time zone|YES
+cdr|import_file|rows_failed|integer|YES
+cdr|import_file|rows_imported|integer|YES
+cdr|import_file|rows_seen|integer|YES
+cdr|import_file|rows_skipped|integer|YES
+cdr|import_file|started_at|timestamp with time zone|NO
+cdr|import_file|status|text|NO
+cdr|import_row|agent_email|text|YES
+cdr|import_row|agent_name|text|YES
+cdr|import_row|call_duration_s|integer|YES
+cdr|import_row|call_started_at|timestamp with time zone|YES
+cdr|import_row|call_status|text|YES
+cdr|import_row|cdr_call_id|text|NO
+cdr|import_row|customer_phone|text|YES
+cdr|import_row|error|text|YES
+cdr|import_row|file_id|bigint|NO
+cdr|import_row|import_row_id|bigint|NO
+cdr|import_row|queue_id|bigint|YES
+cdr|import_row|recording_id|bigint|YES
+cdr|import_row|recording_url|text|YES
+cdr|import_row|request_id|text|YES
+cdr|import_row|row_num|integer|NO
+cdr|import_row|row_sha256|text|NO
+cdr|import_row|status|text|NO
+cdr|import_row|stt_download_failed_at|timestamp with time zone|YES
+cdr|import_row|talk_time_s|integer|YES
+coc_catalog|consumer_registry|active|boolean|NO
+coc_catalog|consumer_registry|consumer_name|text|NO
+coc_catalog|consumer_registry|last_acknowledged_at|timestamp with time zone|YES
+coc_catalog|consumer_registry|last_acknowledged_version|text|YES
+coc_catalog|consumer_registry|notes|text|YES
+coc_catalog|consumer_registry|webhook_url|text|YES
+coc_catalog|contradiction_log|contradiction_id|bigint|NO
+coc_catalog|contradiction_log|detected_at|timestamp with time zone|NO
+coc_catalog|contradiction_log|diff_a|text|YES
+coc_catalog|contradiction_log|diff_b|text|YES
+coc_catalog|contradiction_log|diff_field|text|NO
+coc_catalog|contradiction_log|label_normalized|text|NO
+coc_catalog|contradiction_log|resolution_at|timestamp with time zone|YES
+coc_catalog|contradiction_log|resolution_by|text|YES
+coc_catalog|contradiction_log|resolution_notes|text|YES
+coc_catalog|contradiction_log|resolution|text|YES
+coc_catalog|contradiction_log|rule_id_a|text|NO
+coc_catalog|contradiction_log|rule_id_b|text|NO
+coc_catalog|publish_event_log|attempt_number|integer|NO
+coc_catalog|publish_event_log|attempted_at|timestamp with time zone|NO
+coc_catalog|publish_event_log|consumer_name|text|NO
+coc_catalog|publish_event_log|context|text|NO
+coc_catalog|publish_event_log|error_text|text|YES
+coc_catalog|publish_event_log|event_id|bigint|NO
+coc_catalog|publish_event_log|http_status|integer|YES
+coc_catalog|publish_event_log|next_retry_at|timestamp with time zone|YES
+coc_catalog|publish_event_log|status|text|NO
+coc_catalog|publish_event_log|version|text|NO
+coc_catalog|threshold|context|text|NO
+coc_catalog|threshold|threshold_type|text|NO
+coc_catalog|threshold|value|integer|NO
+coc_catalog|threshold|version|text|NO
+coc_catalog|tier|context|text|NO
+coc_catalog|tier|default_action|text|YES
+coc_catalog|tier|default_penalty_points|integer|YES
+coc_catalog|tier|default_penalty_rs|integer|YES
+coc_catalog|tier|tier|text|NO
+coc_catalog|tier|version|text|NO
+coc_catalog|unmatched_violation_queue|context|text|NO
+coc_catalog|unmatched_violation_queue|first_seen_at|timestamp with time zone|NO
+coc_catalog|unmatched_violation_queue|last_seen_at|timestamp with time zone|NO
+coc_catalog|unmatched_violation_queue|notes|text|YES
+coc_catalog|unmatched_violation_queue|occurrence_count|integer|NO
+coc_catalog|unmatched_violation_queue|proposed_rule_id|text|YES
+coc_catalog|unmatched_violation_queue|queue_id|bigint|NO
+coc_catalog|unmatched_violation_queue|raw_label_normalized|text|NO
+coc_catalog|unmatched_violation_queue|raw_label|text|NO
+coc_catalog|unmatched_violation_queue|resolved_at|timestamp with time zone|YES
+coc_catalog|unmatched_violation_queue|resolved_by|text|YES
+coc_catalog|unmatched_violation_queue|source_module|text|NO
+coc_catalog|unmatched_violation_queue|source_ref|text|YES
+coc_catalog|unmatched_violation_queue|status|text|NO
+coc_catalog|version_ledger|approved_at|timestamp with time zone|YES
+coc_catalog|version_ledger|approved_by|text|YES
+coc_catalog|version_ledger|committee_minutes_url|text|YES
+coc_catalog|version_ledger|context|text|NO
+coc_catalog|version_ledger|draft_state|text|NO
+coc_catalog|version_ledger|effective_from|timestamp with time zone|NO
+coc_catalog|version_ledger|effective_to|timestamp with time zone|YES
+coc_catalog|version_ledger|loaded_by|text|YES
+coc_catalog|version_ledger|notes|text|YES
+coc_catalog|version_ledger|published_at|timestamp with time zone|YES
+coc_catalog|version_ledger|published_by|text|YES
+coc_catalog|version_ledger|rule_count|integer|YES
+coc_catalog|version_ledger|source_url|text|YES
+coc_catalog|version_ledger|version|text|NO
+coc_catalog|violation_rule|context|text|NO
+coc_catalog|violation_rule|created_at|timestamp with time zone|NO
+coc_catalog|violation_rule|default_action|text|YES
+coc_catalog|violation_rule|domain|text|NO
+coc_catalog|violation_rule|escalation_path|text|YES
+coc_catalog|violation_rule|evidence_required|ARRAY|YES
+coc_catalog|violation_rule|iap_tag|text|YES
+coc_catalog|violation_rule|label_normalized|text|NO
+coc_catalog|violation_rule|label|text|NO
+coc_catalog|violation_rule|notes|text|YES
+coc_catalog|violation_rule|observation_period_days|integer|YES
+coc_catalog|violation_rule|penalty_points|integer|YES
+coc_catalog|violation_rule|penalty_rs|integer|YES
+coc_catalog|violation_rule|rule_id|text|NO
+coc_catalog|violation_rule|sn|integer|YES
+coc_catalog|violation_rule|source_type|text|YES
+coc_catalog|violation_rule|source_url|text|YES
+coc_catalog|violation_rule|superseded_by|text|YES
+coc_catalog|violation_rule|type_of_issue|text|NO
+coc_catalog|violation_rule|version_effective_from|timestamp with time zone|NO
+coc_catalog|violation_rule|version_effective_to|timestamp with time zone|YES
+coc_catalog|violation_rule|version|text|NO
+customer_360|customer|created_at|timestamp with time zone|NO
+customer_360|customer|customer_id|bigint|NO
+customer_360|customer|customer_mobile_e164|text|YES
+customer_360|customer|customer_name|text|YES
+customer_360|customer|distinct_name_count|integer|NO
+customer_360|customer|first_seen_at|timestamp with time zone|NO
+customer_360|customer|is_shared_mobile_flag|boolean|NO
+customer_360|customer|last_seen_at|timestamp with time zone|NO
+customer_360|customer|mobile_hash|text|NO
+customer_360|customer|mobile_last4|text|YES
+customer_360|customer|snowflake_synced_at|timestamp with time zone|YES
+customer_360|customer|total_orders_seen|integer|NO
+customer_360|customer|updated_at|timestamp with time zone|NO
+customer_360|order_patient|address_line|text|YES
+customer_360|order_patient|age_bucket|text|YES
+customer_360|order_patient|city_code|text|YES
+customer_360|order_patient|created_at|timestamp with time zone|NO
+customer_360|order_patient|customer_id|bigint|NO
+customer_360|order_patient|specialist_id_at_completion|bigint|YES
+customer_360|order_patient|oms_order_id|bigint|YES
+customer_360|order_patient|order_amount_inr|numeric|YES
+customer_360|order_patient|order_completed_at|timestamp with time zone|YES
+customer_360|order_patient|order_created_at|timestamp with time zone|YES
+customer_360|order_patient|order_patient_id|bigint|NO
+customer_360|order_patient|patient_age_days|integer|YES
+customer_360|order_patient|patient_age_months|integer|YES
+customer_360|order_patient|patient_age|integer|YES
+customer_360|order_patient|patient_gender|text|YES
+customer_360|order_patient|patient_mobile_e164|text|YES
+customer_360|order_patient|patient_mobile_last4|text|YES
+customer_360|order_patient|patient_name|text|YES
+customer_360|order_patient|payment_mode|text|YES
+customer_360|order_patient|pincode_prefix|text|YES
+customer_360|order_patient|pincode|text|YES
+customer_360|order_patient|request_id|bigint|NO
+customer_360|order_patient|snowflake_synced_at|timestamp with time zone|YES
+customer_360|order_patient|test_category_summary|text|YES
+customer_360|order_patient|test_count|integer|YES
+customer_360|order_patient|tests_ordered|jsonb|YES
+customer_360|order_patient|updated_at|timestamp with time zone|NO
+customer_360|sync_dead_letter|attempts|integer|NO
+customer_360|sync_dead_letter|first_seen_at|timestamp with time zone|NO
+customer_360|sync_dead_letter|last_attempt_at|timestamp with time zone|NO
+customer_360|sync_dead_letter|last_error|text|YES
+customer_360|sync_dead_letter|next_retry_at|timestamp with time zone|NO
+customer_360|sync_dead_letter|request_id|bigint|NO
+customer_360|sync_dead_letter|resolved_at|timestamp with time zone|YES
+customer_360|sync_run|ended_at|timestamp with time zone|YES
+customer_360|sync_run|error_message|text|YES
+customer_360|sync_run|exit_code|integer|YES
+customer_360|sync_run|last_request_id|bigint|YES
+customer_360|sync_run|mode|text|NO
+customer_360|sync_run|rows_dead_lettered|integer|NO
+customer_360|sync_run|rows_processed|integer|NO
+customer_360|sync_run|rows_succeeded|integer|NO
+customer_360|sync_run|run_id|bigint|NO
+customer_360|sync_run|started_at|timestamp with time zone|NO
+customer_360|sync_run|window_days|integer|YES
+email|allowlist|added_at|timestamp with time zone|YES
+email|allowlist|added_by|text|YES
+email|allowlist|addr|text|NO
+email|allowlist|notes|text|YES
+email|allowlist|purpose|text|NO
+email|allowlist|stage_max|integer|NO
+email|allowlist|stage_min|integer|NO
+email|log|bcc_addrs|ARRAY|YES
+email|log|body_html|text|YES
+email|log|body_text|text|YES
+email|log|capture_issue_flag|boolean|YES
+email|log|capture_issue_reasons|ARRAY|YES
+email|log|case_seed_id|text|YES
+email|log|cc_addrs|ARRAY|YES
+email|log|dedupe_key|text|NO
+email|log|dry_run|boolean|NO
+email|log|error|text|YES
+email|log|gmail_message_id|text|YES
+email|log|inserted_at|timestamp with time zone|YES
+email|log|log_id|bigint|NO
+email|log|rule_id|text|YES
+email|log|sent_at|timestamp with time zone|YES
+email|log|sent|boolean|YES
+email|log|stage_at_send|integer|NO
+email|log|subject|text|NO
+email|log|to_addrs|ARRAY|NO
+specialist_360|identity_history|changed_at|timestamp with time zone|NO
+specialist_360|identity_history|specialist_id|bigint|NO
+specialist_360|identity_history|field_changed|text|NO
+specialist_360|identity_history|history_id|bigint|NO
+specialist_360|identity_history|new_value|text|YES
+specialist_360|identity_history|old_value|text|YES
+specialist_360|identity_history|source|text|NO
+specialist_360|identity|created_at|timestamp with time zone|NO
+specialist_360|identity|dob|date|YES
+specialist_360|identity|doj|date|YES
+specialist_360|identity|specialist_id|bigint|NO
+specialist_360|identity|emp_id|text|YES
+specialist_360|identity|is_deleted|boolean|NO
+specialist_360|identity|is_part_time|boolean|YES
+specialist_360|identity|leaver_date|date|YES
+specialist_360|identity|mobile_number|text|YES
+specialist_360|identity|mobile_raw|text|YES
+specialist_360|identity|name_canonical|text|NO
+specialist_360|identity|name_variants|ARRAY|NO
+specialist_360|identity|persona_raw|text|YES
+specialist_360|identity|photo_url|text|YES
+specialist_360|identity|snowflake_synced_at|timestamp with time zone|YES
+specialist_360|identity|status|text|NO
+specialist_360|identity|updated_at|timestamp with time zone|NO
+specialist_360|photo|content_sha256|text|NO
+specialist_360|photo|content_type|text|NO
+specialist_360|photo|specialist_id|bigint|NO
+specialist_360|photo|imported_at|timestamp with time zone|NO
+specialist_360|photo|imported_by|text|NO
+specialist_360|photo|size_bytes|integer|NO
+specialist_360|photo|source_audit_date|date|NO
+specialist_360|photo|source_doc_id|text|NO
+specialist_360|photo|storage_key|text|NO
+specialist_wbr|access_review|access_id|bigint|NO
+specialist_wbr|access_review|mark|text|NO
+specialist_wbr|access_review|note|text|YES
+specialist_wbr|access_review|review_id|bigint|NO
+specialist_wbr|access_review|reviewed_at|timestamp with time zone|NO
+specialist_wbr|access_review|reviewer|text|NO
+specialist_wbr|access_review|supersedes_id|bigint|YES
+specialist_wbr|build_run|ended_at|timestamp with time zone|YES
+specialist_wbr|build_run|error|text|YES
+specialist_wbr|build_run|exit_code|integer|YES
+specialist_wbr|build_run|mode|text|NO
+specialist_wbr|build_run|partition_month|date|YES
+specialist_wbr|build_run|reconciliation_result|jsonb|YES
+specialist_wbr|build_run|rows_read|integer|YES
+specialist_wbr|build_run|rows_skipped|integer|YES
+specialist_wbr|build_run|rows_unresolved|integer|YES
+specialist_wbr|build_run|rows_upserted|integer|YES
+specialist_wbr|build_run|run_id|bigint|NO
+specialist_wbr|build_run|started_at|timestamp with time zone|NO
+specialist_wbr|build_run|state_code|integer|NO
+specialist_wbr|build_run|status|text|NO
+specialist_wbr|build_run|window_end|date|NO
+specialist_wbr|build_run|window_start|date|NO
+specialist_wbr|cohort_member|added_by|text|NO
+specialist_wbr|cohort_member|baseline_n|integer|YES
+specialist_wbr|cohort_member|baseline_rate|numeric|YES
+specialist_wbr|cohort_member|cohort_id|bigint|NO
+specialist_wbr|cohort_member|confirmed_at|timestamp with time zone|YES
+specialist_wbr|cohort_member|confirmed_by|text|YES
+specialist_wbr|cohort_member|specialist_id|bigint|NO
+specialist_wbr|cohort_member|joined_at|timestamp with time zone|NO
+specialist_wbr|cohort_member|left_at|timestamp with time zone|YES
+specialist_wbr|cohort_member|member_id|bigint|NO
+specialist_wbr|cohort_member|nomination_source|text|NO
+specialist_wbr|cohort_member|not_selected_reason_code|text|YES
+specialist_wbr|cohort_member|not_selected_reason_text|text|YES
+specialist_wbr|cohort_member|outcome_n|integer|YES
+specialist_wbr|cohort_member|outcome_rate|numeric|YES
+specialist_wbr|cohort_member|recurred|boolean|YES
+specialist_wbr|cohort_member|state_code|integer|NO
+specialist_wbr|cohort_member|wave_id|bigint|NO
+specialist_wbr|cohort_wave|baseline_window|interval|NO
+specialist_wbr|cohort_wave|closed_at|timestamp with time zone|YES
+specialist_wbr|cohort_wave|closed_by|text|YES
+specialist_wbr|cohort_wave|cohort_id|bigint|NO
+specialist_wbr|cohort_wave|course_name|text|YES
+specialist_wbr|cohort_wave|created_at|timestamp with time zone|NO
+specialist_wbr|cohort_wave|created_by|text|NO
+specialist_wbr|cohort_wave|delivery_mode|text|NO
+specialist_wbr|cohort_wave|member_count|integer|NO
+specialist_wbr|cohort_wave|outcome_window|interval|NO
+specialist_wbr|cohort_wave|scope|text|NO
+specialist_wbr|cohort_wave|selection_rule|text|NO
+specialist_wbr|cohort_wave|selection_window_end|date|NO
+specialist_wbr|cohort_wave|selection_window_start|date|NO
+specialist_wbr|cohort_wave|state_code|integer|NO
+specialist_wbr|cohort_wave|superseded_by_wave_id|bigint|YES
+specialist_wbr|cohort_wave|supersedes_wave_id|bigint|YES
+specialist_wbr|cohort_wave|trained_on_planned|date|YES
+specialist_wbr|cohort_wave|trained_on|date|YES
+specialist_wbr|cohort_wave|wave_id|bigint|NO
+specialist_wbr|cohort_wave|wave_no|integer|NO
+specialist_wbr|cohort|badge_color|text|NO
+specialist_wbr|cohort|badge_label|text|NO
+specialist_wbr|cohort|cohort_id|bigint|NO
+specialist_wbr|cohort|cohort_name|text|NO
+specialist_wbr|cohort|cohort_type|text|NO
+specialist_wbr|cohort|created_at|timestamp with time zone|NO
+specialist_wbr|cohort|created_by|text|NO
+specialist_wbr|cohort|description|text|YES
+specialist_wbr|cohort|metric_id|text|NO
+specialist_wbr|cohort|owning_team|text|YES
+specialist_wbr|cohort|state_code|integer|NO
+specialist_wbr|cohort|superseded_by_cohort_id|bigint|YES
+specialist_wbr|difficult_vein_event|city_code|text|YES
+specialist_wbr|difficult_vein_event|classified_at|timestamp with time zone|YES
+specialist_wbr|difficult_vein_event|classified_by|text|YES
+specialist_wbr|difficult_vein_event|classify_reason|text|YES
+specialist_wbr|difficult_vein_event|specialist_id|bigint|NO
+specialist_wbr|difficult_vein_event|event_id|bigint|NO
+specialist_wbr|difficult_vein_event|hub_id|bigint|YES
+specialist_wbr|difficult_vein_event|occurred_at|timestamp with time zone|NO
+specialist_wbr|difficult_vein_event|raw_reason|text|YES
+specialist_wbr|difficult_vein_event|request_id|text|NO
+specialist_wbr|difficult_vein_event|resolved_by_specialist_id|bigint|YES
+specialist_wbr|difficult_vein_event|source_natural_id|text|YES
+specialist_wbr|difficult_vein_event|state_code|integer|NO
+specialist_wbr|export_log|actor_email|text|NO
+specialist_wbr|export_log|completed_at|timestamp with time zone|YES
+specialist_wbr|export_log|export_id|bigint|NO
+specialist_wbr|export_log|filters|jsonb|NO
+specialist_wbr|export_log|format|text|NO
+specialist_wbr|export_log|period|text|YES
+specialist_wbr|export_log|pii_included|boolean|NO
+specialist_wbr|export_log|purpose|text|YES
+specialist_wbr|export_log|report_id|text|NO
+specialist_wbr|export_log|requested_at|timestamp with time zone|NO
+specialist_wbr|export_log|resolved_tier|text|NO
+specialist_wbr|export_log|row_count|integer|YES
+specialist_wbr|export_log|state_code|integer|NO
+specialist_wbr|intervention|attendance_id|bigint|YES
+specialist_wbr|intervention|cohort_id|bigint|YES
+specialist_wbr|intervention|specialist_id|bigint|NO
+specialist_wbr|intervention|intervention_id|bigint|NO
+specialist_wbr|intervention|logged_at|timestamp with time zone|NO
+specialist_wbr|intervention|logged_by|text|NO
+specialist_wbr|intervention|occurred_on|date|NO
+specialist_wbr|intervention|remark|text|YES
+specialist_wbr|intervention|source|text|NO
+specialist_wbr|intervention|state_code|integer|NO
+specialist_wbr|intervention|superseded_by_id|bigint|YES
+specialist_wbr|intervention|supersedes_id|bigint|YES
+specialist_wbr|intervention|trainer_id|bigint|YES
+specialist_wbr|intervention|type|text|NO
+specialist_wbr|intervention|void_reason|text|YES
+specialist_wbr|intervention|wave_id|bigint|YES
+specialist_wbr|metric_issue|actor_email|text|NO
+specialist_wbr|metric_issue|description|text|NO
+specialist_wbr|metric_issue|guard_state_at_event|text|YES
+specialist_wbr|metric_issue|issue_id|bigint|NO
+specialist_wbr|metric_issue|kind|text|NO
+specialist_wbr|metric_issue|metric_id|text|NO
+specialist_wbr|metric_issue|occurred_at|timestamp with time zone|NO
+specialist_wbr|metric_issue|supersedes_id|bigint|YES
+specialist_wbr|order_fact|age_segment|text|YES
+specialist_wbr|order_fact|alnum_request_id|text|NO
+specialist_wbr|order_fact|area_manager_emp_id|text|YES
+specialist_wbr|order_fact|area_manager_name|text|YES
+specialist_wbr|order_fact|built_at|timestamp with time zone|NO
+specialist_wbr|order_fact|built_run_id|bigint|YES
+specialist_wbr|order_fact|case_status|text|YES
+specialist_wbr|order_fact|channel|text|YES
+specialist_wbr|order_fact|city|text|YES
+specialist_wbr|order_fact|cohort_id|bigint|YES
+specialist_wbr|order_fact|cohort_name|text|YES
+specialist_wbr|order_fact|collection_type|text|YES
+specialist_wbr|order_fact|completed_at|timestamp with time zone|YES
+specialist_wbr|order_fact|created_at|timestamp with time zone|NO
+specialist_wbr|order_fact|denominator_specialist_id|bigint|YES
+specialist_wbr|order_fact|doj|date|YES
+specialist_wbr|order_fact|dv_resch_wire_state|text|NO
+specialist_wbr|order_fact|dv_wire_state|text|NO
+specialist_wbr|order_fact|e_date|date|NO
+specialist_wbr|order_fact|specialist_id|bigint|NO
+specialist_wbr|order_fact|emp_id|text|YES
+specialist_wbr|order_fact|feedback_comment|text|YES
+specialist_wbr|order_fact|grooming_violation_count|integer|NO
+specialist_wbr|order_fact|hematoma_wire_state|text|NO
+specialist_wbr|order_fact|hmo_specialist_id|bigint|YES
+specialist_wbr|order_fact|hmo_emp_id|text|YES
+specialist_wbr|order_fact|hmo_name|text|YES
+specialist_wbr|order_fact|hub_id|bigint|YES
+specialist_wbr|order_fact|hub_name|text|YES
+specialist_wbr|order_fact|in_cohort_at_event_time|boolean|NO
+specialist_wbr|order_fact|is_dv_flagged|boolean|YES
+specialist_wbr|order_fact|is_dv_reschedule|boolean|YES
+specialist_wbr|order_fact|is_geriatric|boolean|YES
+specialist_wbr|order_fact|is_hematoma|boolean|YES
+specialist_wbr|order_fact|is_mpp|boolean|NO
+specialist_wbr|order_fact|is_paediatric|boolean|YES
+specialist_wbr|order_fact|is_painful|boolean|NO
+specialist_wbr|order_fact|is_test|boolean|NO
+specialist_wbr|order_fact|multi_specialist_on_request|boolean|NO
+specialist_wbr|order_fact|name|text|NO
+specialist_wbr|order_fact|needle_prick_experience|text|YES
+specialist_wbr|order_fact|nps_lte3|boolean|NO
+specialist_wbr|order_fact|nps|smallint|YES
+specialist_wbr|order_fact|partition_month|date|YES
+specialist_wbr|order_fact|patient_age_max|integer|YES
+specialist_wbr|order_fact|patient_age_min|integer|YES
+specialist_wbr|order_fact|patient_age|smallint|YES
+specialist_wbr|order_fact|patient_number_masked|text|YES
+specialist_wbr|order_fact|penalty_issue_type|text|YES
+specialist_wbr|order_fact|prick_count|text|YES
+specialist_wbr|order_fact|request_id_numeric|bigint|YES
+specialist_wbr|order_fact|request_id|text|NO
+specialist_wbr|order_fact|state_code|smallint|NO
+specialist_wbr|order_fact|task_completed_on|date|YES
+specialist_wbr|order_fact|task_status|smallint|NO
+specialist_wbr|order_fact|tenure_months|integer|YES
+specialist_wbr|order_fact|trained_at|date|YES
+specialist_wbr|order_fact|voc_case_id|bigint|YES
+specialist_wbr|order_fact|wave_id|bigint|YES
+specialist_wbr|order_fact|wave|text|YES
+specialist_wbr|outcome_event|access_id|bigint|NO
+specialist_wbr|outcome_event|decided_at|timestamp with time zone|NO
+specialist_wbr|outcome_event|decided_by|text|NO
+specialist_wbr|outcome_event|specialist_id|bigint|NO
+specialist_wbr|outcome_event|outcome_id|bigint|NO
+specialist_wbr|outcome_event|outcome|text|NO
+specialist_wbr|outcome_event|reason|text|NO
+specialist_wbr|outcome_event|reassign_segments|ARRAY|NO
+specialist_wbr|outcome_event|review_date|date|YES
+specialist_wbr|outcome_event|state_code|integer|NO
+specialist_wbr|outcome_event|superseded_by_id|bigint|YES
+specialist_wbr|outcome_event|supersedes_id|bigint|YES
+specialist_wbr|outcome_event|void_reason|text|YES
+specialist_wbr|rebuild_request|affected_periods|ARRAY|NO
+specialist_wbr|rebuild_request|completed_run_id|bigint|YES
+specialist_wbr|rebuild_request|partition_month|date|NO
+specialist_wbr|rebuild_request|reason|text|NO
+specialist_wbr|rebuild_request|request_id|bigint|NO
+specialist_wbr|rebuild_request|requested_at|timestamp with time zone|NO
+specialist_wbr|rebuild_request|requested_by|text|NO
+specialist_wbr|restatement|announced_at|timestamp with time zone|NO
+specialist_wbr|restatement|announced_by|text|NO
+specialist_wbr|restatement|per_tab|jsonb|NO
+specialist_wbr|restatement|restated_on|date|NO
+specialist_wbr|restatement|restatement_id|bigint|NO
+specialist_wbr|restatement|rule_ref|text|NO
+specialist_wbr|state_code|active|boolean|NO
+specialist_wbr|state_code|description|text|NO
+specialist_wbr|state_code|effective_from|date|NO
+specialist_wbr|state_code|place_alias|text|NO
+specialist_wbr|state_code|place_code|smallint|NO
+specialist_wbr|state_code|sort_order|smallint|NO
+specialist_wbr|state_code|state_alias|text|NO
+specialist_wbr|state_code|state_code|smallint|NO
+specialist_wbr|state_code|universal_yy|smallint|NO
+specialist_wbr|trainer_request|city_code|text|YES
+specialist_wbr|trainer_request|closed_by_intervention_id|bigint|YES
+specialist_wbr|trainer_request|created_at|timestamp with time zone|NO
+specialist_wbr|trainer_request|due_on|date|YES
+specialist_wbr|trainer_request|specialist_id|bigint|NO
+specialist_wbr|trainer_request|hub_id|bigint|YES
+specialist_wbr|trainer_request|reason|text|NO
+specialist_wbr|trainer_request|request_id|bigint|NO
+specialist_wbr|trainer_request|requested_by|text|NO
+specialist_wbr|trainer_request|requested_on|timestamp with time zone|NO
+specialist_wbr|trainer_request|routed_to_specialist_id|bigint|YES
+specialist_wbr|trainer_request|state_code|smallint|NO
+specialist_wbr|trainer_request|superseded_by_id|bigint|YES
+specialist_wbr|trainer_request|supersedes_id|bigint|YES
+specialist_wbr|trainer_request|terminal_reason|text|YES
+specialist_wbr|trainer_request|updated_at|timestamp with time zone|NO
+specialist|collection_type_30d|at_home|integer|NO
+specialist|collection_type_30d|camps|integer|NO
+specialist|collection_type_30d|collection_type|text|NO
+specialist|collection_type_30d|specialist_id|bigint|NO
+specialist|collection_type_30d|in_clinic|integer|NO
+specialist|collection_type_30d|occ|integer|NO
+specialist|collection_type_30d|refreshed_at|timestamp with time zone|NO
+specialist|collection_type_30d|total|integer|NO
+specialist|context_aggregate|arrival_late_count|integer|YES
+specialist|context_aggregate|arrival_late_p50_min|real|YES
+specialist|context_aggregate|arrival_late_p75_min|real|YES
+specialist|context_aggregate|arrival_late_p95_min|real|YES
+specialist|context_aggregate|computed_at|timestamp with time zone|NO
+specialist|context_aggregate|specialist_id|bigint|NO
+specialist|context_aggregate|nps_count_5|integer|YES
+specialist|context_aggregate|nps_count_low|integer|YES
+specialist|context_aggregate|nps_last_3_low_count|integer|YES
+specialist|context_aggregate|nps_last_3|jsonb|YES
+specialist|context_aggregate|nps_n_age_gte_65|integer|YES
+specialist|context_aggregate|nps_n|integer|YES
+specialist|context_aggregate|nps_p25|real|YES
+specialist|context_aggregate|nps_p50_age_gte_65|real|YES
+specialist|context_aggregate|nps_p50_age_lt_65|real|YES
+specialist|context_aggregate|nps_p50_trend_30d_vs_prior|real|YES
+specialist|context_aggregate|nps_p50|real|YES
+specialist|context_aggregate|nps_p75|real|YES
+specialist|context_aggregate|nps_pct_5|real|YES
+specialist|context_aggregate|nps_pct_low|real|YES
+specialist|context_aggregate|pain_pct_trend_30d_vs_prior|real|YES
+specialist|context_aggregate|payload|jsonb|YES
+specialist|context_aggregate|prick_count_distribution|jsonb|YES
+specialist|context_aggregate|prick_experience_distribution|jsonb|YES
+specialist|context_aggregate|prick_last_3|jsonb|YES
+specialist|context_aggregate|prick_pct_high_pain|real|YES
+specialist|context_aggregate|prick_pct_more_than_two|real|YES
+specialist|context_aggregate|prick_pct_single|real|YES
+specialist|context_aggregate|reschedule_count|integer|YES
+specialist|context_aggregate|source_db|text|YES
+specialist|context_aggregate|tasks_in_window|integer|YES
+specialist|context_aggregate|window_days|integer|NO
+specialist|event|case_id|bigint|YES
+specialist|event|specialist_id|bigint|NO
+specialist|event|event_date|date|NO
+specialist|event|event_id|bigint|NO
+specialist|event|event_subtype|text|YES
+specialist|event|event_type|text|NO
+specialist|event|inserted_at|timestamp with time zone|YES
+specialist|event|payload|jsonb|YES
+specialist|event|source_id|text|YES
+specialist|event|source|text|NO
+specialist|feedback_pick|specialist_id|bigint|NO
+specialist|feedback_pick|feedback_date|date|YES
+specialist|feedback_pick|feedback_pick_id|bigint|NO
+specialist|feedback_pick|kind|text|NO
+specialist|feedback_pick|nps_score|integer|YES
+specialist|feedback_pick|picked_at|timestamp with time zone|YES
+specialist|feedback_pick|picked_by_model|text|NO
+specialist|feedback_pick|quote|text|NO
+specialist|feedback_pick|rank|integer|NO
+specialist|feedback_pick|request_id|text|YES
+specialist|hubs|address|text|YES
+specialist|hubs|city_code|text|YES
+specialist|hubs|city_id|integer|YES
+specialist|hubs|city_name|text|YES
+specialist|hubs|created_at|timestamp with time zone|YES
+specialist|hubs|hmo_specialist_id|bigint|YES
+specialist|hubs|hub_id|integer|NO
+specialist|hubs|hub_name|text|NO
+specialist|hubs|is_active|boolean|YES
+specialist|hubs|is_test_hub|boolean|YES
+specialist|hubs|lat|numeric|YES
+specialist|hubs|lng|numeric|YES
+specialist|hubs|occ_id|integer|YES
+specialist|hubs|synced_at|timestamp with time zone|YES
+specialist|hubs|updated_at|timestamp with time zone|YES
+specialist|identity_documents|document_full|text|NO
+specialist|identity_documents|document_id|bigint|NO
+specialist|identity_documents|document_last_4|text|YES
+specialist|identity_documents|document_type|text|NO
+specialist|identity_documents|specialist_id|bigint|NO
+specialist|identity_documents|expires_at|date|YES
+specialist|identity_documents|inserted_at|timestamp with time zone|YES
+specialist|identity_documents|issued_at|date|YES
+specialist|identity_documents|raw_payload|jsonb|YES
+specialist|identity_documents|source_natural_id|text|YES
+specialist|identity_documents|source|text|NO
+specialist|identity_documents|updated_at|timestamp with time zone|YES
+specialist|master_history|column_name|text|NO
+specialist|master_history|specialist_id|bigint|NO
+specialist|master_history|history_id|bigint|NO
+specialist|master_history|new_value|text|YES
+specialist|master_history|old_value|text|YES
+specialist|master_history|source|text|YES
+specialist|master_history|valid_from|timestamp with time zone|NO
+specialist|master_history|valid_to|timestamp with time zone|YES
+specialist|master|address_city|text|YES
+specialist|master|address_line|text|YES
+specialist|master|address_pincode|text|YES
+specialist|master|address_state|text|YES
+specialist|master|city_code|text|YES
+specialist|master|created_at|timestamp with time zone|YES
+specialist|master|derostered_action_id|bigint|YES
+specialist|master|derostered_at|timestamp with time zone|YES
+specialist|master|derostered_reason|text|YES
+specialist|master|derostered_verified|boolean|YES
+specialist|master|dob|date|YES
+specialist|master|doj|date|YES
+specialist|master|specialist_id|bigint|NO
+specialist|master|emp_id|text|YES
+specialist|master|employment_type|text|YES
+specialist|master|extra|jsonb|YES
+specialist|master|hmo_email|text|YES
+specialist|master|hmo_emp_id|text|YES
+specialist|master|hmo_name|text|YES
+specialist|master|hr_csv_synced_at|timestamp with time zone|YES
+specialist|master|hub_id|bigint|YES
+specialist|master|hub_name|text|YES
+specialist|master|is_deleted|boolean|YES
+specialist|master|is_off|boolean|YES
+specialist|master|is_pte|boolean|YES
+specialist|master|is_rostered|boolean|YES
+specialist|master|leaver_date|date|YES
+specialist|master|manager_email|text|YES
+specialist|master|manager_emp_id|text|YES
+specialist|master|mobile_number|text|YES
+specialist|master|mobile_raw|text|YES
+specialist|master|name_canonical|text|NO
+specialist|master|name_variants|ARRAY|YES
+specialist|master|photo_url|text|YES
+specialist|master|rostered_last_synced_at|timestamp with time zone|YES
+specialist|master|shift_end_time|time without time zone|YES
+specialist|master|shift_name|text|YES
+specialist|master|shift_start_time|time without time zone|YES
+specialist|master|shift_synced_at|timestamp with time zone|YES
+specialist|master|snowflake_synced_at|timestamp with time zone|YES
+specialist|master|status|text|YES
+specialist|master|sub_function|text|YES
+specialist|master|updated_at|timestamp with time zone|YES
+specialist|name_resolver_unresolved|last_seen|timestamp with time zone|YES
+specialist|name_resolver_unresolved|occurrences|integer|YES
+specialist|name_resolver_unresolved|raw_name|text|NO
+specialist|name_resolver_unresolved|resolved_at|timestamp with time zone|YES
+specialist|name_resolver_unresolved|resolved_by|text|YES
+specialist|name_resolver_unresolved|resolved_specialist_id|bigint|YES
+specialist|name_resolver_unresolved|source|text|NO
+specialist|person_link_conflicts|conflict_id|bigint|NO
+specialist|person_link_conflicts|details|jsonb|NO
+specialist|person_link_conflicts|detected_at|timestamp with time zone|NO
+specialist|person_link_conflicts|specialist_ids|ARRAY|NO
+specialist|person_link_conflicts|reason|text|NO
+specialist|person_link_conflicts|resolution|text|YES
+specialist|person_link_conflicts|resolved_at|timestamp with time zone|YES
+specialist|person_link_conflicts|resolver|text|YES
+specialist|person_link_conflicts|signature_value|text|NO
+specialist|person_link_conflicts|signature|text|NO
+specialist|person_link|specialist_id|bigint|NO
+specialist|person_link|linked_at|timestamp with time zone|NO
+specialist|person_link|linked_via|text|NO
+specialist|person_link|person_id|bigint|NO
+specialist|profile_cache|specialist_id|bigint|NO
+specialist|profile_cache|payload|jsonb|NO
+specialist|profile_cache|refreshed_at|timestamp with time zone|YES
+specialist|scorecard_schema_log|column_count|integer|NO
+specialist|scorecard_schema_log|columns|jsonb|NO
+specialist|scorecard_schema_log|diff_from_prev|jsonb|YES
+specialist|scorecard_schema_log|introspected_at|timestamp with time zone|YES
+specialist|scorecard_schema_log|log_id|bigint|NO
+specialist|scorecard_schema_log|notes|text|YES
+specialist|scorecard|arrived_time|timestamp with time zone|YES
+specialist|scorecard|collection_type|integer|YES
+specialist|scorecard|created_at_sf|timestamp with time zone|YES
+specialist|scorecard|deleted_at_sf|timestamp with time zone|YES
+specialist|scorecard|specialist_id|bigint|NO
+specialist|scorecard|extra|jsonb|YES
+specialist|scorecard|latest_nps_comment_summary|jsonb|YES
+specialist|scorecard|patient_name|text|YES
+specialist|scorecard|patient_number|text|YES
+specialist|scorecard|request_id|text|NO
+specialist|scorecard|scheduled_at|timestamp with time zone|YES
+specialist|scorecard|sync_inserted_at|timestamp with time zone|YES
+specialist|scorecard|sync_updated_at|timestamp with time zone|YES
+specialist|scorecard|task_status|integer|YES
+specialist|scorecard|vpp_hematoma_flag|boolean|YES
+specialist|scorecard|vpp_pain_flag|boolean|YES
+specialist|scorecard|vpp_scale_answered|boolean|YES
+specialist|scorecard|vpp_scale_value|integer|YES
+specialist|vpp_painful_per_1000_30d|specialist_id|bigint|NO
+specialist|vpp_painful_per_1000_30d|orders_completed_30d|integer|NO
+specialist|vpp_painful_per_1000_30d|painful_count_30d|integer|NO
+specialist|vpp_painful_per_1000_30d|refreshed_at|timestamp with time zone|NO
+specialist|vpp_painful_per_1000_30d|vpp_painful_per_1000_30d|numeric|YES
+specialist|vpp_painful_per_1000_60d|specialist_id|bigint|NO
+specialist|vpp_painful_per_1000_60d|orders_completed_60d|integer|NO
+specialist|vpp_painful_per_1000_60d|painful_count_60d|integer|NO
+specialist|vpp_painful_per_1000_60d|refreshed_at|timestamp with time zone|NO
+specialist|vpp_painful_per_1000_60d|vpp_painful_per_1000_60d|numeric|YES
+specialist|vpp_painful_per_1000_90d|specialist_id|bigint|NO
+specialist|vpp_painful_per_1000_90d|orders_completed_90d|integer|NO
+specialist|vpp_painful_per_1000_90d|painful_count_90d|integer|NO
+specialist|vpp_painful_per_1000_90d|refreshed_at|timestamp with time zone|NO
+specialist|vpp_painful_per_1000_90d|vpp_painful_per_1000_90d|numeric|YES
+specialist|vpp_painful_per_1000_lifetime|specialist_id|bigint|NO
+specialist|vpp_painful_per_1000_lifetime|orders_completed_lifetime|integer|NO
+specialist|vpp_painful_per_1000_lifetime|painful_count_lifetime|integer|NO
+specialist|vpp_painful_per_1000_lifetime|refreshed_at|timestamp with time zone|NO
+specialist|vpp_painful_per_1000_lifetime|vpp_painful_per_1000_lifetime|numeric|YES
+ext_api|access_log|access_id|bigint|NO
+ext_api|access_log|at|timestamp with time zone|NO
+ext_api|access_log|client_id|integer|NO
+ext_api|access_log|specialist_id|bigint|YES
+ext_api|access_log|http_status|smallint|NO
+ext_api|access_log|lookup_kind|text|NO
+ext_api|client|client_id|integer|NO
+ext_api|client|created_at|timestamp with time zone|NO
+ext_api|client|key_hash|bytea|NO
+ext_api|client|key_prefix|text|NO
+ext_api|client|name|text|NO
+ext_api|client|revoked_at|timestamp with time zone|YES
+extractor|result|duration_ms|integer|YES
+extractor|result|embedding_input|text|YES
+extractor|result|embedding|USER-DEFINED|YES
+extractor|result|error_reason|text|YES
+extractor|result|fetched_at|timestamp with time zone|NO
+extractor|result|module_name|text|NO
+extractor|result|module_version|text|NO
+extractor|result|result_id|bigint|NO
+extractor|result|status|text|NO
+extractor|result|structured|jsonb|NO
+extractor|result|summary|text|YES
+extractor|result|surface_hints|jsonb|YES
+extractor|result|ticket_id|text|NO
+freshdesk_recent|fetch_log|customer_id|bigint|YES
+freshdesk_recent|fetch_log|error_detail|text|YES
+freshdesk_recent|fetch_log|fetched_at|timestamp with time zone|NO
+freshdesk_recent|fetch_log|final_count|integer|NO
+freshdesk_recent|fetch_log|log_id|bigint|NO
+freshdesk_recent|fetch_log|mode|text|NO
+freshdesk_recent|fetch_log|pass1_count|integer|NO
+freshdesk_recent|fetch_log|pass2_count|integer|NO
+freshdesk_recent|fetch_log|pass2_rejected_count|integer|NO
+freshdesk_recent|fetch_log|skipped_reason|text|YES
+freshdesk_recent|fetch_log|took_ms|integer|YES
+freshdesk_recent|fetch_log|triggered_by_queue_id|bigint|YES
+freshdesk_recent|interaction|customer_id|bigint|NO
+freshdesk_recent|interaction|fd_closed_at|timestamp with time zone|YES
+freshdesk_recent|interaction|fd_created_at|timestamp with time zone|NO
+freshdesk_recent|interaction|fd_first_response_at|timestamp with time zone|YES
+freshdesk_recent|interaction|fd_group_name|text|YES
+freshdesk_recent|interaction|fd_intent|text|YES
+freshdesk_recent|interaction|fd_priority|text|YES
+freshdesk_recent|interaction|fd_resolved_at|timestamp with time zone|YES
+freshdesk_recent|interaction|fd_source|text|YES
+freshdesk_recent|interaction|fd_status|text|YES
+freshdesk_recent|interaction|fd_subject|text|YES
+freshdesk_recent|interaction|fd_type|text|YES
+freshdesk_recent|interaction|fd_updated_at|timestamp with time zone|NO
+freshdesk_recent|interaction|fetched_at|timestamp with time zone|NO
+freshdesk_recent|interaction|snapshot_at|timestamp with time zone|NO
+freshdesk_recent|interaction|ticket_id|bigint|NO
+freshdesk_recent|interaction|triggered_by_queue_id|bigint|YES
+freshdesk_voc|sync_state|last_error|text|YES
+freshdesk_voc|sync_state|last_event_id_processed|bigint|YES
+freshdesk_voc|sync_state|last_run_at|timestamp with time zone|NO
+freshdesk_voc|sync_state|last_run_rows_inserted|integer|NO
+freshdesk_voc|sync_state|last_run_rows_seen|integer|NO
+freshdesk_voc|sync_state|last_run_rows_updated|integer|NO
+freshdesk_voc|sync_state|last_run_status|text|NO
+freshdesk_voc|sync_state|source|text|NO
+freshdesk_voc|ticket_event|delta_summary|text|YES
+freshdesk_voc|ticket_event|event_audit_id|bigint|NO
+freshdesk_voc|ticket_event|event_type|text|NO
+freshdesk_voc|ticket_event|freshdesk_ticket_id|bigint|NO
+freshdesk_voc|ticket_event|from_agent_id|bigint|YES
+freshdesk_voc|ticket_event|from_group_id|bigint|YES
+freshdesk_voc|ticket_event|from_status|integer|YES
+freshdesk_voc|ticket_event|inserted_at|timestamp with time zone|NO
+freshdesk_voc|ticket_event|received_at|timestamp with time zone|NO
+freshdesk_voc|ticket_event|to_agent_id|bigint|YES
+freshdesk_voc|ticket_event|to_group_id|bigint|YES
+freshdesk_voc|ticket_event|to_status|integer|YES
+freshdesk_voc|ticket_event|webhook_event_id|bigint|NO
+freshdesk_voc|ticket|assigned_agent_id|bigint|YES
+freshdesk_voc|ticket|assigned_agent_name|text|YES
+freshdesk_voc|ticket|channel|text|YES
+freshdesk_voc|ticket|city|text|YES
+freshdesk_voc|ticket|customer_id|bigint|YES
+freshdesk_voc|ticket|description_text|text|YES
+freshdesk_voc|ticket|specialist_id|bigint|YES
+freshdesk_voc|ticket|fd_closed_at|timestamp with time zone|YES
+freshdesk_voc|ticket|fd_created_at|timestamp with time zone|NO
+freshdesk_voc|ticket|fd_due_by|timestamp with time zone|YES
+freshdesk_voc|ticket|fd_resolved_at|timestamp with time zone|YES
+freshdesk_voc|ticket|fd_updated_at|timestamp with time zone|NO
+freshdesk_voc|ticket|freshdesk_ticket_id|bigint|NO
+freshdesk_voc|ticket|group_id|bigint|YES
+freshdesk_voc|ticket|group_name|text|YES
+freshdesk_voc|ticket|inserted_at|timestamp with time zone|NO
+freshdesk_voc|ticket|is_escalated|boolean|YES
+freshdesk_voc|ticket|is_voc_group|boolean|NO
+freshdesk_voc|ticket|last_webhook_event_id|bigint|YES
+freshdesk_voc|ticket|last_webhook_received_at|timestamp with time zone|YES
+freshdesk_voc|ticket|payload_summary|jsonb|YES
+freshdesk_voc|ticket|priority_label|text|YES
+freshdesk_voc|ticket|priority|integer|YES
+freshdesk_voc|ticket|refreshed_at|timestamp with time zone|NO
+freshdesk_voc|ticket|request_id|text|YES
+freshdesk_voc|ticket|requester_email|text|YES
+freshdesk_voc|ticket|requester_id|bigint|YES
+freshdesk_voc|ticket|requester_phone|text|YES
+freshdesk_voc|ticket|source_channel|integer|YES
+freshdesk_voc|ticket|status_label|text|YES
+freshdesk_voc|ticket|status|integer|NO
+freshdesk_voc|ticket|subject|text|NO
+freshdesk_voc|ticket|tags|ARRAY|YES
+freshdesk_voc|ticket|version|integer|NO
+freshdesk_voc|ticket|voc_category_pre|text|YES
+freshdesk_voc|ticket|voc_subcategory_pre|text|YES
+golden_flow|order_detail|all_milestones|boolean|NO
+golden_flow|order_detail|alnum_request_id|text|YES
+golden_flow|order_detail|channel|text|NO
+golden_flow|order_detail|city|text|NO
+golden_flow|order_detail|collection_type|text|YES
+golden_flow|order_detail|completed_ist|date|NO
+golden_flow|order_detail|computed_at|timestamp with time zone|NO
+golden_flow|order_detail|fail_reasons|text|NO
+golden_flow|order_detail|g1|boolean|NO
+golden_flow|order_detail|g2|boolean|NO
+golden_flow|order_detail|g3|boolean|NO
+golden_flow|order_detail|g4|boolean|NO
+golden_flow|order_detail|g5|boolean|NO
+golden_flow|order_detail|g6|boolean|NO
+golden_flow|order_detail|g7|boolean|NO
+golden_flow|order_detail|g8|boolean|NO
+golden_flow|order_detail|has_inhouse|boolean|YES
+golden_flow|order_detail|has_national_referral|boolean|YES
+golden_flow|order_detail|has_outsourced|boolean|YES
+golden_flow|order_detail|period_start|date|NO
+golden_flow|order_detail|period_type|text|NO
+golden_flow|order_detail|request_id|text|NO
+golden_flow|rollup|collection_scope|text|NO
+golden_flow|rollup|computed_at|timestamp with time zone|NO
+golden_flow|rollup|dimension_value|text|NO
+golden_flow|rollup|dimension|text|NO
+golden_flow|rollup|metric_key|text|NO
+golden_flow|rollup|metric_value|numeric|YES
+golden_flow|rollup|period_start|date|NO
+golden_flow|rollup|period_type|text|NO
+golden_flow|rollup|sample_size|integer|YES
+TrainingAcademy|block_members|added_at|timestamp with time zone|NO
+TrainingAcademy|block_members|block_id|uuid|NO
+TrainingAcademy|block_members|course_name|text|NO
+TrainingAcademy|block_members|position|integer|NO
+TrainingAcademy|course_blocks|active|boolean|NO
+TrainingAcademy|course_blocks|audience|text|NO
+TrainingAcademy|course_blocks|block_id|uuid|NO
+TrainingAcademy|course_blocks|block_name|text|NO
+TrainingAcademy|course_blocks|created_at|timestamp with time zone|NO
+TrainingAcademy|course_blocks|created_by|text|NO
+TrainingAcademy|course_blocks|description|text|YES
+TrainingAcademy|course_blocks|last_edited_at|timestamp with time zone|NO
+TrainingAcademy|course_blocks|last_edited_by|text|NO
+TrainingAcademy|course_blocks|tier|text|NO
+TrainingAcademy|course_config|completion_window_days|integer|NO
+TrainingAcademy|course_config|course_name|text|NO
+TrainingAcademy|course_config|created_at|timestamp with time zone|NO
+TrainingAcademy|course_config|delivery_mode|text|NO
+TrainingAcademy|course_config|dept_mandatory|ARRAY|NO
+TrainingAcademy|course_config|kind|text|NO
+TrainingAcademy|course_config|last_edited_at|timestamp with time zone|NO
+TrainingAcademy|course_config|last_edited_by|text|NO
+TrainingAcademy|course_config|max_score|numeric|YES
+TrainingAcademy|course_config|onboarding_window_days|integer|YES
+TrainingAcademy|course_config|role_mandatory|ARRAY|YES
+TrainingAcademy|course_config|tier|text|NO
+TrainingAcademy|course_config|validity_months|integer|YES
+TrainingAcademy|learner_course_snapshot|assessments_completed|integer|NO
+TrainingAcademy|learner_course_snapshot|assigned_at|timestamp with time zone|NO
+TrainingAcademy|learner_course_snapshot|avg_assessment_score|numeric|YES
+TrainingAcademy|learner_course_snapshot|avg_score_pct|numeric|YES
+TrainingAcademy|learner_course_snapshot|certified_count|integer|NO
+TrainingAcademy|learner_course_snapshot|completed_at|timestamp with time zone|YES
+TrainingAcademy|learner_course_snapshot|content_completed|integer|NO
+TrainingAcademy|learner_course_snapshot|content_total|integer|NO
+TrainingAcademy|learner_course_snapshot|department_attribution_exact|boolean|NO
+TrainingAcademy|learner_course_snapshot|department|text|YES
+TrainingAcademy|learner_course_snapshot|designation_attribution_exact|boolean|NO
+TrainingAcademy|learner_course_snapshot|designation|text|YES
+TrainingAcademy|learner_course_snapshot|distinction_count|integer|NO
+TrainingAcademy|learner_course_snapshot|due_date|date|YES
+TrainingAcademy|learner_course_snapshot|employee_code|text|NO
+TrainingAcademy|learner_course_snapshot|has_activity|boolean|NO
+TrainingAcademy|learner_course_snapshot|is_latest_wave|boolean|NO
+TrainingAcademy|learner_course_snapshot|is_mandatory|boolean|NO
+TrainingAcademy|learner_course_snapshot|ladder_level|text|NO
+TrainingAcademy|learner_course_snapshot|learner_name|text|YES
+TrainingAcademy|learner_course_snapshot|location_attribution_exact|boolean|NO
+TrainingAcademy|learner_course_snapshot|location|text|YES
+TrainingAcademy|learner_course_snapshot|manager_attribution_exact|boolean|NO
+TrainingAcademy|learner_course_snapshot|manager_email_at_assignment|text|YES
+TrainingAcademy|learner_course_snapshot|mple_user_id|text|NO
+TrainingAcademy|learner_course_snapshot|synced_at|timestamp with time zone|NO
+TrainingAcademy|learner_course_snapshot|total_assessments|integer|NO
+TrainingAcademy|learner_course_snapshot|training_name|text|NO
+TrainingAcademy|learner_exclusion_list|employee_code|text|NO
+TrainingAcademy|learner_exclusion_list|excluded_at|timestamp with time zone|NO
+TrainingAcademy|learner_exclusion_list|reason|text|NO
+TrainingAcademy|learner_photo|content_type|text|NO
+TrainingAcademy|learner_photo|employee_code|text|NO
+TrainingAcademy|learner_photo|size_bytes|integer|NO
+TrainingAcademy|learner_photo|storage_key|text|NO
+TrainingAcademy|learner_photo|uploaded_at|timestamp with time zone|NO
+TrainingAcademy|learner_photo|uploaded_by|text|NO
+TrainingAcademy|nudge_send_log|channel|text|NO
+TrainingAcademy|nudge_send_log|course_name|text|NO
+TrainingAcademy|nudge_send_log|specialist_id|bigint|YES
+TrainingAcademy|nudge_send_log|escalation_level|text|YES
+TrainingAcademy|nudge_send_log|nudge_id|bigint|NO
+TrainingAcademy|nudge_send_log|recipient_email|text|YES
+TrainingAcademy|nudge_send_log|sent_at|timestamp with time zone|NO
+TrainingAcademy|nudge_send_log|status|text|NO
+TrainingAcademy|profile_link_notification|attempts|integer|NO
+TrainingAcademy|profile_link_notification|delivered_at|timestamp with time zone|YES
+TrainingAcademy|profile_link_notification|email_normalized|text|YES
+TrainingAcademy|profile_link_notification|email|text|NO
+TrainingAcademy|profile_link_notification|last_error|text|YES
+TrainingAcademy|profile_link_notification|last_seen_at|timestamp with time zone|NO
+TrainingAcademy|profile_link_notification|locked_at|timestamp with time zone|YES
+TrainingAcademy|profile_link_notification|locked_by|text|YES
+TrainingAcademy|profile_link_notification|next_attempt_at|timestamp with time zone|YES
+TrainingAcademy|profile_link_notification|notification_id|bigint|NO
+TrainingAcademy|profile_link_notification|request_count|integer|NO
+TrainingAcademy|profile_link_notification|requested_at|timestamp with time zone|NO
+TrainingAcademy|profile_link_notification|status|text|NO
+TrainingAcademy|profile_link_notification|updated_at|timestamp with time zone|NO
+TrainingAcademy|published_report_snapshot|generated_at|timestamp with time zone|NO
+TrainingAcademy|published_report_snapshot|payload|jsonb|NO
+TrainingAcademy|published_report_snapshot|period_date|date|NO
+TrainingAcademy|published_report_snapshot|report_type|text|NO
+TrainingAcademy|published_report_snapshot|snapshot_id|bigint|NO
+TrainingAcademy|report_delivery|attempts|integer|NO
+TrainingAcademy|report_delivery|completed_at|timestamp with time zone|YES
+TrainingAcademy|report_delivery|last_error|text|YES
+TrainingAcademy|report_delivery|payload_sha256|text|NO
+TrainingAcademy|report_delivery|payload|jsonb|NO
+TrainingAcademy|report_delivery|period_date|date|NO
+TrainingAcademy|report_delivery|posted_at|timestamp with time zone|YES
+TrainingAcademy|report_delivery|posting_at|timestamp with time zone|YES
+TrainingAcademy|report_delivery|report_type|text|NO
+TrainingAcademy|report_delivery|reserved_at|timestamp with time zone|NO
+TrainingAcademy|report_delivery|snapshot_id|bigint|YES
+TrainingAcademy|report_delivery|status|text|NO
+TrainingAcademy|report_delivery|updated_at|timestamp with time zone|NO
+TrainingAcademy|trainer_feedback|assigned_at|timestamp with time zone|NO
+TrainingAcademy|trainer_feedback|course_name|text|NO
+TrainingAcademy|trainer_feedback|specialist_id|bigint|NO
+TrainingAcademy|trainer_feedback|feedback_id|bigint|NO
+TrainingAcademy|trainer_feedback|feedback_text|text|YES
+TrainingAcademy|trainer_feedback|rating|integer|YES
+TrainingAcademy|trainer_feedback|submitted_at|timestamp with time zone|NO
+TrainingAcademy|trainer_feedback|trainer_id|bigint|YES
+TrainingAcademy|trainer_registry|candidates_trained|integer|YES
+TrainingAcademy|trainer_registry|courses_facilitated|ARRAY|NO
+TrainingAcademy|trainer_registry|email|text|NO
+TrainingAcademy|trainer_registry|specialist_id|bigint|YES
+TrainingAcademy|trainer_registry|name_full|text|NO
+TrainingAcademy|trainer_registry|rating_aggregate|double precision|YES
+TrainingAcademy|trainer_registry|specialisation|text|YES
+TrainingAcademy|trainer_registry|trainer_id|bigint|NO
+TrainingAcademy|training_matrix|course_name|text|NO
+TrainingAcademy|training_matrix|created_at|timestamp with time zone|NO
+TrainingAcademy|training_matrix|designation_code|text|NO
+TrainingAcademy|training_matrix|mandatory|boolean|NO
+hub_org|city|city_code|text|NO
+hub_org|city|city_id_snowflake|integer|YES
+hub_org|city|city_name|text|NO
+hub_org|city|created_at|timestamp with time zone|NO
+hub_org|city|is_active|boolean|NO
+hub_org|city|parent_city|text|YES
+hub_org|city|synced_at|timestamp with time zone|YES
+hub_org|city|timezone|text|NO
+hub_org|city|updated_at|timestamp with time zone|NO
+hub_org|hub|address|text|YES
+hub_org|hub|channel|text|NO
+hub_org|hub|city_code|text|NO
+hub_org|hub|created_at|timestamp with time zone|NO
+hub_org|hub|hmo_specialist_id|bigint|YES
+hub_org|hub|hub_id|bigint|NO
+hub_org|hub|hub_name|text|NO
+hub_org|hub|is_active|boolean|NO
+hub_org|hub|lat|numeric|YES
+hub_org|hub|lng|numeric|YES
+hub_org|hub|occ_id|bigint|YES
+hub_org|hub|synced_at|timestamp with time zone|YES
+hub_org|hub|updated_at|timestamp with time zone|NO
+incident_intelligence|case_embedding|cost_usd|numeric|NO
+incident_intelligence|case_embedding|embedding|USER-DEFINED|NO
+incident_intelligence|case_embedding|generated_at|timestamp with time zone|NO
+incident_intelligence|case_embedding|model|text|NO
+incident_intelligence|case_embedding|voc_case_id|bigint|NO
+incident_intelligence|cluster_membership|assigned_at|timestamp with time zone|NO
+incident_intelligence|cluster_membership|cluster_id|bigint|NO
+incident_intelligence|cluster_membership|similarity|numeric|YES
+incident_intelligence|cluster_membership|voc_case_id|bigint|NO
+incident_intelligence|recurrence_cluster|centroid|USER-DEFINED|YES
+incident_intelligence|recurrence_cluster|cluster_id|bigint|NO
+incident_intelligence|recurrence_cluster|computed_at|timestamp with time zone|NO
+incident_intelligence|recurrence_cluster|first_seen_at|timestamp with time zone|YES
+incident_intelligence|recurrence_cluster|label|text|YES
+incident_intelligence|recurrence_cluster|last_seen_at|timestamp with time zone|YES
+incident_intelligence|recurrence_cluster|member_count|integer|NO
+incident_intelligence|recurrence_cluster|voc_category|text|YES
+incident_intelligence|sync_state|last_error|text|YES
+incident_intelligence|sync_state|last_run_at|timestamp with time zone|NO
+incident_intelligence|sync_state|last_run_rows_processed|integer|NO
+incident_intelligence|sync_state|last_run_status|text|NO
+incident_intelligence|sync_state|notes|text|YES
+incident_intelligence|sync_state|worker_name|text|NO
+migrations|applied|applied_at|timestamp with time zone|NO
+migrations|applied|name|text|NO
+nps|callback_queue|capture_issue_flag|boolean|YES
+nps|callback_queue|cdr_call_id|text|YES
+nps|callback_queue|customer_phone|text|YES
+nps|callback_queue|email_log_id|bigint|YES
+nps|callback_queue|specialist_id|bigint|YES
+nps|callback_queue|extraction_id|bigint|YES
+nps|callback_queue|feedback_created_at|timestamp with time zone|YES
+nps|callback_queue|feedback_uuid|text|NO
+nps|callback_queue|grooming_fail|boolean|NO
+nps|callback_queue|inserted_at|timestamp with time zone|YES
+nps|callback_queue|is_multi_prick|boolean|YES
+nps|callback_queue|is_vpp|boolean|YES
+nps|callback_queue|nps|integer|YES
+nps|callback_queue|prick_count|text|YES
+nps|callback_queue|queue_id|bigint|NO
+nps|callback_queue|recording_stage|text|YES
+nps|callback_queue|request_id|text|YES
+nps|callback_queue|s3_recording_url|text|YES
+nps|callback_queue|scheduled_at|timestamp with time zone|YES
+nps|callback_queue|status|text|NO
+nps|callback_queue|transcript_id|bigint|YES
+nps|callback_queue|updated_at|timestamp with time zone|YES
+nps|callback_queue|voc_sheet_row_id|integer|YES
+nps|callback_queue|vpp_text|text|YES
+nps|extraction_review_queue|claimed_at|timestamp with time zone|YES
+nps|extraction_review_queue|claimed_by|text|YES
+nps|extraction_review_queue|corrected_payload|jsonb|YES
+nps|extraction_review_queue|created_at|timestamp with time zone|YES
+nps|extraction_review_queue|extraction_id|bigint|NO
+nps|extraction_review_queue|queue_id|bigint|NO
+nps|extraction_review_queue|reasons|ARRAY|NO
+nps|extraction_review_queue|resolution|text|YES
+nps|extraction_review_queue|resolved_at|timestamp with time zone|YES
+nps|extraction_review_queue|review_id|bigint|NO
+nps|extraction_review_queue|routed_to|text|NO
+nps|extraction_review_queue|status|text|NO
+nps|extraction|capture_issue_flag|boolean|NO
+nps|extraction|capture_issue_reasons|ARRAY|YES
+nps|extraction|channel|text|NO
+nps|extraction|confidence_overall|real|NO
+nps|extraction|confidence_per_field|jsonb|NO
+nps|extraction|cost_usd|numeric|YES
+nps|extraction|customer_quote|text|YES
+nps|extraction|specialist_id|bigint|YES
+nps|extraction|extracted_at|timestamp with time zone|YES
+nps|extraction|extraction_id|bigint|NO
+nps|extraction|iap_action|text|NO
+nps|extraction|iap_tag|text|NO
+nps|extraction|llm_model|text|NO
+nps|extraction|llm_provider|text|NO
+nps|extraction|matched_rule_id|text|YES
+nps|extraction|observation_period_days|integer|NO
+nps|extraction|payload|jsonb|NO
+nps|extraction|penalty_points|integer|NO
+nps|extraction|penalty_rs|integer|NO
+nps|extraction|queue_id|bigint|NO
+nps|extraction|recommended_action|text|NO
+nps|extraction|recommended_recipients|ARRAY|YES
+nps|extraction|severity_within_step|integer|YES
+nps|extraction|summary|text|NO
+nps|extraction|tokens_in|integer|YES
+nps|extraction|tokens_out|integer|YES
+nps|extraction|transcript_id|bigint|NO
+nps|extraction|type_of_issue|text|NO
+nps|extraction|violation_domain|text|NO
+nps|extraction|violation_specific|text|NO
+nps|extraction|violations|jsonb|NO
+nps|extraction|voc_category|text|YES
+nps|extraction|voc_subcategory|text|YES
+nps|queue_state_log|at|timestamp with time zone|NO
+nps|queue_state_log|by_actor|text|NO
+nps|queue_state_log|from_status|text|YES
+nps|queue_state_log|id|bigint|NO
+nps|queue_state_log|queue_id|bigint|NO
+nps|queue_state_log|reason|text|YES
+nps|queue_state_log|to_status|text|NO
+nps|response|appearance|text|YES
+nps|response|city_code|text|YES
+nps|response|completed_at|timestamp with time zone|YES
+nps|response|created_by|text|YES
+nps|response|specialist_id|bigint|YES
+nps|response|specialist_name|text|YES
+nps|response|specialist_photo|text|YES
+nps|response|emp_id|text|YES
+nps|response|experience|text|YES
+nps|response|feedback_comments|text|YES
+nps|response|feedback_token|text|YES
+nps|response|feedback_uuid|text|NO
+nps|response|has_comment|boolean|YES
+nps|response|hub_name|text|YES
+nps|response|inserted_at|timestamp with time zone|NO
+nps|response|is_bad_nps|boolean|YES
+nps|response|is_extreme_multi_prick|boolean|YES
+nps|response|is_grooming_fail|boolean|YES
+nps|response|is_multi_prick|boolean|YES
+nps|response|is_painful|boolean|YES
+nps|response|last_autosave_at|timestamp with time zone|YES
+nps|response|navigation|text|YES
+nps|response|needle_prick_experience|text|YES
+nps|response|nps|integer|YES
+nps|response|opened_at|timestamp with time zone|YES
+nps|response|prick_count|text|YES
+nps|response|prick|text|YES
+nps|response|request_id|text|YES
+nps|response|response_id|bigint|YES
+nps|response|scheduled_at|timestamp with time zone|YES
+nps|response|single_needle_prick|text|YES
+nps|response|source_created_at|timestamp with time zone|YES
+nps|response|source_deleted_at|timestamp with time zone|YES
+nps|response|source_status|text|YES
+nps|response|survey_id|bigint|YES
+nps|response|synced_at|timestamp with time zone|NO
+oms_logs_raw|log|accession_id|bigint|YES
+oms_logs_raw|log|address_id|bigint|YES
+oms_logs_raw|log|bulk_order_detail_id|bigint|YES
+oms_logs_raw|log|camp_id|bigint|YES
+oms_logs_raw|log|change_type|text|YES
+oms_logs_raw|log|city|text|YES
+oms_logs_raw|log|created_by|bigint|YES
+oms_logs_raw|log|created_on|timestamp with time zone|NO
+oms_logs_raw|log|customer_id|bigint|YES
+oms_logs_raw|log|deleted_by|bigint|YES
+oms_logs_raw|log|deleted_on|timestamp with time zone|YES
+oms_logs_raw|log|direct_charge_id|bigint|YES
+oms_logs_raw|log|from_value|text|YES
+oms_logs_raw|log|id|bigint|NO
+oms_logs_raw|log|ingested_at|timestamp with time zone|NO
+oms_logs_raw|log|insert_timestamp|timestamp with time zone|YES
+oms_logs_raw|log|key_name|text|YES
+oms_logs_raw|log|local_partner_id|bigint|YES
+oms_logs_raw|log|log_text|text|YES
+oms_logs_raw|log|master_package_id|bigint|YES
+oms_logs_raw|log|master_test_id|bigint|YES
+oms_logs_raw|log|master_test_price_id|bigint|YES
+oms_logs_raw|log|old_accession_id|bigint|YES
+oms_logs_raw|log|old_bulk_order_detail_id|bigint|YES
+oms_logs_raw|log|old_camp_id|bigint|YES
+oms_logs_raw|log|old_direct_charge_id|bigint|YES
+oms_logs_raw|log|old_id|bigint|YES
+oms_logs_raw|log|old_order_id|bigint|YES
+oms_logs_raw|log|old_request_id|bigint|YES
+oms_logs_raw|log|order_id|bigint|YES
+oms_logs_raw|log|partner_id|bigint|YES
+oms_logs_raw|log|request_id|bigint|YES
+oms_logs_raw|log|to_value|text|YES
+oms_logs_raw|log|type|smallint|YES
+orchestrator|pipeline_run|advisory_key|bigint|YES
+orchestrator|pipeline_run|args|jsonb|YES
+orchestrator|pipeline_run|error_summary|text|YES
+orchestrator|pipeline_run|errors|integer|YES
+orchestrator|pipeline_run|finished_at|timestamp with time zone|YES
+orchestrator|pipeline_run|pipeline|text|NO
+orchestrator|pipeline_run|rows_processed|integer|YES
+orchestrator|pipeline_run|run_id|bigint|NO
+orchestrator|pipeline_run|started_at|timestamp with time zone|NO
+orchestrator|pipeline_run|started_by|text|NO
+orchestrator|pipeline_run|status|text|NO
+orchestrator|pipeline_step|error|text|YES
+orchestrator|pipeline_step|finished_at|timestamp with time zone|YES
+orchestrator|pipeline_step|payload|jsonb|YES
+orchestrator|pipeline_step|run_id|bigint|NO
+orchestrator|pipeline_step|started_at|timestamp with time zone|NO
+orchestrator|pipeline_step|status|text|NO
+orchestrator|pipeline_step|stdout_tail|text|YES
+orchestrator|pipeline_step|step_id|bigint|NO
+orchestrator|pipeline_step|step_name|text|NO
+orders|b2c_demographics|patient_age|integer|YES
+orders|b2c_demographics|patient_gender|text|YES
+orders|b2c_demographics|patient_pincode|text|YES
+orders|b2c_demographics|request_id|text|NO
+orders|b2c_demographics|snowflake_synced_at|timestamp with time zone|YES
+orders|ingest_run|error|text|YES
+orders|ingest_run|finished_at|timestamp with time zone|YES
+orders|ingest_run|mode|text|NO
+orders|ingest_run|rows_read|integer|YES
+orders|ingest_run|rows_skipped|integer|YES
+orders|ingest_run|rows_upserted|integer|YES
+orders|ingest_run|run_id|bigint|NO
+orders|ingest_run|source|text|NO
+orders|ingest_run|started_at|timestamp with time zone|NO
+orders|ingest_run|status|text|NO
+TelephonyProvider|call_recording|cdr_call_id|text|YES
+TelephonyProvider|call_recording|duration_s|integer|YES
+TelephonyProvider|call_recording|fetched_at|timestamp with time zone|YES
+TelephonyProvider|call_recording|file_hash|text|NO
+TelephonyProvider|call_recording|file_path|text|NO
+TelephonyProvider|call_recording|purge_at|timestamp with time zone|YES
+TelephonyProvider|call_recording|queue_id|bigint|YES
+TelephonyProvider|call_recording|recording_id|bigint|NO
+TelephonyProvider|call_recording|recording_url_source|text|YES
+TelephonyProvider|call_recording|s3_url_hash|text|YES
+TelephonyProvider|call_summary|cached_tokens_in|integer|YES
+TelephonyProvider|call_summary|confidence|real|NO
+TelephonyProvider|call_summary|cost_usd|numeric|YES
+TelephonyProvider|call_summary|customer_id|bigint|YES
+TelephonyProvider|call_summary|specialist_id|bigint|YES
+TelephonyProvider|call_summary|generated_at|timestamp with time zone|YES
+TelephonyProvider|call_summary|key_quote|text|YES
+TelephonyProvider|call_summary|llm_model|text|NO
+TelephonyProvider|call_summary|llm_provider|text|NO
+TelephonyProvider|call_summary|next_action_hint|text|NO
+TelephonyProvider|call_summary|queue_id|bigint|NO
+TelephonyProvider|call_summary|recording_id|bigint|NO
+TelephonyProvider|call_summary|request_id|text|YES
+TelephonyProvider|call_summary|sentiment|text|NO
+TelephonyProvider|call_summary|summary_id|bigint|NO
+TelephonyProvider|call_summary|summary_text|text|NO
+TelephonyProvider|call_summary|tokens_in|integer|YES
+TelephonyProvider|call_summary|tokens_out|integer|YES
+TelephonyProvider|call_summary|transcript_id|bigint|NO
+TelephonyProvider|transcript|confidence|real|YES
+TelephonyProvider|transcript|duration_s|integer|YES
+TelephonyProvider|transcript|file_hash|text|NO
+TelephonyProvider|transcript|language|text|YES
+TelephonyProvider|transcript|purge_at|timestamp with time zone|NO
+TelephonyProvider|transcript|queue_id|bigint|NO
+TelephonyProvider|transcript|raw_text_redacted|text|YES
+TelephonyProvider|transcript|raw_text|text|NO
+TelephonyProvider|transcript|recording_id|bigint|NO
+TelephonyProvider|transcript|stt_model|text|NO
+TelephonyProvider|transcript|stt_provider|text|NO
+TelephonyProvider|transcript|transcribed_at|timestamp with time zone|YES
+TelephonyProvider|transcript|transcript_id|bigint|NO
+pattern|alert|acted_on|boolean|YES
+pattern|alert|alert_id|bigint|NO
+pattern|alert|case_id|bigint|YES
+pattern|alert|fired_at|timestamp with time zone|NO
+pattern|alert|fired_on|date|YES
+pattern|alert|inserted_at|timestamp with time zone|YES
+pattern|alert|payload|jsonb|YES
+pattern|alert|rule_id|text|NO
+pattern|alert|severity|text|NO
+pattern|alert|summary|text|YES
+pattern|alert|target_id|bigint|NO
+pattern|alert|target_type|text|NO
+pattern|detection_run|alerts_fired|integer|YES
+pattern|detection_run|candidates_scanned|integer|YES
+pattern|detection_run|error|text|YES
+pattern|detection_run|finished_at|timestamp with time zone|YES
+pattern|detection_run|inserted_at|timestamp with time zone|YES
+pattern|detection_run|rule_id|text|NO
+pattern|detection_run|run_id|bigint|NO
+pattern|detection_run|started_at|timestamp with time zone|NO
+pattern|detection_run|status|text|NO
+penalty|enrich_unmatched|enrich_run_id|bigint|YES
+penalty|enrich_unmatched|id|bigint|NO
+penalty|enrich_unmatched|inserted_at|timestamp with time zone|YES
+penalty|enrich_unmatched|reason|text|YES
+penalty|enrich_unmatched|sheet_row|jsonb|NO
+penalty|event|auditor_user_id|integer|YES
+penalty|event|category|text|NO
+penalty|event|specialist_id|bigint|YES
+penalty|event|extra_remark|text|YES
+penalty|event|inserted_at|timestamp with time zone|YES
+penalty|event|is_active|boolean|NO
+penalty|event|issue_type|text|NO
+penalty|event|penalty_date|date|NO
+penalty|event|penalty_event_id|bigint|NO
+penalty|event|penalty_rs|integer|YES
+penalty|event|points|integer|YES
+penalty|event|raw_payload|jsonb|NO
+penalty|event|reason|text|NO
+penalty|event|request_id|text|YES
+penalty|event|shift_code|text|YES
+penalty|event|shift_observed_at|timestamp with time zone|YES
+penalty|event|source_natural_id|text|NO
+penalty|event|source|text|NO
+penalty|event|updated_at|timestamp with time zone|YES
+penalty|ingest_run|error|text|YES
+penalty|ingest_run|finished_at|timestamp with time zone|YES
+penalty|ingest_run|mode|text|NO
+penalty|ingest_run|rows_read|integer|YES
+penalty|ingest_run|rows_skipped|integer|YES
+penalty|ingest_run|rows_unresolved|integer|YES
+penalty|ingest_run|rows_upserted|integer|YES
+penalty|ingest_run|run_id|bigint|NO
+penalty|ingest_run|source|text|NO
+penalty|ingest_run|started_at|timestamp with time zone|NO
+penalty|ingest_run|status|text|NO
+people_profile|access_log|at|timestamp with time zone|NO
+people_profile|access_log|field|text|NO
+people_profile|access_log|id|bigint|NO
+people_profile|access_log|person_id|bigint|NO
+people_profile|access_log|viewer_email|text|NO
+people_profile|badge_grant|employee_email|text|NO
+people_profile|badge_grant|grant_id|bigint|NO
+people_profile|badge_grant|granted_at|timestamp with time zone|NO
+people_profile|badge_grant|granted_by_email|text|NO
+people_profile|badge_grant|period|text|NO
+people_profile|badge_grant|person_id|bigint|NO
+people_profile|badge_grant|position|text|YES
+people_profile|badge_grant|source|text|NO
+people_profile|badge_grant|type_id|bigint|NO
+people_profile|badge_request|created_at|timestamp with time zone|NO
+people_profile|badge_request|existing_type_id|bigint|YES
+people_profile|badge_request|graphic_storage_key|text|YES
+people_profile|badge_request|period|text|YES
+people_profile|badge_request|proposed_family|text|YES
+people_profile|badge_request|proposed_hover_template|text|YES
+people_profile|badge_request|proposed_name|text|YES
+people_profile|badge_request|recipients_csv|text|NO
+people_profile|badge_request|request_id|bigint|NO
+people_profile|badge_request|requester_email|text|NO
+people_profile|badge_request|resolved_at|timestamp with time zone|YES
+people_profile|badge_request|resolved_by_email|text|YES
+people_profile|badge_request|status|text|NO
+people_profile|badge_request|unresolved_emails|ARRAY|NO
+people_profile|badge_request|why|text|YES
+people_profile|badge_type|created_at|timestamp with time zone|NO
+people_profile|badge_type|created_by_email|text|NO
+people_profile|badge_type|created_from_request_id|bigint|YES
+people_profile|badge_type|family|text|NO
+people_profile|badge_type|graphic_storage_key|text|YES
+people_profile|badge_type|graphic_url|text|NO
+people_profile|badge_type|hover_template|text|NO
+people_profile|badge_type|name|text|NO
+people_profile|badge_type|slug|text|NO
+people_profile|badge_type|type_id|bigint|NO
+people_profile|education|degree|text|NO
+people_profile|education|end_year|smallint|YES
+people_profile|education|id|bigint|NO
+people_profile|education|institution|text|NO
+people_profile|education|person_id|bigint|NO
+people_profile|education|start_year|smallint|YES
+people_profile|education|updated_at|timestamp with time zone|NO
+people_profile|education|updated_by_email|text|NO
+people_profile|photo|byte_size|integer|NO
+people_profile|photo|content_type|text|NO
+people_profile|photo|person_id|bigint|NO
+people_profile|photo|storage_key|text|NO
+people_profile|photo|uploaded_at|timestamp with time zone|NO
+people_profile|photo|uploaded_by_email|text|NO
+people_profile|profile|emergency_name|text|YES
+people_profile|profile|emergency_phone|text|YES
+people_profile|profile|emergency_relation|text|YES
+people_profile|profile|interests|ARRAY|NO
+people_profile|profile|mobile_display|text|YES
+people_profile|profile|office_building|text|YES
+people_profile|profile|person_id|bigint|NO
+people_profile|profile|personal_email|text|YES
+people_profile|profile|slack_handle|text|YES
+people_profile|profile|updated_at|timestamp with time zone|NO
+people_profile|profile|updated_by_email|text|NO
+people_profile|vehicle|id|bigint|NO
+people_profile|vehicle|kind|text|NO
+people_profile|vehicle|person_id|bigint|NO
+people_profile|vehicle|plate_normalised|text|YES
+people_profile|vehicle|plate|text|NO
+people_profile|vehicle|updated_at|timestamp with time zone|NO
+people_profile|vehicle|updated_by_email|text|NO
+people_profile|work_history|area_of_work|text|YES
+people_profile|work_history|end_month|date|YES
+people_profile|work_history|id|bigint|NO
+people_profile|work_history|is_NorthstarOps|boolean|NO
+people_profile|work_history|org_name|text|NO
+people_profile|work_history|person_id|bigint|NO
+people_profile|work_history|reported_to|text|YES
+people_profile|work_history|start_month|date|NO
+people_profile|work_history|title|text|NO
+people_profile|work_history|updated_at|timestamp with time zone|NO
+people_profile|work_history|updated_by_email|text|NO
+people|employee_history|changed_at|timestamp with time zone|NO
+people|employee_history|field_changed|text|NO
+people|employee_history|history_id|bigint|NO
+people|employee_history|new_value|text|YES
+people|employee_history|old_value|text|YES
+people|employee_history|person_id|bigint|NO
+people|employee_history|source|text|NO
+people|employee|absent_syncs|integer|NO
+people|employee|company_email|text|YES
+people|employee|created_at|timestamp with time zone|NO
+people|employee|darwinbox_employee_id|text|NO
+people|employee|darwinbox_key|text|YES
+people|employee|darwinbox_synced_at|timestamp with time zone|NO
+people|employee|date_of_birth|date|YES
+people|employee|date_of_exit|date|YES
+people|employee|date_of_joining|date|YES
+people|employee|departments_hierarchy|text|NO
+people|employee|designation_code|text|YES
+people|employee|designation|text|YES
+people|employee|specialist_id|bigint|YES
+people|employee|emp_id|text|YES
+people|employee|employee_status|text|NO
+people|employee|extra|jsonb|NO
+people|employee|first_name|text|NO
+people|employee|first_seen_at|timestamp with time zone|NO
+people|employee|hod_email|text|YES
+people|employee|hod_employee_id|text|YES
+people|employee|is_specialist_scope|boolean|NO
+people|employee|l2_manager_employee_id|text|YES
+people|employee|l2_manager_name|text|YES
+people|employee|last_name|text|NO
+people|employee|last_seen_at|timestamp with time zone|NO
+people|employee|manager_darwinbox_id|text|YES
+people|employee|manager_name|text|YES
+people|employee|mobile_e164_10|text|NO
+people|employee|mple_user_id|text|YES
+people|employee|office_city|text|YES
+people|employee|office_state|text|YES
+people|employee|person_id|bigint|NO
+people|employee|personal_email|text|YES
+people|employee|resolution_confidence|numeric|YES
+people|employee|resolution|text|NO
+people|employee|status|text|NO
+people|employee|sub_function_code|text|YES
+people|employee|sub_function|text|YES
+people|employee|updated_at|timestamp with time zone|NO
+people|movement_event|capa_acked_at|timestamp with time zone|YES
+people|movement_event|detected_at|timestamp with time zone|NO
+people|movement_event|specialist360_acked_at|timestamp with time zone|YES
+people|movement_event|event_id|bigint|NO
+people|movement_event|event_type|text|NO
+people|movement_event|academy_acked_at|timestamp with time zone|YES
+people|movement_event|payload|jsonb|NO
+people|movement_event|person_id|bigint|NO
+people|resolution_conflict|candidates|jsonb|NO
+people|resolution_conflict|conflict_id|bigint|NO
+people|resolution_conflict|conflict_type|text|NO
+people|resolution_conflict|darwinbox_employee_id|text|NO
+people|resolution_conflict|darwinbox_key|text|YES
+people|resolution_conflict|detected_at|timestamp with time zone|NO
+people|resolution_conflict|resolved_at|timestamp with time zone|YES
+people|resolution_conflict|resolved_by|text|YES
+people|resolution_conflict|resolved_person_id|bigint|YES
+rbac|access_log|access_id|bigint|NO
+rbac|access_log|accessed_at|timestamp with time zone|NO
+rbac|access_log|email|text|NO
+rbac|access_log|endpoint|text|NO
+rbac|access_log|method|text|NO
+rbac|access_log|notes|text|YES
+rbac|access_log|pii_revealed|boolean|NO
+rbac|access_log|purpose|text|YES
+rbac|access_log|resolved_tier|text|NO
+rbac|access_log|service|text|NO
+rbac|access_log|status_code|integer|YES
+rbac|access_log|subject_specialist_id|bigint|YES
+rbac|action_scope|active|boolean|NO
+rbac|action_scope|granted_at|timestamp with time zone|NO
+rbac|action_scope|scope_id|bigint|NO
+rbac|action_scope|scope_type|text|NO
+rbac|action_scope|scope_value|text|NO
+rbac|action_scope|user_role_id|bigint|NO
+rbac|user_role|active|boolean|NO
+rbac|user_role|email|text|NO
+rbac|user_role|expires_at|timestamp with time zone|YES
+rbac|user_role|granted_at|timestamp with time zone|NO
+rbac|user_role|granted_by|text|NO
+rbac|user_role|inserted_at|timestamp with time zone|NO
+rbac|user_role|notes|text|YES
+rbac|user_role|scope|jsonb|NO
+rbac|user_role|tier|text|NO
+rbac|user_role|updated_at|timestamp with time zone|NO
+rbac|user_role|user_role_id|bigint|NO
+request_journey|event_dead_letter|id|bigint|NO
+request_journey|event_dead_letter|inserted_at|timestamp with time zone|NO
+request_journey|event_dead_letter|raw_payload|jsonb|YES
+request_journey|event_dead_letter|raw_request_id|text|YES
+request_journey|event_dead_letter|reason|text|NO
+request_journey|event_dead_letter|source_row_id|text|YES
+request_journey|event_dead_letter|source|text|NO
+request_journey|event_y2025m11|actor_name|text|YES
+request_journey|event_y2025m11|city_code|text|YES
+request_journey|event_y2025m11|specialist_id|bigint|YES
+request_journey|event_y2025m11|event_at|timestamp with time zone|NO
+request_journey|event_y2025m11|event_id|bigint|NO
+request_journey|event_y2025m11|event_type|text|NO
+request_journey|event_y2025m11|from_value|text|YES
+request_journey|event_y2025m11|hub_id|bigint|YES
+request_journey|event_y2025m11|inserted_at|timestamp with time zone|NO
+request_journey|event_y2025m11|is_anchor|boolean|NO
+request_journey|event_y2025m11|payload_text|text|YES
+request_journey|event_y2025m11|request_id|text|NO
+request_journey|event_y2025m11|source_row_id|text|YES
+request_journey|event_y2025m11|source|text|NO
+request_journey|event_y2025m11|to_value|text|YES
+request_journey|event_y2025m12|actor_name|text|YES
+request_journey|event_y2025m12|city_code|text|YES
+request_journey|event_y2025m12|specialist_id|bigint|YES
+request_journey|event_y2025m12|event_at|timestamp with time zone|NO
+request_journey|event_y2025m12|event_id|bigint|NO
+request_journey|event_y2025m12|event_type|text|NO
+request_journey|event_y2025m12|from_value|text|YES
+request_journey|event_y2025m12|hub_id|bigint|YES
+request_journey|event_y2025m12|inserted_at|timestamp with time zone|NO
+request_journey|event_y2025m12|is_anchor|boolean|NO
+request_journey|event_y2025m12|payload_text|text|YES
+request_journey|event_y2025m12|request_id|text|NO
+request_journey|event_y2025m12|source_row_id|text|YES
+request_journey|event_y2025m12|source|text|NO
+request_journey|event_y2025m12|to_value|text|YES
+request_journey|event_y2026m01|actor_name|text|YES
+request_journey|event_y2026m01|city_code|text|YES
+request_journey|event_y2026m01|specialist_id|bigint|YES
+request_journey|event_y2026m01|event_at|timestamp with time zone|NO
+request_journey|event_y2026m01|event_id|bigint|NO
+request_journey|event_y2026m01|event_type|text|NO
+request_journey|event_y2026m01|from_value|text|YES
+request_journey|event_y2026m01|hub_id|bigint|YES
+request_journey|event_y2026m01|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m01|is_anchor|boolean|NO
+request_journey|event_y2026m01|payload_text|text|YES
+request_journey|event_y2026m01|request_id|text|NO
+request_journey|event_y2026m01|source_row_id|text|YES
+request_journey|event_y2026m01|source|text|NO
+request_journey|event_y2026m01|to_value|text|YES
+request_journey|event_y2026m02|actor_name|text|YES
+request_journey|event_y2026m02|city_code|text|YES
+request_journey|event_y2026m02|specialist_id|bigint|YES
+request_journey|event_y2026m02|event_at|timestamp with time zone|NO
+request_journey|event_y2026m02|event_id|bigint|NO
+request_journey|event_y2026m02|event_type|text|NO
+request_journey|event_y2026m02|from_value|text|YES
+request_journey|event_y2026m02|hub_id|bigint|YES
+request_journey|event_y2026m02|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m02|is_anchor|boolean|NO
+request_journey|event_y2026m02|payload_text|text|YES
+request_journey|event_y2026m02|request_id|text|NO
+request_journey|event_y2026m02|source_row_id|text|YES
+request_journey|event_y2026m02|source|text|NO
+request_journey|event_y2026m02|to_value|text|YES
+request_journey|event_y2026m03|actor_name|text|YES
+request_journey|event_y2026m03|city_code|text|YES
+request_journey|event_y2026m03|specialist_id|bigint|YES
+request_journey|event_y2026m03|event_at|timestamp with time zone|NO
+request_journey|event_y2026m03|event_id|bigint|NO
+request_journey|event_y2026m03|event_type|text|NO
+request_journey|event_y2026m03|from_value|text|YES
+request_journey|event_y2026m03|hub_id|bigint|YES
+request_journey|event_y2026m03|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m03|is_anchor|boolean|NO
+request_journey|event_y2026m03|payload_text|text|YES
+request_journey|event_y2026m03|request_id|text|NO
+request_journey|event_y2026m03|source_row_id|text|YES
+request_journey|event_y2026m03|source|text|NO
+request_journey|event_y2026m03|to_value|text|YES
+request_journey|event_y2026m04|actor_name|text|YES
+request_journey|event_y2026m04|city_code|text|YES
+request_journey|event_y2026m04|specialist_id|bigint|YES
+request_journey|event_y2026m04|event_at|timestamp with time zone|NO
+request_journey|event_y2026m04|event_id|bigint|NO
+request_journey|event_y2026m04|event_type|text|NO
+request_journey|event_y2026m04|from_value|text|YES
+request_journey|event_y2026m04|hub_id|bigint|YES
+request_journey|event_y2026m04|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m04|is_anchor|boolean|NO
+request_journey|event_y2026m04|payload_text|text|YES
+request_journey|event_y2026m04|request_id|text|NO
+request_journey|event_y2026m04|source_row_id|text|YES
+request_journey|event_y2026m04|source|text|NO
+request_journey|event_y2026m04|to_value|text|YES
+request_journey|event_y2026m05|actor_name|text|YES
+request_journey|event_y2026m05|city_code|text|YES
+request_journey|event_y2026m05|specialist_id|bigint|YES
+request_journey|event_y2026m05|event_at|timestamp with time zone|NO
+request_journey|event_y2026m05|event_id|bigint|NO
+request_journey|event_y2026m05|event_type|text|NO
+request_journey|event_y2026m05|from_value|text|YES
+request_journey|event_y2026m05|hub_id|bigint|YES
+request_journey|event_y2026m05|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m05|is_anchor|boolean|NO
+request_journey|event_y2026m05|payload_text|text|YES
+request_journey|event_y2026m05|request_id|text|NO
+request_journey|event_y2026m05|source_row_id|text|YES
+request_journey|event_y2026m05|source|text|NO
+request_journey|event_y2026m05|to_value|text|YES
+request_journey|event_y2026m06|actor_name|text|YES
+request_journey|event_y2026m06|city_code|text|YES
+request_journey|event_y2026m06|specialist_id|bigint|YES
+request_journey|event_y2026m06|event_at|timestamp with time zone|NO
+request_journey|event_y2026m06|event_id|bigint|NO
+request_journey|event_y2026m06|event_type|text|NO
+request_journey|event_y2026m06|from_value|text|YES
+request_journey|event_y2026m06|hub_id|bigint|YES
+request_journey|event_y2026m06|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m06|is_anchor|boolean|NO
+request_journey|event_y2026m06|payload_text|text|YES
+request_journey|event_y2026m06|request_id|text|NO
+request_journey|event_y2026m06|source_row_id|text|YES
+request_journey|event_y2026m06|source|text|NO
+request_journey|event_y2026m06|to_value|text|YES
+request_journey|event_y2026m07|actor_name|text|YES
+request_journey|event_y2026m07|city_code|text|YES
+request_journey|event_y2026m07|specialist_id|bigint|YES
+request_journey|event_y2026m07|event_at|timestamp with time zone|NO
+request_journey|event_y2026m07|event_id|bigint|NO
+request_journey|event_y2026m07|event_type|text|NO
+request_journey|event_y2026m07|from_value|text|YES
+request_journey|event_y2026m07|hub_id|bigint|YES
+request_journey|event_y2026m07|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m07|is_anchor|boolean|NO
+request_journey|event_y2026m07|payload_text|text|YES
+request_journey|event_y2026m07|request_id|text|NO
+request_journey|event_y2026m07|source_row_id|text|YES
+request_journey|event_y2026m07|source|text|NO
+request_journey|event_y2026m07|to_value|text|YES
+request_journey|event_y2026m08|actor_name|text|YES
+request_journey|event_y2026m08|city_code|text|YES
+request_journey|event_y2026m08|specialist_id|bigint|YES
+request_journey|event_y2026m08|event_at|timestamp with time zone|NO
+request_journey|event_y2026m08|event_id|bigint|NO
+request_journey|event_y2026m08|event_type|text|NO
+request_journey|event_y2026m08|from_value|text|YES
+request_journey|event_y2026m08|hub_id|bigint|YES
+request_journey|event_y2026m08|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m08|is_anchor|boolean|NO
+request_journey|event_y2026m08|payload_text|text|YES
+request_journey|event_y2026m08|request_id|text|NO
+request_journey|event_y2026m08|source_row_id|text|YES
+request_journey|event_y2026m08|source|text|NO
+request_journey|event_y2026m08|to_value|text|YES
+request_journey|event_y2026m09|actor_name|text|YES
+request_journey|event_y2026m09|city_code|text|YES
+request_journey|event_y2026m09|specialist_id|bigint|YES
+request_journey|event_y2026m09|event_at|timestamp with time zone|NO
+request_journey|event_y2026m09|event_id|bigint|NO
+request_journey|event_y2026m09|event_type|text|NO
+request_journey|event_y2026m09|from_value|text|YES
+request_journey|event_y2026m09|hub_id|bigint|YES
+request_journey|event_y2026m09|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m09|is_anchor|boolean|NO
+request_journey|event_y2026m09|payload_text|text|YES
+request_journey|event_y2026m09|request_id|text|NO
+request_journey|event_y2026m09|source_row_id|text|YES
+request_journey|event_y2026m09|source|text|NO
+request_journey|event_y2026m09|to_value|text|YES
+request_journey|event_y2026m10|actor_name|text|YES
+request_journey|event_y2026m10|city_code|text|YES
+request_journey|event_y2026m10|specialist_id|bigint|YES
+request_journey|event_y2026m10|event_at|timestamp with time zone|NO
+request_journey|event_y2026m10|event_id|bigint|NO
+request_journey|event_y2026m10|event_type|text|NO
+request_journey|event_y2026m10|from_value|text|YES
+request_journey|event_y2026m10|hub_id|bigint|YES
+request_journey|event_y2026m10|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m10|is_anchor|boolean|NO
+request_journey|event_y2026m10|payload_text|text|YES
+request_journey|event_y2026m10|request_id|text|NO
+request_journey|event_y2026m10|source_row_id|text|YES
+request_journey|event_y2026m10|source|text|NO
+request_journey|event_y2026m10|to_value|text|YES
+request_journey|event_y2026m11|actor_name|text|YES
+request_journey|event_y2026m11|city_code|text|YES
+request_journey|event_y2026m11|specialist_id|bigint|YES
+request_journey|event_y2026m11|event_at|timestamp with time zone|NO
+request_journey|event_y2026m11|event_id|bigint|NO
+request_journey|event_y2026m11|event_type|text|NO
+request_journey|event_y2026m11|from_value|text|YES
+request_journey|event_y2026m11|hub_id|bigint|YES
+request_journey|event_y2026m11|inserted_at|timestamp with time zone|NO
+request_journey|event_y2026m11|is_anchor|boolean|NO
+request_journey|event_y2026m11|payload_text|text|YES
+request_journey|event_y2026m11|request_id|text|NO
+request_journey|event_y2026m11|source_row_id|text|YES
+request_journey|event_y2026m11|source|text|NO
+request_journey|event_y2026m11|to_value|text|YES
+request_journey|event|actor_name|text|YES
+request_journey|event|city_code|text|YES
+request_journey|event|specialist_id|bigint|YES
+request_journey|event|event_at|timestamp with time zone|NO
+request_journey|event|event_id|bigint|NO
+request_journey|event|event_type|text|NO
+request_journey|event|from_value|text|YES
+request_journey|event|hub_id|bigint|YES
+request_journey|event|inserted_at|timestamp with time zone|NO
+request_journey|event|is_anchor|boolean|NO
+request_journey|event|payload_text|text|YES
+request_journey|event|request_id|text|NO
+request_journey|event|source_row_id|text|YES
+request_journey|event|source|text|NO
+request_journey|event|to_value|text|YES
+request_journey|journey|arrival_delay_minutes|integer|YES
+request_journey|journey|arrival_delay_vs_original|integer|YES
+request_journey|journey|arrived_at|timestamp with time zone|YES
+request_journey|journey|assignment_lead_minutes|integer|YES
+request_journey|journey|cancelled_at|timestamp with time zone|YES
+request_journey|journey|channel|text|YES
+request_journey|journey|city_code|text|YES
+request_journey|journey|collection_completed_at|timestamp with time zone|YES
+request_journey|journey|collection_started_at|timestamp with time zone|YES
+request_journey|journey|collection_to_drop_minutes|integer|YES
+request_journey|journey|created_at|timestamp with time zone|NO
+request_journey|journey|customer_id|bigint|YES
+request_journey|journey|draws_count|integer|NO
+request_journey|journey|specialist_assigned_at|timestamp with time zone|YES
+request_journey|journey|specialist_change_count|integer|NO
+request_journey|journey|specialist_id|bigint|YES
+request_journey|journey|specialist_started_at|timestamp with time zone|YES
+request_journey|journey|final_report_delivered_at|timestamp with time zone|YES
+request_journey|journey|final_slot_at|timestamp with time zone|YES
+request_journey|journey|first_report_delivered_at|timestamp with time zone|YES
+request_journey|journey|first_report_generated_at|timestamp with time zone|YES
+request_journey|journey|hub_id|bigint|YES
+request_journey|journey|lab_id|bigint|YES
+request_journey|journey|lab_received_at|timestamp with time zone|YES
+request_journey|journey|last_rescheduled_at|timestamp with time zone|YES
+request_journey|journey|nps_completed_at|timestamp with time zone|YES
+request_journey|journey|nps_opened_at|timestamp with time zone|YES
+request_journey|journey|nps_response_minutes|integer|YES
+request_journey|journey|order_completed_at|timestamp with time zone|YES
+request_journey|journey|order_id|bigint|YES
+request_journey|journey|order_to_completion_hours|integer|YES
+request_journey|journey|original_slot_at|timestamp with time zone|YES
+request_journey|journey|report_count|integer|NO
+request_journey|journey|report_delivered_at|timestamp with time zone|YES
+request_journey|journey|report_tat_actual_minutes|integer|YES
+request_journey|journey|report_tat_breach_minutes|integer|YES
+request_journey|journey|report_tat_promised_at|timestamp with time zone|YES
+request_journey|journey|report_tat_promised_minutes|integer|YES
+request_journey|journey|request_created_at|timestamp with time zone|NO
+request_journey|journey|request_id_numeric|bigint|YES
+request_journey|journey|request_id|text|NO
+request_journey|journey|reschedule_count|integer|NO
+request_journey|journey|sample_dropped_at|timestamp with time zone|YES
+request_journey|journey|service_type|text|YES
+request_journey|journey|sf_created_at|timestamp with time zone|YES
+request_journey|journey|sf_deleted_at|timestamp with time zone|YES
+request_journey|journey|slot_at|timestamp with time zone|YES
+request_journey|journey|status|text|NO
+request_journey|journey|synced_at|timestamp with time zone|NO
+request_journey|journey|task_duration_minutes|integer|YES
+request_journey|journey|tests|ARRAY|YES
+request_journey|journey|updated_at|timestamp with time zone|NO
+roster|daily|calendar_date|date|NO
+roster|daily|city_code|text|YES
+roster|daily|specialist_id|bigint|NO
+roster|daily|hub_id|bigint|YES
+roster|daily|hub_name|text|YES
+roster|daily|is_off|boolean|NO
+roster|daily|is_pte|boolean|YES
+roster|daily|shift_tags|text|YES
+roster|daily|source|text|NO
+roster|daily|synced_at|timestamp with time zone|NO
+roster|daily|task_count|integer|NO
+social|fetch_log|error_detail|text|YES
+social|fetch_log|fetched_at|timestamp with time zone|NO
+social|fetch_log|log_id|bigint|NO
+social|fetch_log|mode|text|NO
+social|fetch_log|pages_fetched|integer|NO
+social|fetch_log|profile_id|text|NO
+social|fetch_log|rows_upserted|integer|NO
+social|fetch_log|since_ts|timestamp with time zone|NO
+social|fetch_log|status|text|NO
+social|fetch_log|took_ms|integer|YES
+social|fetch_log|until_ts|timestamp with time zone|NO
+social|post|case_type|text|YES
+social|post|classification1_sentiment|text|YES
+social|post|classification1|text|YES
+social|post|classification2|text|YES
+social|post|classification3|text|YES
+social|post|classified_by|text|YES
+social|post|country|text|YES
+social|post|gender|text|YES
+social|post|ingested_at|timestamp with time zone|NO
+social|post|is_voc_flag|boolean|YES
+social|post|language|text|YES
+social|post|last_reply_date|timestamp with time zone|YES
+social|post|last_reply_message|text|YES
+social|post|match_confidence|numeric|YES
+social|post|match_method|text|YES
+social|post|matched_at|timestamp with time zone|YES
+social|post|matched_by|text|YES
+social|post|matched_customer_id|bigint|YES
+social|post|matched_phone|text|YES
+social|post|matched_request_id|text|YES
+social|post|media_type|text|NO
+social|post|message_id|text|NO
+social|post|own_llm_confidence|numeric|YES
+social|post|own_llm_evaluated_at|timestamp with time zone|YES
+social|post|own_llm_sentiment|text|YES
+social|post|payload_version|integer|NO
+social|post|post_body|text|YES
+social|post|post_title|text|YES
+social|post|post_url|text|YES
+social|post|profile_id|text|NO
+social|post|profile_name|text|NO
+social|post|publish_date|timestamp with time zone|NO
+social|post|raw_payload|jsonb|NO
+social|post|refreshed_at|timestamp with time zone|NO
+social|post|sentiment|text|YES
+social|post|star_rating|numeric|YES
+social|post|ticket_date|timestamp with time zone|YES
+social|post|ticket_status|text|YES
+social|post|unique_message_id|bigint|NO
+social|post|user_id|text|YES
+social|post|user_name|text|YES
+social|post|user_profile_url|text|YES
+social|post|user_unique_name|text|YES
+stakeholder_routing|notification_log|dispatched_at|timestamp with time zone|NO
+stakeholder_routing|notification_log|event_source_action_id|bigint|NO
+stakeholder_routing|notification_log|event_type|text|NO
+stakeholder_routing|notification_log|inserted_at|timestamp with time zone|NO
+stakeholder_routing|notification_log|last_error|text|YES
+stakeholder_routing|notification_log|notif_id|bigint|NO
+stakeholder_routing|notification_log|recipient_emails|ARRAY|NO
+stakeholder_routing|notification_log|rule_id|bigint|YES
+stakeholder_routing|notification_log|status|text|NO
+stakeholder_routing|notification_log|voc_case_id|bigint|NO
+stakeholder_routing|routing_rule|active|boolean|NO
+stakeholder_routing|routing_rule|cc_emails|ARRAY|YES
+stakeholder_routing|routing_rule|channel|text|YES
+stakeholder_routing|routing_rule|city|text|YES
+stakeholder_routing|routing_rule|created_by|text|NO
+stakeholder_routing|routing_rule|event_type|text|NO
+stakeholder_routing|routing_rule|inserted_at|timestamp with time zone|NO
+stakeholder_routing|routing_rule|notes|text|YES
+stakeholder_routing|routing_rule|priority|integer|NO
+stakeholder_routing|routing_rule|recipient_emails|ARRAY|NO
+stakeholder_routing|routing_rule|rule_id|bigint|NO
+stakeholder_routing|routing_rule|voc_category|text|YES
+stakeholder_routing|routing_rule|voc_subcategory|text|YES
+stakeholder_routing|unmatched_event|attempted_at|timestamp with time zone|NO
+stakeholder_routing|unmatched_event|dimensional_tuple|jsonb|NO
+stakeholder_routing|unmatched_event|event_source_action_id|bigint|NO
+stakeholder_routing|unmatched_event|event_type|text|NO
+stakeholder_routing|unmatched_event|reason|text|NO
+stakeholder_routing|unmatched_event|unmatched_id|bigint|NO
+stakeholder_routing|unmatched_event|voc_case_id|bigint|NO
+sync|state|error|text|YES
+sync|state|finished_at|timestamp with time zone|YES
+sync|state|inserted_at|timestamp with time zone|YES
+sync|state|last_cursor|text|YES
+sync|state|last_record_at|timestamp with time zone|YES
+sync|state|last_synced_at|timestamp with time zone|YES
+sync|state|records_synced|integer|YES
+sync|state|source|text|NO
+sync|state|status|text|YES
+sync|state|updated_at|timestamp with time zone|YES
+training_offline|attendance|attendance_id|bigint|NO
+training_offline|attendance|attended|boolean|NO
+training_offline|attendance|specialist_id|bigint|NO
+training_offline|attendance|intervention_id|bigint|YES
+training_offline|attendance|logged_at|timestamp with time zone|YES
+training_offline|attendance|logged_by|text|YES
+training_offline|attendance|remark|text|YES
+training_offline|attendance|result|text|YES
+training_offline|attendance|score|numeric|YES
+training_offline|attendance|session_id|bigint|NO
+training_offline|attendance|state_code|smallint|NO
+training_offline|attendance|superseded_by_id|bigint|YES
+training_offline|attendance|supersedes_id|bigint|YES
+training_offline|attendance|void_reason|text|YES
+training_offline|session|client_ref|text|YES
+training_offline|session|course_name|text|NO
+training_offline|session|entry_mode|text|NO
+training_offline|session|logged_at|timestamp with time zone|NO
+training_offline|session|logged_by|text|NO
+training_offline|session|occurred_at|timestamp with time zone|NO
+training_offline|session|place_id|bigint|NO
+training_offline|session|place_kind|text|NO
+training_offline|session|request_fingerprint|text|YES
+training_offline|session|session_id|bigint|NO
+training_offline|session|state_code|smallint|NO
+training_offline|session|superseded_by_id|bigint|YES
+training_offline|session|supersedes_id|bigint|YES
+training_offline|session|trainer_specialist_id|bigint|YES
+training_offline|session|void_reason|text|YES
+training_offline|session|wave_id|bigint|YES
+training|complaint_link|city|text|YES
+training|complaint_link|complaint_date|date|YES
+training|complaint_link|specialist_emp_id_raw|text|YES
+training|complaint_link|specialist_id|bigint|YES
+training|complaint_link|specialist_name_raw|text|YES
+training|complaint_link|ingested_at|timestamp with time zone|NO
+training|complaint_link|link_id|bigint|NO
+training|complaint_link|nature_of_complaint|text|YES
+training|complaint_link|raw_payload|jsonb|NO
+training|complaint_link|refreshed_at|timestamp with time zone|NO
+training|complaint_link|request_id|text|YES
+training|complaint_link|sheet_row_num|integer|NO
+training|complaint_link|sheet_source|text|NO
+training|complaint_link|source_pull_id|text|NO
+training|complaint_link|status|text|YES
+training|complaint_link|ticket_id|text|YES
+training|complaint_link|trainer_name_raw|text|YES
+training|complaint_link|training_intervention|text|YES
+training|department_alias|canonical_name|text|NO
+training|department_alias|created_at|timestamp with time zone|NO
+training|department_alias|raw_name|text|NO
+training|department_alias|source|text|NO
+training|department_alias|updated_at|timestamp with time zone|NO
+training|event|assigned_at|timestamp with time zone|YES
+training|event|completed_at|timestamp with time zone|YES
+training|event|course_id|text|NO
+training|event|course_kind|text|NO
+training|event|course_name|text|NO
+training|event|specialist_id|bigint|NO
+training|event|inserted_at|timestamp with time zone|YES
+training|event|next_refresher_at|date|YES
+training|event|posteval_score|numeric|YES
+training|event|preeval_score|numeric|YES
+training|event|raw_payload|jsonb|NO
+training|event|source_pull_id|text|NO
+training|event|started_at|timestamp with time zone|YES
+training|event|status|text|NO
+training|event|training_event_id|bigint|NO
+training|ingest_run|error|text|YES
+training|ingest_run|finished_at|timestamp with time zone|YES
+training|ingest_run|mode|text|NO
+training|ingest_run|rows_read|integer|YES
+training|ingest_run|rows_skipped|integer|YES
+training|ingest_run|rows_unresolved|integer|YES
+training|ingest_run|rows_upserted|integer|YES
+training|ingest_run|run_id|bigint|NO
+training|ingest_run|source|text|NO
+training|ingest_run|started_at|timestamp with time zone|NO
+training|ingest_run|status|text|NO
+training|mple_module_event|assigned_at|timestamp with time zone|NO
+training|mple_module_event|attempts|integer|YES
+training|mple_module_event|completed_at|timestamp with time zone|YES
+training|mple_module_event|completed|boolean|NO
+training|mple_module_event|specialist_id|bigint|YES
+training|mple_module_event|employee_code|text|YES
+training|mple_module_event|event_id|bigint|NO
+training|mple_module_event|ingested_at|timestamp with time zone|NO
+training|mple_module_event|is_current_curriculum|boolean|NO
+training|mple_module_event|max_attempts|integer|YES
+training|mple_module_event|max_score|integer|YES
+training|mple_module_event|module_identity|text|YES
+training|mple_module_event|module_name|text|NO
+training|mple_module_event|module_position|integer|YES
+training|mple_module_event|module_type|text|NO
+training|mple_module_event|mple_user_id|text|NO
+training|mple_module_event|raw_payload|jsonb|NO
+training|mple_module_event|refreshed_at|timestamp with time zone|NO
+training|mple_module_event|score|integer|YES
+training|mple_module_event|source_pull_id|text|NO
+training|mple_module_event|sync_run_id|bigint|YES
+training|mple_module_event|time_spent_seconds|integer|YES
+training|mple_module_event|training_name|text|NO
+training|mple_module_event|training_published_at|timestamp with time zone|YES
+training|mple_user_no_code|department|text|YES
+training|mple_user_no_code|designation|text|YES
+training|mple_user_no_code|email|text|YES
+training|mple_user_no_code|first_seen_at|timestamp with time zone|NO
+training|mple_user_no_code|last_seen_at|timestamp with time zone|NO
+training|mple_user_no_code|mple_user_id|text|NO
+training|mple_user_no_code|name|text|YES
+training|mple_user_no_code|phone_number|text|YES
+training|mple_user_no_code|zone|text|YES
+training|snapshot_history|captured_at|timestamp with time zone|NO
+training|snapshot_history|completed_modules|integer|NO
+training|snapshot_history|completion_percentage|numeric|NO
+training|snapshot_history|employee_code|text|NO
+training|snapshot_history|mple_user_id|text|NO
+training|snapshot_history|snapshot_id|bigint|NO
+training|snapshot_history|total_assigned_trainings|integer|NO
+training|snapshot_history|total_modules|integer|NO
+training|snapshot|completed_modules|integer|NO
+training|snapshot|completion_percentage|numeric|NO
+training|snapshot|created_at|timestamp with time zone|NO
+training|snapshot|employee_code|text|NO
+training|snapshot|has_any_assignment|boolean|YES
+training|snapshot|is_fully_complete|boolean|YES
+training|snapshot|mple_synced_at|timestamp with time zone|NO
+training|snapshot|mple_user_id|text|NO
+training|snapshot|snapshot_at|timestamp with time zone|NO
+training|snapshot|total_assigned_trainings|integer|NO
+training|snapshot|total_modules|integer|NO
+training|snapshot|updated_at|timestamp with time zone|NO
+training|sync_run|ended_at|timestamp with time zone|YES
+training|sync_run|error_message|text|YES
+training|sync_run|errors|integer|NO
+training|sync_run|exit_code|integer|YES
+training|sync_run|mode|text|NO
+training|sync_run|registry_upserted|integer|NO
+training|sync_run|run_id|bigint|NO
+training|sync_run|run_scope|text|YES
+training|sync_run|snapshots_upserted|integer|NO
+training|sync_run|started_at|timestamp with time zone|NO
+training|sync_run|users_expected|integer|YES
+training|sync_run|users_not_found|integer|YES
+training|sync_run|users_pulled|integer|NO
+training|sync_run|users_succeeded|integer|YES
+training|user_registry_history|changed_at|timestamp with time zone|NO
+training|user_registry_history|employee_code|text|NO
+training|user_registry_history|field_changed|text|NO
+training|user_registry_history|history_id|bigint|NO
+training|user_registry_history|new_value|text|YES
+training|user_registry_history|old_value|text|YES
+training|user_registry_history|source|text|NO
+training|user_registry|created_at|timestamp with time zone|NO
+training|user_registry|department_canonical|text|YES
+training|user_registry|department|text|YES
+training|user_registry|designation|text|YES
+training|user_registry|email|text|YES
+training|user_registry|employee_code|text|NO
+training|user_registry|head_qtr|text|YES
+training|user_registry|is_active|boolean|NO
+training|user_registry|is_specialist|boolean|YES
+training|user_registry|mple_created_at|timestamp with time zone|YES
+training|user_registry|mple_synced_at|timestamp with time zone|NO
+training|user_registry|mple_user_id|text|NO
+training|user_registry|name|text|YES
+training|user_registry|phone_number|text|YES
+training|user_registry|region|text|YES
+training|user_registry|reporting_manager_id|text|YES
+training|user_registry|role|text|YES
+training|user_registry|source|text|NO
+training|user_registry|updated_at|timestamp with time zone|NO
+training|user_registry|zone|text|YES
+training|vpp_mp_event|city|text|YES
+training|vpp_mp_event|specialist_emp_id_raw|text|YES
+training|vpp_mp_event|specialist_id|bigint|YES
+training|vpp_mp_event|specialist_name_raw|text|YES
+training|vpp_mp_event|feedback_closure_date|date|YES
+training|vpp_mp_event|feedback_date|date|YES
+training|vpp_mp_event|feedback_source|text|YES
+training|vpp_mp_event|freshdesk_ticket_id|text|YES
+training|vpp_mp_event|hub_clinic_name|text|YES
+training|vpp_mp_event|hub_occ|text|YES
+training|vpp_mp_event|incident_date|date|YES
+training|vpp_mp_event|ingested_at|timestamp with time zone|NO
+training|vpp_mp_event|prick_type|text|NO
+training|vpp_mp_event|raw_payload|jsonb|NO
+training|vpp_mp_event|refreshed_at|timestamp with time zone|NO
+training|vpp_mp_event|remarks|text|YES
+training|vpp_mp_event|request_id|text|YES
+training|vpp_mp_event|sheet_row_num|integer|NO
+training|vpp_mp_event|sheet_source|text|NO
+training|vpp_mp_event|source_pull_id|text|NO
+training|vpp_mp_event|status|text|YES
+training|vpp_mp_event|trainer_name_raw|text|YES
+training|vpp_mp_event|type_of_issue|text|YES
+training|vpp_mp_event|vpp_event_id|bigint|NO
+voc_complaints|capa_export_outbox|attempts|integer|NO
+voc_complaints|capa_export_outbox|contract_version|text|NO
+voc_complaints|capa_export_outbox|delivered_at|timestamp with time zone|YES
+voc_complaints|capa_export_outbox|idempotency_key|text|NO
+voc_complaints|capa_export_outbox|last_error|text|YES
+voc_complaints|capa_export_outbox|locked_at|timestamp with time zone|YES
+voc_complaints|capa_export_outbox|locked_by|text|YES
+voc_complaints|capa_export_outbox|next_attempt_at|timestamp with time zone|YES
+voc_complaints|capa_export_outbox|outbox_id|bigint|NO
+voc_complaints|capa_export_outbox|payload_hash|text|NO
+voc_complaints|capa_export_outbox|payload|jsonb|NO
+voc_complaints|capa_export_outbox|request_id|text|YES
+voc_complaints|capa_export_outbox|requested_at|timestamp with time zone|NO
+voc_complaints|capa_export_outbox|requested_by|text|NO
+voc_complaints|capa_export_outbox|state|text|NO
+voc_complaints|capa_export_outbox|updated_at|timestamp with time zone|NO
+voc_complaints|capa_export_outbox|voc_case_id|bigint|NO
+voc_complaints|capa_link|all_actions_closed_at|timestamp with time zone|YES
+voc_complaints|capa_link|breached_at|timestamp with time zone|YES
+voc_complaints|capa_link|capa_id|text|NO
+voc_complaints|capa_link|capa_number|text|NO
+voc_complaints|capa_link|capa_url|text|NO
+voc_complaints|capa_link|linked_at|timestamp with time zone|NO
+voc_complaints|capa_link|preventive_action_published_at|timestamp with time zone|YES
+voc_complaints|capa_link|remote_due_date|date|YES
+voc_complaints|capa_link|remote_status|text|YES
+voc_complaints|capa_link|remote_updated_at|timestamp with time zone|YES
+voc_complaints|capa_link|sync_lock_token|uuid|YES
+voc_complaints|capa_link|sync_locked_at|timestamp with time zone|YES
+voc_complaints|capa_link|updated_at|timestamp with time zone|NO
+voc_complaints|capa_link|voc_case_id|bigint|NO
+voc_complaints|capa_snapshot|etag|text|YES
+voc_complaints|capa_snapshot|last_error_at|timestamp with time zone|YES
+voc_complaints|capa_snapshot|last_error|text|YES
+voc_complaints|capa_snapshot|payload|jsonb|YES
+voc_complaints|capa_snapshot|remote_updated_at|timestamp with time zone|YES
+voc_complaints|capa_snapshot|sync_attempts|integer|NO
+voc_complaints|capa_snapshot|sync_next_attempt_at|timestamp with time zone|YES
+voc_complaints|capa_snapshot|synced_at|timestamp with time zone|YES
+voc_complaints|capa_snapshot|updated_at|timestamp with time zone|NO
+voc_complaints|capa_snapshot|voc_case_id|bigint|NO
+voc_complaints|case_action|action_at|timestamp with time zone|NO
+voc_complaints|case_action|action_id|bigint|NO
+voc_complaints|case_action|action_type|text|NO
+voc_complaints|case_action|actor_role|text|YES
+voc_complaints|case_action|actor|text|NO
+voc_complaints|case_action|external_event_id|text|YES
+voc_complaints|case_action|external_source|text|YES
+voc_complaints|case_action|from_value|jsonb|YES
+voc_complaints|case_action|notes|text|YES
+voc_complaints|case_action|to_value|jsonb|YES
+voc_complaints|case_action|voc_case_id|bigint|NO
+voc_complaints|case_rca|answer|text|NO
+voc_complaints|case_rca|created_at|timestamp with time zone|NO
+voc_complaints|case_rca|created_by|text|NO
+voc_complaints|case_rca|factor_tag|text|YES
+voc_complaints|case_rca|rca_id|bigint|NO
+voc_complaints|case_rca|seq|integer|NO
+voc_complaints|case_rca|updated_at|timestamp with time zone|NO
+voc_complaints|case_rca|voc_case_id|bigint|NO
+voc_complaints|case_rca|why_question|text|NO
+voc_complaints|case|assigned_at|timestamp with time zone|YES
+voc_complaints|case|assigned_to|text|YES
+voc_complaints|case|call_attempted_at|timestamp with time zone|YES
+voc_complaints|case|call_completed_at|timestamp with time zone|YES
+voc_complaints|case|capa_auto_export|boolean|NO
+voc_complaints|case|capa_completed_at|timestamp with time zone|YES
+voc_complaints|case|capa_corrective_action_captured_at|timestamp with time zone|YES
+voc_complaints|case|capa_customers_affected|integer|NO
+voc_complaints|case|capa_department|text|YES
+voc_complaints|case|capa_due_date|date|YES
+voc_complaints|case|capa_evidence_excerpt|text|YES
+voc_complaints|case|capa_handoff_at|timestamp with time zone|YES
+voc_complaints|case|capa_handoff_id|text|YES
+voc_complaints|case|capa_iap_action_applied|text|YES
+voc_complaints|case|capa_is_systemic|boolean|NO
+voc_complaints|case|capa_monetary_impact|numeric|YES
+voc_complaints|case|capa_owner_email|text|YES
+voc_complaints|case|capa_penalty_amount_inr|integer|YES
+voc_complaints|case|capa_penalty_points_applied|integer|YES
+voc_complaints|case|capa_penalty_type|text|YES
+voc_complaints|case|capa_root_cause_depth|text|YES
+voc_complaints|case|capa_root_cause_draft|text|YES
+voc_complaints|case|capa_sla_breaches|text|NO
+voc_complaints|case|capa_summary|text|YES
+voc_complaints|case|capa_supporting_evidence_links|jsonb|NO
+voc_complaints|case|capture_issue_flag|boolean|NO
+voc_complaints|case|capture_issue_reasons|ARRAY|NO
+voc_complaints|case|case_url_slug|text|YES
+voc_complaints|case|channel|text|YES
+voc_complaints|case|city|text|YES
+voc_complaints|case|clarity_decided_at|timestamp with time zone|YES
+voc_complaints|case|clarity_decided_by|text|YES
+voc_complaints|case|clarity_verdict|text|YES
+voc_complaints|case|closed_at|timestamp with time zone|YES
+voc_complaints|case|complaint_source_label|text|YES
+voc_complaints|case|corrective_action|text|YES
+voc_complaints|case|customer_id|bigint|YES
+voc_complaints|case|customer_promise_items|jsonb|YES
+voc_complaints|case|customer_promised|text|YES
+voc_complaints|case|customer_sentiment_post_call|text|YES
+voc_complaints|case|dossier_synthesized_at|timestamp with time zone|YES
+voc_complaints|case|email_send_undo_until|timestamp with time zone|YES
+voc_complaints|case|email_sent_at|timestamp with time zone|YES
+voc_complaints|case|specialist_id|bigint|YES
+voc_complaints|case|error_flag|boolean|YES
+voc_complaints|case|fatal_flag|boolean|YES
+voc_complaints|case|flagged_reasons|ARRAY|NO
+voc_complaints|case|immediate_corrective_action|text|YES
+voc_complaints|case|inserted_at|timestamp with time zone|NO
+voc_complaints|case|investigation_notes|text|YES
+voc_complaints|case|last_action_at|timestamp with time zone|YES
+voc_complaints|case|last_human_edit_at|timestamp with time zone|YES
+voc_complaints|case|legacy_complaint_id|bigint|YES
+voc_complaints|case|llm_cost_usd_total|numeric|YES
+voc_complaints|case|llm_model|text|YES
+voc_complaints|case|llm_provider|text|YES
+voc_complaints|case|manual_customer_id_entered_at|timestamp with time zone|YES
+voc_complaints|case|manual_specialist_id_entered_at|timestamp with time zone|YES
+voc_complaints|case|manual_TelephonyProvider_s3_url|text|YES
+voc_complaints|case|manual_request_id_entered_at|timestamp with time zone|YES
+voc_complaints|case|pipeline_status|text|NO
+voc_complaints|case|pre_call_enrichment_at|timestamp with time zone|YES
+voc_complaints|case|preventive_action|text|YES
+voc_complaints|case|rca_complete_at|timestamp with time zone|YES
+voc_complaints|case|rca_disposition|text|YES
+voc_complaints|case|rca_skip_reason|text|YES
+voc_complaints|case|received_at|timestamp with time zone|NO
+voc_complaints|case|refreshed_at|timestamp with time zone|NO
+voc_complaints|case|request_id_source|text|YES
+voc_complaints|case|request_id|text|YES
+voc_complaints|case|resolved_at|timestamp with time zone|YES
+voc_complaints|case|sentiment|text|YES
+voc_complaints|case|sheet_appended_at|timestamp with time zone|YES
+voc_complaints|case|sheet_appended_row|integer|YES
+voc_complaints|case|sheet_presence|text|YES
+voc_complaints|case|sheet_reconciled_at|timestamp with time zone|YES
+voc_complaints|case|source_pk|text|NO
+voc_complaints|case|source|text|NO
+voc_complaints|case|summary|text|YES
+voc_complaints|case|ticket_id|text|YES
+voc_complaints|case|version|integer|NO
+voc_complaints|case|voc_case_id|bigint|NO
+voc_complaints|case|voc_category_confidence|numeric|YES
+voc_complaints|case|voc_category_source|text|YES
+voc_complaints|case|voc_category|text|YES
+voc_complaints|case|voc_subcategory|text|YES
+voc_complaints|dossier_batch_item|actual_cost_usd|numeric|YES
+voc_complaints|dossier_batch_item|attempt_no|smallint|NO
+voc_complaints|dossier_batch_item|batch_ref|text|YES
+voc_complaints|dossier_batch_item|created_at|timestamp with time zone|NO
+voc_complaints|dossier_batch_item|custom_id|text|NO
+voc_complaints|dossier_batch_item|error_text|text|YES
+voc_complaints|dossier_batch_item|reserved_cost_usd|numeric|NO
+voc_complaints|dossier_batch_item|revision_hash|character|NO
+voc_complaints|dossier_batch_item|selected_last_action_at|timestamp with time zone|NO
+voc_complaints|dossier_batch_item|selected_last_human_edit_at|timestamp with time zone|YES
+voc_complaints|dossier_batch_item|status|text|NO
+voc_complaints|dossier_batch_item|updated_at|timestamp with time zone|NO
+voc_complaints|dossier_batch_item|voc_case_id|bigint|NO
+voc_complaints|fetch_call_job|counts|jsonb|NO
+voc_complaints|fetch_call_job|created_at|timestamp with time zone|NO
+voc_complaints|fetch_call_job|created_by|text|NO
+voc_complaints|fetch_call_job|days|integer|NO
+voc_complaints|fetch_call_job|error|text|YES
+voc_complaints|fetch_call_job|finished_at|timestamp with time zone|YES
+voc_complaints|fetch_call_job|job_id|bigint|NO
+voc_complaints|fetch_call_job|stage|text|NO
+voc_complaints|fetch_call_job|status|text|NO
+voc_complaints|fetch_call_job|trigger_source|text|NO
+voc_complaints|fetch_call_job|updated_at|timestamp with time zone|NO
+voc_complaints|fetch_call_job|voc_case_id|bigint|NO
+voc_complaints|TelephonyProvider_agent|active|boolean|NO
+voc_complaints|TelephonyProvider_agent|created_at|timestamp with time zone|NO
+voc_complaints|TelephonyProvider_agent|created_by|text|YES
+voc_complaints|TelephonyProvider_agent|display_name|text|YES
+voc_complaints|TelephonyProvider_agent|email|text|NO
+voc_complaints|TelephonyProvider_agent|TelephonyProvider_agent_id|text|NO
+voc_complaints|TelephonyProvider_agent|updated_at|timestamp with time zone|NO
+voc_complaints|sheet_write_queue|appended_at|timestamp with time zone|YES
+voc_complaints|sheet_write_queue|attempt_count|integer|NO
+voc_complaints|sheet_write_queue|enqueued_at|timestamp with time zone|NO
+voc_complaints|sheet_write_queue|last_attempt_at|timestamp with time zone|YES
+voc_complaints|sheet_write_queue|last_error|text|YES
+voc_complaints|sheet_write_queue|queue_id|bigint|NO
+voc_complaints|sheet_write_queue|sheet_row_num|integer|YES
+voc_complaints|sheet_write_queue|target_tab|text|NO
+voc_complaints|sheet_write_queue|voc_case_id|bigint|NO
+voc_complaints|stakeholder|active|boolean|NO
+voc_complaints|stakeholder|channel|text|YES
+voc_complaints|stakeholder|city|text|YES
+voc_complaints|stakeholder|inserted_at|timestamp with time zone|NO
+voc_complaints|stakeholder|notes|text|YES
+voc_complaints|stakeholder|owner_email|text|NO
+voc_complaints|stakeholder|owner_name|text|YES
+voc_complaints|stakeholder|priority|integer|NO
+voc_complaints|stakeholder|role|text|NO
+voc_complaints|stakeholder|stakeholder_id|bigint|NO
+voc_complaints|stakeholder|updated_at|timestamp with time zone|NO
+voc_complaints|stakeholder|voc_category|text|YES
+voc_complaints|stakeholder|voc_subcategory|text|YES
+voc_complaints|sync_state|batch_ref|text|YES
+voc_complaints|sync_state|last_error|text|YES
+voc_complaints|sync_state|last_received_at|timestamp with time zone|YES
+voc_complaints|sync_state|last_run_at|timestamp with time zone|NO
+voc_complaints|sync_state|last_run_rows_inserted|integer|YES
+voc_complaints|sync_state|last_run_rows_updated|integer|YES
+voc_complaints|sync_state|last_run_status|text|NO
+voc_complaints|sync_state|source|text|NO
+voc_metrics|daily_rollup|computed_at|timestamp with time zone|NO
+voc_metrics|daily_rollup|dimension_value|text|NO
+voc_metrics|daily_rollup|dimension|text|NO
+voc_metrics|daily_rollup|metric_key|text|NO
+voc_metrics|daily_rollup|metric_value|numeric|YES
+voc_metrics|daily_rollup|rollup_date|date|NO
+voc_metrics|daily_rollup|sample_size|integer|YES
+voc_metrics|dashboard_config|config_key|text|NO
+voc_metrics|dashboard_config|config_value|jsonb|NO
+voc_metrics|dashboard_config|updated_at|timestamp with time zone|NO
+voc_metrics|monthly_rollup|computed_at|timestamp with time zone|NO
+voc_metrics|monthly_rollup|dimension_value|text|NO
+voc_metrics|monthly_rollup|dimension|text|NO
+voc_metrics|monthly_rollup|metric_key|text|NO
+voc_metrics|monthly_rollup|metric_value|numeric|YES
+voc_metrics|monthly_rollup|rollup_month_start|date|NO
+voc_metrics|monthly_rollup|sample_size|integer|YES
+voc_metrics|weekly_rollup|computed_at|timestamp with time zone|NO
+voc_metrics|weekly_rollup|dimension_value|text|NO
+voc_metrics|weekly_rollup|dimension|text|NO
+voc_metrics|weekly_rollup|metric_key|text|NO
+voc_metrics|weekly_rollup|metric_value|numeric|YES
+voc_metrics|weekly_rollup|rollup_week_start|date|NO
+voc_metrics|weekly_rollup|sample_size|integer|YES
+voc|case_signals|actual_arrival|timestamp with time zone|YES
+voc|case_signals|actual_booked|timestamp with time zone|YES
+voc|case_signals|actual_final_report|timestamp with time zone|YES
+voc|case_signals|actual_first_report|timestamp with time zone|YES
+voc|case_signals|actual_lab_received|timestamp with time zone|YES
+voc|case_signals|actual_payment_captured|timestamp with time zone|YES
+voc|case_signals|actual_sample|timestamp with time zone|YES
+voc|case_signals|city|text|YES
+voc|case_signals|delta_arrival_min|integer|YES
+voc|case_signals|delta_final_report_min|integer|YES
+voc|case_signals|delta_first_report_min|integer|YES
+voc|case_signals|delta_sample_min|integer|YES
+voc|case_signals|specialist_id|bigint|YES
+voc|case_signals|specialist_name|text|YES
+voc|case_signals|lab_ids|ARRAY|YES
+voc|case_signals|last_actual_change_at|timestamp with time zone|YES
+voc|case_signals|meta|jsonb|YES
+voc|case_signals|nps|integer|YES
+voc|case_signals|orders_count|integer|NO
+voc|case_signals|payment_captured|boolean|NO
+voc|case_signals|request_id_numeric|bigint|NO
+voc|case_signals|request_id|text|NO
+voc|case_signals|reschedule_events_customer|jsonb|YES
+voc|case_signals|reschedule_events_internal|jsonb|YES
+voc|case_signals|reschedules_customer|integer|NO
+voc|case_signals|reschedules_internal|integer|NO
+voc|case_signals|sched_final_report|timestamp with time zone|YES
+voc|case_signals|sched_first_report|timestamp with time zone|YES
+voc|case_signals|sched_slot|timestamp with time zone|YES
+voc|case_signals|source_doc|text|NO
+voc|case_signals|synced_at|timestamp with time zone|NO
+voc|case_signals|tests_count|integer|NO
+voc|case_signals|tests_status_6_count|integer|NO
+voc|case_signals|ucid_count|integer|NO
+voc|case_signals|ucids|jsonb|YES
+voc|complaint|category|text|YES
+voc|complaint|channel|text|YES
+voc|complaint|city|text|YES
+voc|complaint|complaint_details|text|YES
+voc|complaint|complaint_id|bigint|NO
+voc|complaint|complaint_summary|text|YES
+voc|complaint|corrective_action|text|YES
+voc|complaint|date|date|YES
+voc|complaint|specialist_id|bigint|YES
+voc|complaint|error_flag|text|YES
+voc|complaint|fatal|text|YES
+voc|complaint|inserted_at|timestamp with time zone|YES
+voc|complaint|issue_identified|text|YES
+voc|complaint|rca_categories|text|YES
+voc|complaint|request_id|text|YES
+voc|complaint|sheet_appended_at|timestamp with time zone|YES
+voc|complaint|sheet_appended_row|integer|YES
+voc|complaint|sheet_reconciled_at|timestamp with time zone|YES
+voc|complaint|sheet_row_num|integer|YES
+voc|complaint|sheet_source|text|YES
+voc|complaint|source_extraction_id|bigint|YES
+voc|complaint|source|text|YES
+voc|complaint|status|text|YES
+voc|complaint|subcategory|text|YES
+voc|complaint|test_identifier|text|YES
+voc|complaint|ticket_closure_date|date|YES
+voc|complaint|ticket_id|text|YES
+voc|sheet_sync_run|drift_count|integer|YES
+voc|sheet_sync_run|error|text|YES
+voc|sheet_sync_run|extraction_id|bigint|YES
+voc|sheet_sync_run|finished_at|timestamp with time zone|YES
+voc|sheet_sync_run|mode|text|NO
+voc|sheet_sync_run|rows_appended|integer|YES
+voc|sheet_sync_run|rows_reconciled|integer|YES
+voc|sheet_sync_run|run_id|bigint|NO
+voc|sheet_sync_run|started_at|timestamp with time zone|YES
+voc|sheet_sync_run|status|text|NO
+webhook|event|error|text|YES
+webhook|event|event_id|bigint|NO
+webhook|event|event_type|text|NO
+webhook|event|external_id|text|NO
+webhook|event|inserted_at|timestamp with time zone|YES
+webhook|event|payload|jsonb|NO
+webhook|event|processed_at|timestamp with time zone|YES
+webhook|event|processing_status|text|NO
+webhook|event|received_at|timestamp with time zone|NO
+webhook|event|signature|text|YES
+webhook|event|source|text|NO
+workbench|capa_event_log|at|timestamp with time zone|NO
+workbench|capa_event_log|by_actor|text|NO
+workbench|capa_event_log|capa_id|bigint|NO
+workbench|capa_event_log|event_type|text|NO
+workbench|capa_event_log|id|bigint|NO
+workbench|capa_event_log|payload|jsonb|YES
+workbench|capa_ticket|ack_note|text|YES
+workbench|capa_ticket|acknowledged_at|timestamp with time zone|YES
+workbench|capa_ticket|breach_alert_sent_at|timestamp with time zone|YES
+workbench|capa_ticket|breached_at|timestamp with time zone|YES
+workbench|capa_ticket|capa_category|text|YES
+workbench|capa_ticket|capa_id|bigint|NO
+workbench|capa_ticket|capa_severity|integer|NO
+workbench|capa_ticket|capa_subcategory|text|YES
+workbench|capa_ticket|closed_at|timestamp with time zone|YES
+workbench|capa_ticket|dispute_note|text|YES
+workbench|capa_ticket|dispute_reason|text|YES
+workbench|capa_ticket|disputed_at|timestamp with time zone|YES
+workbench|capa_ticket|specialist_id|bigint|YES
+workbench|capa_ticket|inserted_at|timestamp with time zone|YES
+workbench|capa_ticket|is_fatal|boolean|NO
+workbench|capa_ticket|issued_at|timestamp with time zone|NO
+workbench|capa_ticket|issued_by_actor|text|NO
+workbench|capa_ticket|queue_id|bigint|NO
+workbench|capa_ticket|ruled_at|timestamp with time zone|YES
+workbench|capa_ticket|ruled_by_actor|text|YES
+workbench|capa_ticket|ruling_note|text|YES
+workbench|capa_ticket|ruling|text|YES
+workbench|capa_ticket|sla_due_at|timestamp with time zone|NO
+workbench|capa_ticket|sla_window_hours|integer|NO
+workbench|capa_ticket|status|text|NO
+workbench|capa_ticket|updated_at|timestamp with time zone|YES
+workbench|case_summary|cache_read_tokens|integer|YES
+workbench|case_summary|cache_write_tokens|integer|YES
+workbench|case_summary|case_id|bigint|NO
+workbench|case_summary|case_summary_id|bigint|NO
+workbench|case_summary|cost_usd|numeric|YES
+workbench|case_summary|diff_summary|text|YES
+workbench|case_summary|edited_at|timestamp with time zone|NO
+workbench|case_summary|edited_by|text|NO
+workbench|case_summary|extra|jsonb|YES
+workbench|case_summary|is_llm_generated|boolean|NO
+workbench|case_summary|llm_model|text|YES
+workbench|case_summary|synthesis_action|text|NO
+workbench|case_summary|synthesis_confidence|real|NO
+workbench|case_summary|synthesis_severity|integer|YES
+workbench|case_summary|synthesis_text|text|NO
+workbench|case_summary|tokens_in|integer|YES
+workbench|case_summary|tokens_out|integer|YES
+workbench|case_summary|version|integer|NO
+workbench|case_summary|voc_category|text|YES
+workbench|case_summary|voc_subcategory|text|YES
+workbench|case_violation|coc_violation_id|text|NO
+workbench|case_violation|confidence|numeric|YES
+workbench|case_violation|created_at|timestamp with time zone|NO
+workbench|case_violation|evidence_quote|text|YES
+workbench|case_violation|id|bigint|NO
+workbench|case_violation|match_source|text|NO
+workbench|case_violation|penalty_points|integer|YES
+workbench|case_violation|penalty_rs|integer|YES
+workbench|case_violation|queue_id|bigint|NO
+workbench|case_violation|type_of_issue|text|NO
+workbench|case_violation|updated_at|timestamp with time zone|NO
+workbench|classification_correction|corrected_category|text|NO
+workbench|classification_correction|corrected_failure_point|text|NO
+workbench|classification_correction|corrected_is_fatal|boolean|NO
+workbench|classification_correction|correction_reason|text|YES
+workbench|classification_correction|created_at|timestamp with time zone|NO
+workbench|classification_correction|editor_email|text|NO
+workbench|classification_correction|id|bigint|NO
+workbench|classification_correction|original_category|text|YES
+workbench|classification_correction|original_failure_point|text|YES
+workbench|classification_correction|original_is_fatal|boolean|YES
+workbench|classification_correction|ticket_id|text|NO
+workbench|customer_promise|by_actor|text|NO
+workbench|customer_promise|promise_id|bigint|NO
+workbench|customer_promise|promised_at|timestamp with time zone|NO
+workbench|customer_promise|promised_items|jsonb|YES
+workbench|customer_promise|promised_text|text|NO
+workbench|customer_promise|queue_id|bigint|NO
+workbench|customer_promise|updated_at|timestamp with time zone|NO
+workbench|extraction_history|confidence_overall|real|YES
+workbench|extraction_history|cost_usd|real|YES
+workbench|extraction_history|created_at|timestamp with time zone|NO
+workbench|extraction_history|extraction_inputs|jsonb|YES
+workbench|extraction_history|extraction_output|jsonb|YES
+workbench|extraction_history|id|bigint|NO
+workbench|extraction_history|model_id|text|NO
+workbench|extraction_history|prompt_version|text|NO
+workbench|extraction_history|ticket_id|text|NO
+workbench|extraction_history|triggered_by|text|NO
+workbench|investigation_note|created_at|timestamp with time zone|NO
+workbench|investigation_note|editor_email|text|NO
+workbench|investigation_note|id|bigint|NO
+workbench|investigation_note|note_body|text|NO
+workbench|investigation_note|note_source|text|YES
+workbench|investigation_note|note_text|text|YES
+workbench|investigation_note|phrases_used|ARRAY|YES
+workbench|investigation_note|queue_id|bigint|YES
+workbench|investigation_note|ticket_id|text|NO
+workbench|investigation_note|transcript_id|bigint|YES
+workbench|investigation_note|updated_at|timestamp with time zone|YES
+workbench|pii_reveal_log|created_at|timestamp with time zone|NO
+workbench|pii_reveal_log|editor_email|text|NO
+workbench|pii_reveal_log|id|bigint|NO
+workbench|pii_reveal_log|pii_field|text|NO
+workbench|pii_reveal_log|reveal_reason|text|NO
+workbench|pii_reveal_log|ticket_id|text|NO
+workbench|transcript_edit|created_at|timestamp with time zone|NO
+workbench|transcript_edit|edit_reason|text|YES
+workbench|transcript_edit|edited_text|text|NO
+workbench|transcript_edit|editor_email|text|NO
+workbench|transcript_edit|id|bigint|NO
+workbench|transcript_edit|original_text|text|YES
+workbench|transcript_edit|ticket_id|text|NO

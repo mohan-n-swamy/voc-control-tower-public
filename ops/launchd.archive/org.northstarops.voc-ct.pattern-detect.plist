@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  pattern-detect — daily pattern detection run over voc.complaint + nps.extraction
+  Schedule: 04:00 IST = 22:30 UTC (previous day) — runs after cdr-import completes
+  RAM budget: 200 MiB peak (in-process aggregations; no large model)
+
+  This worker:
+    - Reads voc.complaint + nps.extraction rows from the past N days
+    - Computes frequency/severity clusters into pattern.cluster + pattern.cluster_member
+    - Writes a pattern.daily_summary row for the WBR digest
+    - Triggers CAPA queue rows where cluster severity >= threshold
+
+  NOTE: launchd plist format — see specialist-sync.plist header for Linux deployment notes.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.pattern-detect</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.pattern_detect</string>
+        <string>--lookback-days</string>
+        <string>7</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 22:30 UTC = 04:00 IST — after cdr-import (22:30) to ensure same-day CDR is present -->
+    <!-- Note: cdr-import also fires at 22:30; add :45 offset if ordering matters -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>45</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/pattern-detect.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/pattern-detect.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

@@ -1,0 +1,15 @@
+# systemd timer — hourly STT-only backfill at :22. LLM summaries run 30 min
+# later via voc-ct-cdr-llm-summary.timer.
+#
+# Pair with: voc-ct-cdr-stt-backfill.service
+
+[Unit]
+Description=VoC Control Tower — CDR STT-only backfill (hourly)
+
+[Timer]
+OnCalendar=*:22
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

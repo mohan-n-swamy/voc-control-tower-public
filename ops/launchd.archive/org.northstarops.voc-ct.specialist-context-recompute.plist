@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-context-recompute — daily FieldSpecialist percentile context materialisation
+  Schedule: 03:00 IST = 21:30 UTC (previous day)
+  RAM budget: 256 MiB peak (~3000 FieldSpecialist × 1 Snowflake query)
+  Source: GOLD.LOGISTICS.SPECIALIST_SCORECARD (GOLD exception — justified M5a 2026-05-08)
+  Target: specialist.context_aggregate (UPSERT, idempotent)
+
+  NOTE: This plist is written in launchd format as reference / VPS deployment template.
+  The NorthstarOps VPS runs Linux (Ubuntu). On Linux:
+    - Preferred: convert to systemd timer (see ops/README.md §Systemd alternative)
+    - Fallback: crontab entry (see ops/README.md §Cron fallback)
+  macOS-native launchd (launchctl) is used on the Mac mini for local dev runs only.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-context-recompute</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.specialist_context_recompute</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 21:30 UTC = 03:00 IST (fires before 04:00 IST scorecard sync) -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>21</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-context-recompute.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-context-recompute.err</string>
+
+    <!-- Do not re-run on daemon load (only on schedule) -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Exit codes: 0=ok, 1=upstream-error (retry-safe), 2=data-error, 3=config-error -->
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

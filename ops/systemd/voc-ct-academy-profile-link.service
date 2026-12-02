@@ -1,0 +1,32 @@
+# Durable S7 unmatched-profile Slack notification worker.
+# GET /me only writes the queue; this oneshot owns all external delivery.
+
+[Unit]
+Description=VoC Control Tower — TrainingAcademy unmatched-profile L&D alerts
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-academy-profile-link \
+    --network voc-ct_voc-ct-net \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e VOC_PG_ORCHESTRATOR_PASSWORD \
+    -e ACADEMY_PROFILE_LINK_SLACK_WEBHOOK_URL \
+    -e ACADEMY_PROFILE_LINK_MAX_ATTEMPTS \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.academy_profile_link_worker --limit 100
+
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-academy-profile-link
+
+[Install]
+WantedBy=multi-user.target

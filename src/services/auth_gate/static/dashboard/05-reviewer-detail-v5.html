@@ -1,0 +1,5793 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440" />
+<title>05 · Investigation Workbench · v5</title>
+<script src="runtime-config.js"></script>
+<!--
+================================================================================
+  V-GATE — Screen 05 v5 / 14-Section Case Page
+================================================================================
+  Q: What does the investigator see in the first 2 seconds, and what action
+     does it enable?
+  A: Section 1 = sticky identity chip (case_id · request_id · specialist_id ·
+     complaint date · hub · city) — always visible while scrolling.
+     Section 2 = Customer signal card (large NPS score + verbatim quote +
+     VPP pain + grooming fail + LLM insight) — top of scroll content.
+     Active section gets orange left-border. Backend section_states is the
+     source of truth (G-6 guard). User content only ever via textContent
+     (G-7 guard).
+
+  Chrome architecture:
+   - Vanilla JS (no React/Vue — matches existing dashboard pattern)
+   - Module pattern: each section has renderSection<N>(data, state, bootstrap)
+   - Bootstrap loader: GET /v1/case/{queue_id} on load + 30s poll
+   - Section component: .section--pending / .section--active / .section--done
+   - G-6 guard: frontend NEVER promotes section to 'done' from local state;
+     only server can set 'done' (section_states from bootstrap response)
+   - G-7 guard: user content ONLY via textContent / createTextNode.
+     NO innerHTML with user-supplied strings anywhere in this file.
+
+  C7b contract: implement renderSection3() through renderSection14() following
+  the same renderSection<N>(data, state, bootstrap) → void pattern defined in
+  the JS SECTION RENDER CONTRACT block below.
+
+  Doctrine compliance:
+   1. Synthesis-first / BLUF        — Section 1 sticky identity; Section 2
+                                       = customer signal (the 'why' of the case)
+   2. Trust gradient                — section_states from backend gate sections
+   3. Editable + auditable          — edit pencils in later sections (C7b scope)
+   4. Canonical taxonomy            — voc_category, voc_subcategory (Sec 13a)
+   5. Cost discipline               — provenance footer on Section 14
+================================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_shared.css" />
+<script src="_shell.js" defer></script>
+<script src="_adhoc.js" defer></script>
+<style>
+/* ============================================================
+   Page shell
+   ============================================================ */
+/* Local CSS var additions — supplements _shared.css / colors_and_type.css */
+:root {
+  --mono: "JetBrains Mono", "Courier New", monospace;
+  /* Semantic extras not in colors_and_type.css */
+  --brand-red:        #C0392B;
+  --brand-red-bg:     #FFEBEE;
+  --brand-amber:      #D4871D;
+  --brand-amber-bg:   #FFF3E0;
+  --brand-orange-30:  #FFDFB5;
+  --brand-orange-20:  #FFEACE;
+  --brand-green-130:  #01B37A;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+.case-page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 24px 100px;
+}
+
+/* ============================================================
+   Section 1 — Sticky identity chip (always active, no state machine)
+   ============================================================ */
+.section-1-sticky {
+  position: sticky;
+  top: 56px; /* clears the 56px .app-bar */
+  z-index: 20;
+  background: #fff;
+  border-bottom: 1px solid var(--brand-border);
+  padding: 10px 24px;
+  margin: 0 -24px;
+}
+
+.identity-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font: 600 11px/1 var(--brand-font);
+  color: var(--brand-grey);
+}
+
+.identity-chip .case-id {
+  font: 700 13px/1 var(--mono);
+  color: #1A1A1A;
+  letter-spacing: .03em;
+}
+
+.identity-chip .chip-sep {
+  color: var(--brand-border);
+  font-weight: 400;
+}
+
+.identity-chip .ic-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.identity-chip .ic-label {
+  color: var(--brand-grey-50);
+  font-weight: 500;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.identity-chip .ic-value {
+  color: #333;
+  font-weight: 700;
+}
+
+.identity-chip .version-badge {
+  margin-left: auto;
+  font: 700 9px/1 var(--mono);
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--brand-orange);
+  color: #fff;
+  letter-spacing: .06em;
+}
+
+/* ============================================================
+   Section component — 3-state card
+   ============================================================ */
+.section-card {
+  margin: 20px 0 0;
+  border-radius: 12px;
+  border: 1.5px solid var(--brand-border);
+  background: #fff;
+  transition: border-color 250ms ease, opacity 250ms ease, box-shadow 250ms ease;
+  overflow: hidden;
+}
+
+/* PENDING — greyed/muted; pointer-events off on body content */
+.section-card.section--pending {
+  opacity: 0.55;
+  border-color: #E8E8E8;
+  background: #FAFAFA;
+}
+
+.section-card.section--pending .section-body {
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ACTIVE — orange left-border + subtle glow */
+.section-card.section--active {
+  border-color: var(--brand-orange);
+  border-left-width: 3px;
+  box-shadow: 0 0 0 4px rgba(247,148,29,.07), 0 2px 12px rgba(0,0,0,.06);
+}
+
+/* DONE — compact, muted border */
+.section-card.section--done {
+  border-color: #D8D8D8;
+  background: #FAFAFA;
+}
+
+.section-card.section--done .section-done-summary {
+  display: flex;
+}
+
+.section-card.section--done .section-body-full {
+  display: none;
+}
+
+/* Section header row */
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.section-card.section--pending .section-header {
+  border-bottom-color: transparent;
+}
+
+.section-card.section--done .section-header {
+  border-bottom-color: transparent;
+  padding: 10px 18px;
+}
+
+.section-label {
+  font: 800 10px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+}
+
+.section-card.section--active .section-label {
+  color: var(--brand-orange);
+}
+
+.section-card.section--done .section-label {
+  color: var(--brand-green);
+}
+
+.section-title {
+  font: 700 13px/1 var(--brand-font);
+  color: #333;
+}
+
+.section-card.section--pending .section-title {
+  color: var(--brand-grey-50);
+}
+
+.section-state-badge {
+  margin-left: auto;
+  font: 700 9px/1 var(--mono);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 4px;
+}
+
+.section--pending .section-state-badge {
+  background: var(--brand-bg-soft);
+  color: var(--brand-grey-50);
+}
+
+.section--active .section-state-badge {
+  background: var(--brand-orange-15);
+  color: #B86A00;
+}
+
+.section--done .section-state-badge {
+  background: var(--brand-green-15);
+  color: #0E7A55;
+}
+
+/* Section edit button (.section-edit-btn) removed 2026-05-12:
+   section states derive from upstream pipeline state, no per-section
+   "reopen" flag exists. Re-opening a section would snap back on the
+   next 30s poll. Removed rather than ship fake-clickable. */
+
+/* Pending lock hint */
+.section-lock-hint {
+  padding: 12px 18px;
+  font: 500 12px/1.4 var(--brand-font);
+  color: var(--brand-grey-50);
+  font-style: italic;
+}
+
+.section-card:not(.section--pending) .section-lock-hint {
+  display: none;
+}
+
+/* Done summary — compact one-line */
+.section-done-summary {
+  display: none; /* shown on .section--done via rule above */
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  font: 500 12px/1.4 var(--brand-font);
+  color: var(--brand-grey);
+}
+
+.section-done-summary .done-icon {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--brand-green);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 10px/1 var(--mono);
+  flex-shrink: 0;
+}
+
+/* Body wrapper */
+.section-body {
+  padding: 16px 18px 20px;
+}
+
+/* ============================================================
+   Section 2 — Customer signal
+   ============================================================ */
+.customer-signal-card {
+  background: #FFF0EE;
+  border-radius: 10px;
+  padding: 20px 22px;
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.nps-score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 80px;
+}
+
+.nps-score-number {
+  font: 800 56px/1 var(--brand-font);
+  letter-spacing: -.03em;
+}
+
+.nps-score-number.score-low  { color: var(--brand-red); }
+.nps-score-number.score-mid  { color: var(--brand-amber); }
+.nps-score-number.score-high { color: var(--brand-green); }
+
+.nps-score-denom {
+  font: 600 18px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+  margin-top: 2px;
+}
+
+.nps-label {
+  margin-top: 8px;
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.nps-label-detractor { background: var(--brand-red); color: #fff; }
+.nps-label-passive   { background: var(--brand-amber-bg); color: var(--brand-amber); }
+.nps-label-promoter  { background: var(--brand-green-15); color: #0E7A55; }
+
+.customer-signal-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.verbatim-quote {
+  font: 500 15px/1.6 var(--brand-font);
+  color: #1A1A1A;
+  margin: 0 0 14px;
+  font-style: italic;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* CSS pseudo-content for quotation marks — no innerHTML risk */
+.verbatim-quote::before { content: "\201C"; color: #C0A090; font-style: normal; font-weight: 300; margin-right: 2px; }
+.verbatim-quote::after  { content: "\201D"; color: #C0A090; font-style: normal; font-weight: 300; margin-left: 2px; }
+
+.signal-flags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.signal-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  font: 600 11px/1 var(--brand-font);
+}
+
+.signal-flag-vpp      { background: #FFF3E0; color: #B26500; }
+.signal-flag-grooming { background: var(--brand-red-bg); color: var(--brand-red); }
+
+.insight-callout {
+  border-left: 4px solid var(--brand-orange);
+  background: #fff;
+  border-radius: 0 8px 8px 0;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.insight-callout .insight-label {
+  font: 800 9px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-orange);
+  margin-bottom: 4px;
+}
+
+.insight-text {
+  font: 500 13px/1.5 var(--brand-font);
+  color: #333;
+}
+
+.vpp-text {
+  font: 500 12px/1.5 var(--brand-font);
+  color: #555;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  background: #FFF8F0;
+  border-radius: 6px;
+  border: 1px solid var(--brand-orange-30);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ============================================================
+   Loading / error / empty states
+   ============================================================ */
+.page-status {
+  margin: 20px 0;
+  padding: 16px 20px;
+  border-radius: 10px;
+  border: 1px dashed var(--brand-border);
+  background: #fff;
+  font: 500 13px/1.5 var(--brand-font);
+  color: var(--brand-grey);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.page-status.status-error {
+  border-color: #FFCDD2;
+  background: var(--brand-red-bg);
+  color: var(--brand-red);
+}
+
+.page-status.status-loading::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--brand-border);
+  border-top-color: var(--brand-orange);
+  animation: spin .9s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   Section placeholder bodies (C7b fills 3-14) — empty by default,
+   no flash-on-paint. JS replaces with real content on bootstrap.
+   ============================================================ */
+.section-placeholder-body {
+  min-height: 0;
+}
+
+
+/* ============================================================
+   Section 3 — inline data row (6-field grid)
+   ============================================================ */
+.inline-row-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 1px;
+  background: var(--brand-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.inline-row-cell {
+  background: #fff;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.section-card.section--active .inline-row-cell {
+  background: var(--brand-orange-15);
+}
+
+.inline-row-label {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+}
+
+.inline-row-value {
+  font: 700 14px/1.2 var(--mono, "JetBrains Mono", monospace);
+  color: #1A1A1A;
+}
+
+.inline-row-value.flag-bad { color: var(--brand-red, #C0392B); }
+.inline-row-value.flag-warn { color: var(--brand-amber, #D4871D); }
+.inline-row-value.flag-good { color: var(--brand-green); }
+
+/* ============================================================
+   Section 5 — Customer signal (large format, #FFF6E5 accent)
+   ============================================================ */
+.section--accent-orange .section-body {
+  background: #FFF6E5;
+  border-radius: 0 0 10px 10px;
+}
+
+.section-5-signal-wrap {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  padding: 4px 0;
+}
+
+.s5-score-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  min-width: 96px;
+  padding: 16px 12px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid var(--brand-orange-30, #FFDFB5);
+}
+
+.s5-score-number {
+  font: 800 64px/1 var(--brand-font);
+  letter-spacing: -.04em;
+}
+
+.s5-score-number.score-low  { color: var(--brand-red, #C0392B); }
+.s5-score-number.score-mid  { color: var(--brand-amber, #D4871D); }
+.s5-score-number.score-high { color: var(--brand-green); }
+
+.s5-score-denom {
+  font: 600 20px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+  margin-top: 2px;
+}
+
+.s5-label {
+  margin-top: 10px;
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.s5-label-detractor { background: var(--brand-red, #C0392B); color: #fff; }
+.s5-label-passive   { background: #FFF3E0; color: #B26500; }
+.s5-label-promoter  { background: var(--brand-green-15); color: #0E7A55; }
+
+.s5-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.s5-verbatim {
+  font: 500 16px/1.65 var(--brand-font);
+  color: #1A1A1A;
+  font-style: italic;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid var(--brand-orange-20, #FFEACE);
+}
+
+.s5-verbatim::before { content: "\201C"; color: #C0A090; font-style: normal; font-weight: 300; margin-right: 2px; }
+.s5-verbatim::after  { content: "\201D"; color: #C0A090; font-style: normal; font-weight: 300; margin-left: 2px; }
+
+.s5-insight {
+  border-left: 4px solid var(--brand-orange);
+  background: #fff;
+  border-radius: 0 8px 8px 0;
+  padding: 10px 14px;
+  margin-top: 4px;
+}
+
+.s5-insight-label {
+  font: 800 9px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-orange);
+  margin-bottom: 6px;
+}
+
+.s5-insight-text {
+  font: 500 13px/1.5 var(--brand-font);
+  color: #333;
+}
+
+/* ============================================================
+   Section 6 — Freshdesk history (async card list)
+   ============================================================ */
+.fd-ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fd-ticket-card {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--brand-border);
+  background: #fff;
+}
+
+.fd-ticket-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+  flex-shrink: 0;
+}
+
+.fd-ticket-id {
+  font: 700 11px/1 var(--mono, "JetBrains Mono", monospace);
+  color: var(--brand-grey);
+}
+
+.fd-ticket-date {
+  font: 500 10px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+}
+
+.fd-ticket-status {
+  display: inline-block;
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--brand-bg-soft);
+  color: var(--brand-grey-50);
+  margin-top: 2px;
+}
+
+.fd-ticket-gist {
+  flex: 1;
+  font: 500 12px/1.5 var(--brand-font);
+  color: #333;
+}
+
+.fd-ticket-link {
+  flex-shrink: 0;
+  font: 600 10px/1 var(--brand-font);
+  color: var(--brand-green);
+  text-decoration: none;
+  padding: 4px 8px;
+  border: 1px solid var(--brand-green-15);
+  border-radius: 5px;
+}
+
+.fd-ticket-link:hover { background: var(--brand-green-15); }
+
+.fd-empty-state, .section-loading-hint {
+  padding: 14px;
+  font: 500 12px/1.5 var(--brand-font);
+  color: var(--brand-grey-50);
+  font-style: italic;
+  text-align: center;
+  border: 1px dashed var(--brand-border);
+  border-radius: 8px;
+}
+
+/* ============================================================
+   Section 7 — OMS timeline stepper
+   ============================================================ */
+.oms-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.oms-header-label {
+  font: 800 10px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey);
+}
+
+.oms-header-sub {
+  font: 500 11px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+}
+
+.oms-stepper {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.oms-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  min-width: max-content;
+}
+
+.oms-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  flex: 0 0 auto;
+  width: 80px;
+}
+
+.oms-step-connector {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  right: -50%;
+  height: 2px;
+  background: var(--brand-border);
+  z-index: 0;
+}
+
+.oms-step:last-child .oms-step-connector { display: none; }
+.oms-step.step-passed .oms-step-connector { background: var(--brand-orange); }
+.oms-step.step-active .oms-step-connector { background: var(--brand-orange); }
+
+.oms-step-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 2px solid var(--brand-border);
+  background: #fff;
+  z-index: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.oms-step.step-passed .oms-step-dot {
+  border-color: var(--brand-orange);
+  background: var(--brand-orange);
+}
+
+.oms-step.step-active .oms-step-dot {
+  border-color: var(--brand-orange);
+  background: var(--brand-orange);
+  box-shadow: 0 0 0 4px rgba(247,148,29,.20);
+  width: 22px;
+  height: 22px;
+}
+
+/* Delayed step — RED across dot, label, time, and the delay badge.
+   Per Mohan 2026-05-12: delays are SLA breaches; render in ORG red, not amber. */
+.oms-step.step-delayed .oms-step-dot {
+  border-color: var(--brand-red, #C0392B);
+  background: var(--brand-red, #C0392B);
+}
+
+.oms-step.step-delayed {
+  /* No background fill on the container — only inner elements turn red.
+     We use a subtle border-bottom highlight via the dot ring to keep the
+     stepper layout intact while making the breach visually obvious. */
+}
+
+.oms-step-label {
+  margin-top: 6px;
+  font: 600 8px/1.2 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+  text-align: center;
+  max-width: 70px;
+  word-break: break-word;
+}
+
+.oms-step.step-passed .oms-step-label,
+.oms-step.step-active .oms-step-label {
+  color: var(--brand-grey);
+}
+
+.oms-step.step-active .oms-step-label {
+  color: var(--brand-orange);
+  font-weight: 800;
+}
+
+.oms-step.step-delayed .oms-step-label {
+  color: var(--brand-red, #C0392B);
+  font-weight: 700;
+}
+
+.oms-step-time {
+  margin-top: 3px;
+  font: 500 9px/1 var(--mono, "JetBrains Mono", monospace);
+  color: var(--brand-grey-50);
+  text-align: center;
+}
+
+.oms-step.step-delayed .oms-step-time { color: var(--brand-red, #C0392B); }
+
+.oms-step-delay {
+  margin-top: 2px;
+  font: 700 8px/1.1 var(--brand-font);
+  color: var(--brand-red, #C0392B);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  text-align: center;
+  max-width: 80px;
+  word-break: break-word;
+}
+
+/* ============================================================
+   Section 8 — PII reveal block (Tests ordered)
+   ============================================================ */
+.pii-block {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pii-header-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pii-lock-icon {
+  font-size: 16px;
+}
+
+.pii-title {
+  font: 800 11px/1 var(--brand-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--brand-grey);
+}
+
+.pii-masked-content {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: var(--brand-bg-soft);
+  border: 1px dashed var(--brand-border);
+}
+
+.pii-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.pii-row:last-child { border-bottom: none; }
+
+.pii-row-label {
+  font: 600 10px/1 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+  min-width: 100px;
+  flex-shrink: 0;
+}
+
+.pii-row-value {
+  font: 500 12px/1.4 var(--brand-font);
+  color: #333;
+  word-break: break-word;
+}
+
+.pii-row-value.pii-masked {
+  font-family: var(--mono, "JetBrains Mono", monospace);
+  letter-spacing: .10em;
+  color: var(--brand-grey-50);
+  background: var(--brand-border);
+  padding: 1px 6px;
+  border-radius: 3px;
+}
+
+.pii-reveal-btn {
+  align-self: flex-start;
+  padding: 8px 16px;
+  border-radius: 7px;
+  border: 1.5px solid var(--brand-orange);
+  background: #fff;
+  color: var(--brand-orange);
+  font: 700 11px/1 var(--brand-font);
+  cursor: pointer;
+  letter-spacing: .04em;
+  transition: background .12s, color .12s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pii-reveal-btn:hover { background: var(--brand-orange-15); }
+
+.pii-reveal-btn.revealed {
+  background: var(--brand-green-15);
+  border-color: var(--brand-green);
+  color: #0E7A55;
+  cursor: default;
+}
+
+.pii-audit-note {
+  font: 500 10px/1.4 var(--brand-font);
+  color: var(--brand-grey-50);
+  font-style: italic;
+}
+
+.pii-footer-row {
+  display: flex;
+  gap: 16px;
+  font: 500 11px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+}
+
+.pii-footer-count { font-weight: 700; color: var(--brand-grey); }
+
+/* ============================================================
+   Section 9 — Customer record
+   ============================================================ */
+.customer-record-card {
+  background: var(--brand-bg-soft);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+
+.customer-record-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.customer-record-title {
+  font: 700 12px/1 var(--brand-font);
+  color: #333;
+}
+
+.risk-pill {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.risk-pill-low  { background: var(--brand-green-15);  color: #0E7A55; }
+.risk-pill-high { background: #FFCDD2; color: #B71C1C; }
+.risk-pill-unknown { background: var(--brand-bg-soft); color: var(--brand-grey-50); }
+
+/* Segment chip — surfaces pediatric/geriatric exposure on §9.
+   Adult/null suppressed at render-time (visual-noise reduction, BLUF).
+   Phase B (2026-05-12) — Mohan locked: only ped/geri rendered. */
+.segment-pill {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.segment-pill.pediatric { background: #dbeafe; color: #1e40af; }
+.segment-pill.geriatric { background: #fef3c7; color: #92400e; }
+
+/* §10a — pediatric/geriatric exposure mini-strip under the FieldSpecialist identity card.
+   Two rows max; suppressed entirely when both rows have null/0 draws. */
+.segment-exposure-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 4px 0;
+  padding: 8px 12px;
+  background: var(--brand-bg-soft);
+  border-radius: 6px;
+}
+.segment-exposure-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 12px/1.4 var(--brand-font);
+  color: #333;
+}
+.segment-exposure-row .seg-label {
+  font: 700 11px/1 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.segment-exposure-row.pediatric .seg-label { background: #dbeafe; color: #1e40af; }
+.segment-exposure-row.geriatric .seg-label { background: #fef3c7; color: #92400e; }
+.segment-exposure-row .seg-muted { color: var(--brand-grey-50); }
+
+.customer-record-paraphrase {
+  font: 500 13px/1.6 var(--brand-font);
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.customer-record-stats {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.cr-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cr-stat-label {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+}
+
+.cr-stat-value {
+  font: 700 15px/1 var(--mono, "JetBrains Mono", monospace);
+  color: #1A1A1A;
+}
+
+/* ============================================================
+   Section 10 — FieldSpecialist profile (10a header, 10b peer percentile,
+                                10c prior CAPAs, 10d hub context)
+   ============================================================ */
+.specialist-header-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  background: var(--brand-bg-soft);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.specialist-avatar-circle {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--brand-orange);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 800 18px/1 var(--brand-font);
+  flex-shrink: 0;
+}
+
+.specialist-header-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.specialist-header-name {
+  font: 700 15px/1 var(--brand-font);
+  color: #1A1A1A;
+  margin-bottom: 4px;
+}
+
+.specialist-header-sub {
+  font: 500 11px/1.5 var(--brand-font);
+  color: var(--brand-grey);
+}
+
+.specialist-active-pill {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--brand-green-15);
+  color: #0E7A55;
+  flex-shrink: 0;
+}
+
+.specialist-360-link {
+  font: 600 11px/1 var(--brand-font);
+  color: var(--brand-green);
+  text-decoration: none;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--brand-green-15);
+  border-radius: 6px;
+}
+
+.specialist-360-link:hover { background: var(--brand-green-15); }
+
+/* Peer percentile: 3-column bar chart */
+.peer-percentile-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--brand-border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.peer-metric-col {
+  background: #fff;
+  padding: 14px 16px;
+}
+
+.peer-metric-label {
+  font: 800 9px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+  margin-bottom: 8px;
+}
+
+.peer-metric-values {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.peer-metric-value {
+  font: 800 22px/1 var(--brand-font);
+  color: #1A1A1A;
+}
+
+.peer-metric-avg {
+  font: 500 11px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+}
+
+/* Bar container + ticks */
+.peer-bar-wrap {
+  position: relative;
+  height: 8px;
+  background: var(--brand-border);
+  border-radius: 4px;
+  margin-bottom: 4px;
+}
+
+.peer-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--brand-green), var(--brand-orange));
+}
+
+/* Orange dot on bar showing this FieldSpecialist's percentile */
+.peer-bar-dot {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--brand-orange);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,.25);
+}
+
+.peer-bar-ticks {
+  display: flex;
+  justify-content: space-between;
+  font: 400 8px/1 var(--mono, "JetBrains Mono", monospace);
+  color: var(--brand-grey-50);
+}
+
+.peer-metric-sub {
+  font: 500 10px/1.4 var(--brand-font);
+  color: var(--brand-grey-50);
+  margin-top: 6px;
+}
+
+/* ============================================================
+   Section 10b — 8-chip flat-number KPI strip (Mohan 2026-05-12)
+   Replaces the 3-chip percentile bars. Six chips wire to
+   /v1/specialist/{id}/profile-metrics, two to /peer-percentile.
+   Layout: 4-col desktop, 2-col narrow. No dots, no bars.
+   ============================================================ */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.kpi-chip {
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 70px;
+}
+
+.kpi-chip-label {
+  font: 700 9px/1.2 var(--brand-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+}
+
+.kpi-chip-value {
+  font: 800 20px/1.1 var(--brand-font);
+  color: #1A1A1A;
+  margin-top: 2px;
+}
+
+.kpi-chip-value.kpi-empty {
+  color: var(--brand-grey-50);
+  font-weight: 500;
+}
+
+.kpi-chip-sub {
+  font: 500 10px/1.3 var(--brand-font);
+  color: var(--brand-grey-50);
+  margin-top: auto;
+}
+
+@media (max-width: 720px) {
+  .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* Penalties list (§10c) — replaces the dead "Prior CAPAs" link */
+.penalties-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.penalties-table th,
+.penalties-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--brand-border);
+}
+
+.penalties-table th {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+  background: #FAFAFA;
+}
+
+.penalties-table tr:last-child td { border-bottom: none; }
+
+.penalties-table .pen-rs {
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-red, #C0392B);
+  font-weight: 700;
+}
+
+.penalties-table .pen-points {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.penalties-empty {
+  font: 400 italic 12px/1.4 var(--brand-font);
+  color: var(--brand-grey-50);
+  padding: 12px 0;
+}
+
+/* Prior CAPAs sub-card */
+.prior-capas-subcard {
+  margin-bottom: 16px;
+}
+
+.prior-capas-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.prior-capas-title {
+  font: 700 11px/1 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--brand-grey);
+}
+
+.open-capas-pill {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--brand-orange-15);
+  color: #B86A00;
+}
+
+.capa-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--brand-border);
+  margin-bottom: 6px;
+  background: #fff;
+}
+
+.capa-row-id {
+  font: 700 10px/1 var(--mono, "JetBrains Mono", monospace);
+  color: var(--brand-green);
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.capa-row-id:hover { text-decoration: underline; }
+
+.capa-row-date {
+  font: 500 10px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+  flex-shrink: 0;
+}
+
+.capa-row-desc {
+  flex: 1;
+  font: 500 11px/1.4 var(--brand-font);
+  color: #333;
+}
+
+.capa-row-status {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--brand-bg-soft);
+  color: var(--brand-grey-50);
+  flex-shrink: 0;
+}
+
+.capa-row-status.status-open { background: #FFF3E0; color: #B26500; }
+.capa-row-status.status-closed { background: var(--brand-green-15); color: #0E7A55; }
+
+/* Hub context sub-card */
+.hub-context-subcard {
+  background: var(--brand-bg-soft);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.hub-context-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.hub-context-title {
+  font: 700 12px/1 var(--brand-font);
+  color: #333;
+}
+
+.hub-context-pill {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1A1A1A;
+  color: #fff;
+}
+
+.hub-context-text {
+  font: 500 13px/1.6 var(--brand-font);
+  color: #333;
+  margin-bottom: 12px;
+}
+
+.hub-leaderboard-link {
+  font: 600 11px/1 var(--brand-font);
+  color: var(--brand-green);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hub-leaderboard-link:hover { text-decoration: underline; }
+
+/* Sub-card section separator within Section 10 */
+.s10-subsection-title {
+  font: 800 10px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey);
+  margin: 16px 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.s10-subsection-title::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--brand-border);
+}
+
+/* ============================================================
+   Section 13 — Post-conversation (13a/b/c/d)
+   ============================================================ */
+
+/* 13-level sub-section divider */
+.s13-subsection {
+  margin: 20px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--brand-border);
+}
+.s13-subsection:first-child { border-top: none; margin-top: 0; padding-top: 0; }
+
+.s13-sub-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.s13-sub-label {
+  font: 800 10px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+}
+
+.s13-sub-title {
+  font: 700 12px/1 var(--brand-font);
+  color: #333;
+}
+
+/* ── 13a — Extraction cards grid ── */
+.s13a-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.s13a-llm-icon {
+  font-size: 14px;
+  color: var(--brand-orange);
+}
+
+.s13a-title {
+  font: 700 13px/1 var(--brand-font);
+  color: #333;
+}
+
+.s13a-confidence-pill {
+  font: 700 9px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.conf-high { background: var(--brand-green-15); color: #0E7A55; }
+.conf-medium { background: #FFF3E0; color: #B26500; }
+.conf-low { background: var(--brand-red-bg); color: var(--brand-red); }
+
+.s13a-rerun-btn {
+  margin-left: auto;
+  font: 600 11px/1 var(--brand-font);
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--brand-border);
+  background: #fff;
+  color: var(--brand-grey);
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.s13a-rerun-btn:hover { background: var(--brand-bg-soft); }
+.s13a-rerun-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.s13a-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.s13a-card {
+  background: #fff;
+  border: 1.5px solid var(--brand-border);
+  border-radius: 10px;
+  padding: 14px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+  transition: border-color .15s;
+}
+
+.s13a-card:hover { border-color: var(--brand-orange); }
+
+.s13a-card-label {
+  font: 800 9px/1 var(--brand-font);
+  letter-spacing: .10em;
+  text-transform: uppercase;
+  color: var(--brand-grey-50);
+}
+
+.s13a-card-value {
+  font: 700 15px/1.3 var(--brand-font);
+  color: #1A1A1A;
+  word-break: break-word;
+}
+
+.s13a-card-explainer {
+  font: 400 11px/1.4 var(--brand-font);
+  color: var(--brand-grey);
+  font-style: italic;
+}
+
+/* Confidence bar */
+.s13a-conf-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.s13a-conf-bar {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brand-border);
+  overflow: hidden;
+}
+
+.s13a-conf-bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  /* width set inline via JS */
+}
+
+.conf-bar-high  { background: var(--brand-green); }
+.conf-bar-med   { background: var(--brand-amber); }
+.conf-bar-low   { background: var(--brand-red); }
+
+.s13a-conf-pct {
+  font: 600 9px/1 var(--mono);
+  color: var(--brand-grey-50);
+  flex-shrink: 0;
+  min-width: 28px;
+  text-align: right;
+}
+
+/* Edit pencil button (top-right of card) */
+.s13a-edit-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  font: 600 10px/1 var(--brand-font);
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--brand-border);
+  background: #fff;
+  color: var(--brand-grey);
+  cursor: pointer;
+  transition: background .1s, color .1s;
+  display: none; /* shown on card hover via JS */
+}
+
+.s13a-card:hover .s13a-edit-btn { display: inline-flex; align-items: center; }
+.s13a-edit-btn:hover { background: var(--brand-bg-soft); color: #333; }
+
+/* Inline edit form (appears inside the card on pencil click) */
+.s13a-edit-form {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.s13a-edit-input {
+  font: 500 12px/1 var(--brand-font);
+  padding: 6px 8px;
+  border: 1px solid var(--brand-orange);
+  border-radius: 6px;
+  outline: none;
+  background: #fff;
+  width: 100%;
+}
+
+.s13a-edit-input:focus { box-shadow: 0 0 0 3px var(--brand-orange-15); }
+
+.s13a-edit-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.s13a-save-btn {
+  font: 700 10px/1 var(--brand-font);
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: none;
+  background: var(--brand-orange);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .12s;
+}
+.s13a-save-btn:hover { opacity: .88; }
+.s13a-save-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.s13a-cancel-btn {
+  font: 600 10px/1 var(--brand-font);
+  padding: 4px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--brand-border);
+  background: #fff;
+  color: var(--brand-grey);
+  cursor: pointer;
+}
+
+.s13a-edited-tag {
+  display: inline-block;
+  font: 700 8px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 2px 5px;
+  border-radius: 3px;
+  background: var(--brand-orange-15);
+  color: #B86A00;
+  vertical-align: middle;
+}
+
+.s13a-empty {
+  font: 500 12px/1.5 var(--brand-font);
+  color: var(--brand-grey-50);
+  font-style: italic;
+  padding: 12px 0;
+}
+
+/* ── 13b — Transcript ── */
+.s13b-audio-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--brand-bg-soft);
+  border-radius: 8px;
+}
+
+.s13b-play-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: var(--brand-orange);
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  flex-shrink: 0;
+  transition: opacity .12s;
+}
+.s13b-play-btn:hover { opacity: .88; }
+
+.s13b-scrub {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brand-border);
+  cursor: pointer;
+  accent-color: var(--brand-orange);
+}
+
+.s13b-time-display {
+  font: 600 11px/1 var(--mono);
+  color: var(--brand-grey);
+  flex-shrink: 0;
+  min-width: 60px;
+  text-align: right;
+}
+
+.s13b-meta {
+  font: 500 11px/1.3 var(--brand-font);
+  color: var(--brand-grey-50);
+  margin-left: auto;
+}
+
+.s13b-transcript-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 2px 0;
+}
+
+.s13b-line {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.s13b-ts {
+  font: 500 10px/1.5 var(--mono);
+  color: var(--brand-grey-50);
+  flex-shrink: 0;
+  min-width: 36px;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.s13b-ts:hover { color: var(--brand-orange); text-decoration: underline; }
+
+.s13b-speaker {
+  font: 700 11px/1.5 var(--brand-font);
+  flex-shrink: 0;
+  min-width: 60px;
+  padding: 2px 0;
+}
+
+/* Per locked spec: Agent = teal (#17A578 = ORG green), Customer = brand orange */
+.s13b-speaker-agent    { color: var(--brand-green, #17A578); }
+.s13b-speaker-customer { color: var(--brand-orange); }
+
+.s13b-text {
+  font: 400 13px/1.6 var(--brand-font);
+  color: #333;
+  flex: 1;
+  word-break: break-word;
+}
+
+.s13b-edited-tag {
+  font: 700 8px/1 var(--brand-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--brand-orange-15);
+  color: #B86A00;
+  margin-left: 4px;
+  flex-shrink: 0;
+}
+
+.s13b-empty {
+  font: 500 12px/1.5 var(--brand-font);
+  color: var(--brand-grey-50);
+  font-style: italic;
+  padding: 8px 0;
+}
+
+/* ── 13c — Investigation Note ── */
+.s13c-header-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.s13c-title {
+  font: 700 12px/1 var(--brand-font);
+  color: #333;
+}
+
+.s13c-save-status {
+  margin-left: auto;
+  font: 600 10px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: color .25s;
+}
+
+.s13c-save-status.saving { color: var(--brand-amber); }
+.s13c-save-status.saved  { color: var(--brand-green); }
+
+.s13c-textarea {
+  width: 100%;
+  min-height: 120px;
+  max-height: 400px;
+  font: 400 13px/1.6 var(--brand-font);
+  padding: 10px 12px;
+  border: 1.5px solid var(--brand-border);
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  background: #fff;
+  color: #1A1A1A;
+  transition: border-color .15s;
+}
+
+.s13c-textarea:focus {
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px var(--brand-orange-15);
+}
+
+.s13c-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+
+.s13c-footer-hint {
+  font: 400 10px/1.4 var(--brand-font);
+  color: var(--brand-grey-50);
+}
+
+.s13c-char-count {
+  font: 600 10px/1 var(--mono);
+  color: var(--brand-grey-50);
+}
+
+/* ── 13d — Customer Promise ── */
+.s13d-header-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.s13d-title {
+  font: 700 12px/1 var(--brand-font);
+  color: #333;
+}
+
+.s13d-textarea {
+  width: 100%;
+  min-height: 90px;
+  max-height: 300px;
+  font: 400 13px/1.6 var(--brand-font);
+  padding: 10px 12px;
+  border: 1.5px solid var(--brand-border);
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  background: #fff;
+  color: #1A1A1A;
+  transition: border-color .15s;
+}
+
+.s13d-textarea:focus {
+  border-color: var(--brand-orange);
+  box-shadow: 0 0 0 3px var(--brand-orange-15);
+}
+
+.s13d-save-btn {
+  margin-top: 8px;
+  font: 700 12px/1 var(--brand-font);
+  padding: 8px 18px;
+  border-radius: 7px;
+  border: none;
+  background: var(--brand-orange);
+  color: #fff;
+  cursor: pointer;
+  transition: opacity .12s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.s13d-save-btn:hover { opacity: .88; }
+.s13d-save-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.s13d-save-status {
+  font: 600 10px/1 var(--brand-font);
+  color: var(--brand-grey-50);
+  margin-left: 10px;
+  transition: color .25s;
+}
+.s13d-save-status.saved { color: var(--brand-green); }
+.s13d-save-status.saving { color: var(--brand-amber); }
+
+/* ── Section 14 — Recommended action · CAPA verdict (dark theme) ── */
+.s14-card {
+  background: #111;
+  border-radius: 10px;
+  padding: 28px 28px 20px;
+  color: #f5f5f5;
+  margin: 0;
+}
+.s14-eyebrow {
+  font: 700 10px/1 var(--brand-font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--brand-orange);
+  margin: 0 0 12px;
+}
+.s14-hero {
+  font: 700 26px/1.2 var(--brand-font);
+  color: #fff;
+  margin: 0 0 14px;
+  letter-spacing: -.01em;
+}
+.s14-hero em {
+  color: var(--brand-orange);
+  font-style: normal;
+}
+.s14-rationale {
+  font: 400 14px/1.55 var(--brand-font);
+  color: #d0d0d0;
+  margin: 0 0 20px;
+  max-width: 680px;
+}
+.s14-violations {
+  margin: 0 0 20px;
+}
+.s14-viol-label {
+  font: 600 10px/1 var(--brand-font);
+  text-transform: uppercase;
+  letter-spacing: .10em;
+  color: #888;
+  margin: 0 0 8px;
+}
+.s14-viol-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid #2a2a2a;
+  font: 400 13px/1.4 var(--brand-font);
+  color: #e0e0e0;
+}
+.s14-viol-type-pill {
+  font: 700 10px/1 var(--brand-font);
+  padding: 3px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  flex-shrink: 0;
+}
+.s14-pill-fatal    { background: #8b1a1a; color: #ffd0d0; }
+.s14-pill-attitude { background: #4a3a00; color: #ffd97a; }
+.s14-pill-nonfatal { background: #1a3a1a; color: #a3d9a3; }
+.s14-pill-integrity { background: #3a0a3a; color: #e5a3e5; }
+.s14-viol-penalty {
+  margin-left: auto;
+  font: 600 12px/1 var(--brand-font);
+  color: var(--brand-orange);
+  white-space: nowrap;
+}
+.s14-penalty-summary {
+  display: flex;
+  gap: 18px;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: #1a1a1a;
+  border-radius: 6px;
+  border: 1px solid #2c2c2c;
+}
+.s14-penalty-block {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.s14-penalty-block .lbl {
+  font: 600 10px/1 var(--brand-font);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: #666;
+}
+.s14-penalty-block .val {
+  font: 700 20px/1 var(--brand-font);
+  color: var(--brand-orange);
+}
+.s14-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+.s14-primary-btn {
+  background: var(--brand-orange);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 12px 22px;
+  font: 700 14px/1 var(--brand-font);
+  cursor: pointer;
+  transition: opacity .18s;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.s14-primary-btn:hover { opacity: .88; }
+.s14-primary-btn:disabled { opacity: .45; cursor: not-allowed; }
+.s14-primary-btn.s14-loading { opacity: .7; cursor: wait; }
+.s14-secondary-btn {
+  background: transparent;
+  color: #888;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 11px 18px;
+  font: 600 13px/1 var(--brand-font);
+  cursor: not-allowed;
+  opacity: .55;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.s14-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.s14-tooltip {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #222;
+  border: 1px solid #444;
+  color: #ccc;
+  font: 400 11px/1.4 var(--brand-font);
+  padding: 7px 10px;
+  border-radius: 5px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .15s;
+  z-index: 20;
+}
+.s14-tooltip-wrap:hover .s14-tooltip,
+.s14-tooltip-wrap:focus-within .s14-tooltip { opacity: 1; }
+.s14-provenance {
+  font: 400 10px/1.4 monospace;
+  color: #555;
+  border-top: 1px solid #222;
+  padding-top: 12px;
+}
+.s14-pending-msg {
+  font: 400 14px/1.55 var(--brand-font);
+  color: #888;
+  padding: 20px 0 8px;
+}
+.s14-done-compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0 8px;
+}
+.s14-done-check {
+  color: var(--brand-green);
+  font-size: 18px;
+}
+.s14-done-text {
+  font: 600 14px/1 var(--brand-font);
+  color: #e0e0e0;
+}
+.s14-done-meta {
+  font: 400 12px/1 var(--brand-font);
+  color: #888;
+  margin-left: 4px;
+}
+</style>
+</head>
+<body>
+
+<!-- App bar — avatar + sign-out populated by _shell.js -->
+<header class="app-bar" data-screen-label="05 Investigation Workbench v5">
+  <a class="logo" href="index.html" aria-label="VoC Control Tower home"></a>
+  <div class="crumb">
+    VoC Control Tower <span class="sep">/</span>
+    <a href="04-reviewer-queue-v4.html" style="text-decoration:none;color:inherit">Reviewer queue</a>
+    <span class="sep">/</span>
+    <span class="here" id="breadcrumb-case-id">loading…</span>
+  </div>
+  <span class="version-tag" id="version-badge-bar">V5</span>
+  <nav class="nav" aria-label="primary" style="margin-left:8px">
+    <a href="04-reviewer-queue-v4.html">Reviewer queue</a>
+    <a href="07-leaderboard-v4.html">Leaderboard</a>
+    <a href="08-weekly-digest-v4.html">Digest</a>
+    <a href="/dashboard/v2/#e1">FieldSpecialist 360</a>
+  </nav>
+  <div class="me"></div><!-- _shell.js fills this -->
+</header>
+
+<!-- ============================================================
+     SECTION 1 — Sticky identity chip (always visible; no pending/done)
+     ============================================================ -->
+<div class="section-1-sticky" id="section-1" aria-label="Case identity">
+  <div class="identity-chip">
+    <span class="case-id" id="chip-case-id">Loading…</span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="ic-field">
+      <span class="ic-label">REQ</span>
+      <span class="ic-value" id="chip-request-id">—</span>
+    </span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="ic-field">
+      <span class="ic-label">FieldSpecialist</span>
+      <span class="ic-value" id="chip-specialist-id">—</span>
+    </span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="ic-field">
+      <span class="ic-label">Received</span>
+      <span class="ic-value" id="chip-complaint-at">—</span>
+    </span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="ic-field">
+      <span class="ic-label">City</span>
+      <span class="ic-value" id="chip-city">—</span>
+    </span>
+    <span class="chip-sep" aria-hidden="true">·</span>
+    <span class="ic-field">
+      <span class="ic-label">Hub</span>
+      <span class="ic-value" id="chip-hub">—</span>
+    </span>
+    <span class="version-badge" id="chip-version-badge">V5</span>
+  </div>
+</div>
+
+<!-- ============================================================
+     MAIN SCROLL CONTENT
+     ============================================================ -->
+<main class="case-page" id="case-page-root">
+
+  <!-- M15 side panel — "Add related manual VOC" pre-fills request_id from
+       the current case context. _adhoc.js auto-wires .adhoc-btn click +
+       reads data-request-id at click-time so live request_id updates win. -->
+  <aside class="adhoc-side-panel" aria-label="Add related manual VOC">
+    <button type="button" class="adhoc-btn adhoc-btn-side" id="adhoc-side-btn"
+            aria-label="Add related manual VOC for this request_id">
+      <span class="lbl">M15 · Add related manual VOC</span>
+      <span class="txt">Paste an email / WhatsApp / screenshot tied to this request</span>
+      <span class="hint">Pre-fills <span class="mono" id="adhoc-side-rid-hint">REQ-id</span> from this case</span>
+    </button>
+  </aside>
+  <script>
+    /* Wire request_id into the side button at click-time (after case bootstraps).
+       Lives inline so it sees the case page's chip-request-id at the moment of click. */
+    (function () {
+      var btn = document.getElementById("adhoc-side-btn");
+      var hint = document.getElementById("adhoc-side-rid-hint");
+      function readRid() {
+        var el = document.getElementById("chip-request-id");
+        var v = el ? (el.textContent || "").trim() : "";
+        if (!v || v === "—" || v.toLowerCase() === "loading…") return "";
+        return v;
+      }
+      function sync() {
+        var rid = readRid();
+        if (rid) {
+          btn.setAttribute("data-request-id", rid);
+          if (hint) hint.textContent = rid;
+        } else {
+          btn.removeAttribute("data-request-id");
+          if (hint) hint.textContent = "REQ-id";
+        }
+      }
+      // Sync on load + on every chip text change (bootstrap may populate late).
+      sync();
+      var chipEl = document.getElementById("chip-request-id");
+      if (chipEl && window.MutationObserver) {
+        new MutationObserver(sync).observe(chipEl, { childList: true, characterData: true, subtree: true });
+      }
+      // Belt + suspenders: also sync on button focus (keyboard nav).
+      if (btn) btn.addEventListener("focus", sync);
+    })();
+  </script>
+
+  <!-- Page-level status banners (loading / error / demo) -->
+  <div id="page-status-host"></div>
+
+  <!-- Section 2 — merged into Section 5 per locked PDF design (2026-05-12).
+       The §5 full-bleed customer-signal card is now the sole surface for
+       NPS score + verbatim quote + LLM insight. DOM + renderSection2() removed. -->
+
+  <!-- ============================================================
+       SECTIONS 3–14 SCAFFOLD
+       C7b implements renderSection3()…renderSection14() against this DOM.
+       The section-card nodes, data-section, id, and aria-label attrs are
+       the C7b interface contract — do NOT move or rename them.
+       ============================================================ -->
+
+  <!-- Section 3 — Inline data row (request · city · hub · NPS · VPP · grooming) -->
+  <section class="section-card section--active" data-section="3" id="section-3" aria-label="Inline data row">
+    <div class="section-header">
+      <span class="section-label">Section 3</span>
+      <span class="section-title">Request · City · Hub · NPS · VPP · Grooming</span>
+      <span class="section-state-badge">active</span>
+    </div>
+    <div class="section-lock-hint">Waiting for case data…</div>
+    <div class="section-done-summary" id="section-3-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-3-done-text">Inline data reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-3-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 4 — Absorbed into Section 5 per locked PDF design. DOM removed. -->
+
+  <!-- Section 5 — Customer signal card (full-bleed visual, matches PDF §5) -->
+  <section class="section-card section--active" data-section="5" id="section-5" aria-label="Customer signal card">
+    <div class="section-header">
+      <span class="section-label">Section 5</span>
+      <span class="section-title">Customer signal card (large visual)</span>
+      <span class="section-state-badge">active</span>
+    </div>
+    <div class="section-lock-hint">Waiting for case data…</div>
+    <div class="section-done-summary" id="section-5-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-5-done-text">Customer signal reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-5-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 6 — Prior Freshdesk conversations (fetched async) -->
+  <section class="section-card section--pending" data-section="6" id="section-6" aria-label="Prior Freshdesk conversations">
+    <div class="section-header">
+      <span class="section-label">Section 6</span>
+      <span class="section-title">Prior Freshdesk conversations</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Loading prior Freshdesk conversations…</div>
+    <div class="section-done-summary" id="section-6-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-6-done-text">Freshdesk context reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-6-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 7 — OMS order timeline stepper -->
+  <section class="section-card section--pending" data-section="7" id="section-7" aria-label="OMS order timeline">
+    <div class="section-header">
+      <span class="section-label">Section 7</span>
+      <span class="section-title">ORDER TIMELINE · OMS</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Loading order timeline…</div>
+    <div class="section-done-summary" id="section-7-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-7-done-text">Order timeline reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-7-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 8 — Tests ordered (PII-hashed by default) -->
+  <section class="section-card section--pending" data-section="8" id="section-8" aria-label="Tests ordered">
+    <div class="section-header">
+      <span class="section-label">Section 8</span>
+      <span class="section-title">TESTS ORDERED · PII-HASHED BY DEFAULT</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Loading tests data…</div>
+    <div class="section-done-summary" id="section-8-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-8-done-text">Tests reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-8-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 9 — Customer record (prior orders) -->
+  <section class="section-card section--pending" data-section="9" id="section-9" aria-label="Customer record">
+    <div class="section-header">
+      <span class="section-label">Section 9</span>
+      <span class="section-title">Customer record · prior orders</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Loading customer record…</div>
+    <div class="section-done-summary" id="section-9-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-9-done-text">Customer record reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-9-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 10 — FieldSpecialist profile (10a header, 10b peer percentile, 10c CAPAs, 10d hub) -->
+  <section class="section-card section--pending" data-section="10" id="section-10" aria-label="FieldSpecialist profile">
+    <div class="section-header">
+      <span class="section-label">Section 10</span>
+      <span class="section-title">FieldSpecialist profile · 360 · CAPAs · Hub context</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Loading FieldSpecialist profile…</div>
+    <div class="section-done-summary" id="section-10-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-10-done-text">FieldSpecialist profile reviewed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-10-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 11 — "Ready to call customer" Stage-2 gate -->
+  <section class="section-card section--pending" data-section="11" id="section-11" aria-label="Ready to call gate">
+    <div class="section-header">
+      <span class="section-label">Section 11</span>
+      <span class="section-title">Ready to call customer ›</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Locked until Sections 2–10 are reviewed.</div>
+    <div class="section-done-summary" id="section-11-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-11-done-text">Stage-2 review complete — call initiated</span>
+    </div>
+    <div class="section-body section-body-full" id="section-11-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 12 — S3 URL paste (Stage-3 recording) -->
+  <section class="section-card section--pending" data-section="12" id="section-12" aria-label="Paste recording link">
+    <div class="section-header">
+      <span class="section-label">Section 12</span>
+      <span class="section-title">Post customer call · paste recording link</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Locked until Section 11 (Ready to call) is complete.</div>
+    <div class="section-done-summary" id="section-12-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-12-done-text">Recording attached and processed</span>
+    </div>
+    <div class="section-body section-body-full" id="section-12-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 13 — Post-conversation (13a LLM, 13b Transcript, 13c Note, 13d Promise) -->
+  <section class="section-card section--pending" data-section="13" id="section-13" aria-label="Post-conversation analysis">
+    <div class="section-header">
+      <span class="section-label">Section 13</span>
+      <span class="section-title">Post-conversation · LLM understanding · Transcript · Notes · Promise</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Locked until Section 12 (recording + processing) is complete.</div>
+    <div class="section-done-summary" id="section-13-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-13-done-text">LLM confirmed · investigation note saved · customer promise captured</span>
+    </div>
+    <div class="section-body section-body-full" id="section-13-body">
+      <div class="section-placeholder-body"></div>
+    </div>
+  </section>
+
+  <!-- Section 14 — Recommended action / CAPA verdict (dark theme) -->
+  <section class="section-card section--pending" data-section="14" id="section-14" aria-label="Recommended action">
+    <div class="section-header">
+      <span class="section-label">Section 14</span>
+      <span class="section-title">Recommended action · CAPA verdict</span>
+      <span class="section-state-badge">pending</span>
+    </div>
+    <div class="section-lock-hint">Locked until Section 13 (post-conversation) is complete.</div>
+    <div class="section-done-summary" id="section-14-done-summary">
+      <span class="done-icon">✓</span>
+      <span id="section-14-done-text">CAPA issued · investigation complete</span>
+    </div>
+    <div class="section-body section-body-full" id="section-14-body">
+      <!-- renderSection14() fills this body via JS — dark-theme verdict card (C11) -->
+    </div>
+  </section>
+
+</main>
+
+<script>
+/**
+ * Screen 05 v5 — 14-section Investigation Workbench
+ * Chrome + Sections 1-2 (this file); Sections 3-14 bodies = C7b stubs.
+ *
+ * ============================================================
+ * C7b SECTION RENDER CONTRACT
+ * ============================================================
+ *
+ * Signature:
+ *   function renderSection<N>(data, state, bootstrap)
+ *
+ * Parameters
+ *   data      — section-specific data blob (see getSectionData() below for
+ *               what each N maps to). null if not yet available at bootstrap.
+ *   state     — "pending" | "active" | "done"
+ *   bootstrap — full CaseBootstrapResponse object (for queue_id, cross-section)
+ *
+ * Rules (all mandatory):
+ *   1. Call applySectionState(sectionEl, state) to set CSS state classes.
+ *      Never touch .section--* classes manually.
+ *   2. Write content only to #section-N-body using DOM APIs:
+ *        - el.textContent = ... for any user-originating string
+ *        - document.createElement + textContent for structured markup
+ *      G-7 guard: NO el.innerHTML = userContent ever.
+ *   3. Update #section-N-done-text with a one-line summary when state=done.
+ *   4. NEVER set section state to done locally. Only the 30s poll loop
+ *      (applyBootstrapPayload) mutates section states (G-6 guard).
+ *   5. Clear #section-N-body before rebuilding (idempotent re-renders).
+ *   6. Async sections (6,7,9,10b/c/d): fetch own data via window.api.orch()
+ *      using bootstrap.queue_id; render when promise resolves.
+ *
+ * Shared globals/helpers available:
+ *   QUEUE_ID               int parsed from URL
+ *   BOOTSTRAP              latest CaseBootstrapResponse (updated each poll)
+ *   escapeHtml(str)        returns HTML-safe string (use for building
+ *                          safe template strings for createRange/DOMParser only,
+ *                          NOT for direct innerHTML on elements with user data)
+ *   setTextContent(el, t)  safe text assignment
+ *   applySectionState(el, state)
+ *   formatDate(isoStr)     "DD Mon YYYY HH:MM"
+ *   formatTenure(days)     "N months"
+ *   showPageStatus(msg, kind)
+ *
+ * Section data map (what getSectionData(N, bootstrap) returns):
+ *   3  → bootstrap.inline_row       (CaseInlineRow)
+ *   5  → bootstrap.customer_signal  (CustomerSignal) — sole customer-signal surface
+ *   10 → bootstrap.specialist_profile_header (SpecialistProfileHeader, 10a only)
+ *   13 → bootstrap.extraction       (ExtractionSummary, for 13a)
+ *   6,7,8,9,11,12,14 → null (fetch async or no data at bootstrap)
+ *   §2 and §4 — merged into §5 (2026-05-12); not iterated.
+ *
+ * DOM ids C7b writes into (one set per section):
+ *   #section-3-body  #section-3-done-text
+ *   #section-5-body  #section-5-done-text
+ *   #section-6-body  #section-6-done-text
+ *   #section-7-body  #section-7-done-text
+ *   #section-8-body  #section-8-done-text
+ *   #section-9-body  #section-9-done-text
+ *   #section-10-body #section-10-done-text
+ *   #section-11-body #section-11-done-text
+ *   #section-12-body #section-12-done-text
+ *   #section-13-body #section-13-done-text
+ *   #section-14-body #section-14-done-text
+ * ============================================================
+ */
+
+"use strict";
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Globals
+// ──────────────────────────────────────────────────────────────────────────────
+
+/** queue_id parsed from URL (?case_id=N or ?queue_id=N). Numeric. */
+var QUEUE_ID = null;
+
+/** Latest CaseBootstrapResponse. G-6: only this controls section states. */
+var BOOTSTRAP = null;
+
+var _pollHandle = null;
+
+// ──────────────────────────────────────────────────────────────────────────────
+// G-7 guard helpers — user content always via textContent / createTextNode
+// ──────────────────────────────────────────────────────────────────────────────
+
+/** Escape for use in non-user-facing safe template HTML only. */
+function escapeHtml(str) {
+  if (str == null) return "";
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** Set element text. Safe for any content including user input. */
+function setTextContent(el, text) {
+  if (!el) return;
+  el.textContent = (text != null) ? String(text) : "";
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Format helpers
+// ──────────────────────────────────────────────────────────────────────────────
+
+function formatDate(isoStr) {
+  if (!isoStr) return "—";
+  try {
+    return new Date(isoStr).toLocaleString("en-IN", {
+      day: "2-digit", month: "short", year: "numeric",
+      hour: "2-digit", minute: "2-digit"
+    });
+  } catch (e) { return String(isoStr); }
+}
+
+function formatTenure(days) {
+  if (days == null || isNaN(days)) return "—";
+  if (days < 30) return days + " days";
+  // Match Mohan's preferred human-readable shape (2026-05-12):
+  // 30-365d → "Nm" (e.g. "8m"); >=12 months → "Ny" or "Ny Nm".
+  var months = Math.floor(days / 30.44);
+  if (months < 12) return months + "m";
+  var years = Math.floor(months / 12);
+  var remMonths = months % 12;
+  return remMonths ? (years + "y " + remMonths + "m") : (years + "y");
+}
+
+// Compute the delay between an actual event timestamp and its SLA due
+// timestamp. Returns a short human-readable string like "+3h 12m vs SLA"
+// or "+45m vs SLA". Returns null when either input is missing or the
+// event was on-time (diff <= 0).
+function formatDelay(at, slaDue) {
+  if (!at || !slaDue) return null;
+  var atMs = Date.parse(at);
+  var dueMs = Date.parse(slaDue);
+  if (isNaN(atMs) || isNaN(dueMs)) return null;
+  var diffMs = atMs - dueMs;
+  if (diffMs <= 0) return null;
+  var hours = Math.floor(diffMs / 3600000);
+  var mins  = Math.floor((diffMs % 3600000) / 60000);
+  return hours > 0 ? ("+" + hours + "h " + mins + "m vs SLA")
+                   : ("+" + mins + "m vs SLA");
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Page status banner
+// ──────────────────────────────────────────────────────────────────────────────
+
+function showPageStatus(msg, kind) {
+  var host = document.getElementById("page-status-host");
+  if (!host) return;
+  while (host.firstChild) host.removeChild(host.firstChild);
+  if (!msg || kind === "ok") return;
+  var el = document.createElement("div");
+  var cls = "page-status";
+  if (kind === "error") cls += " status-error";
+  if (kind === "loading") cls += " status-loading";
+  el.className = cls;
+  // G-7: status messages are from our own code, not user input, but use
+  // textContent anyway as a blanket rule.
+  el.textContent = msg;
+  host.appendChild(el);
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section state machine — G-6 guard: only applySectionState mutates CSS classes
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Apply 3-state CSS classes to a section card element.
+ * This is the sole entry-point for state class mutation.
+ *
+ * @param {HTMLElement} sectionEl
+ * @param {"pending"|"active"|"done"} state
+ */
+function applySectionState(sectionEl, state) {
+  if (!sectionEl) return;
+  var s = state || "pending";
+  sectionEl.classList.remove("section--pending", "section--active", "section--done");
+  sectionEl.classList.add("section--" + s);
+  sectionEl.dataset.state = s;
+  var badge = sectionEl.querySelector(".section-state-badge");
+  if (badge) badge.textContent = s;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// URL parsing
+// ──────────────────────────────────────────────────────────────────────────────
+
+function parseQueueId() {
+  try {
+    var p = new URLSearchParams(window.location.search);
+    var raw = p.get("queue_id") || p.get("case_id");
+    if (!raw) return null;
+    var n = parseInt(raw, 10);
+    return isNaN(n) ? null : n;
+  } catch (e) { return null; }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Bootstrap loader + 30s poll
+// ──────────────────────────────────────────────────────────────────────────────
+
+function fetchBootstrap(queueId) {
+  if (!window.api || !window.api.orch) {
+    return Promise.reject(new Error("window.api.orch not ready"));
+  }
+  return window.api.orch("v1/case/" + encodeURIComponent(queueId));
+}
+
+/**
+ * Apply a full CaseBootstrapResponse to the page.
+ * G-6: section states come only from payload.section_states.
+ */
+function applyBootstrapPayload(payload) {
+  BOOTSTRAP = payload;
+
+  // Section 1 — always render, no state machine
+  renderSection1(payload);
+
+  // Sections 2 and 4 — merged into §5 (2026-05-12); not iterated.
+  // Sections 3, 5-14 — apply state; call C7b render fn if loaded
+  [3,5,6,7,8,9,10,11,12,13,14].forEach(function(n) {
+    var sectionEl = document.getElementById("section-" + n);
+    var state = (payload.section_states && payload.section_states[String(n)]) || "pending";
+    if (sectionEl) applySectionState(sectionEl, state);
+
+    var fn = window["renderSection" + n];
+    if (typeof fn === "function") {
+      try {
+        fn(getSectionData(n, payload), state, payload);
+      } catch (e) {
+        console.error("[case-page] renderSection" + n + " threw:", e);
+      }
+    }
+  });
+}
+
+/** Map section number to its data slice from the bootstrap payload. */
+function getSectionData(n, p) {
+  if (n === 3)  return p.inline_row || null;
+  if (n === 5)  return p.customer_signal || null;
+  if (n === 10) return p.specialist_profile_header || null;
+  if (n === 13) return p.extraction || null;
+  return null; // 4,6,7,8,9,11,12,14 — C7b fetches async
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 1 renderer — sticky identity chip
+// ──────────────────────────────────────────────────────────────────────────────
+
+function renderSection1(p) {
+  var caseId = p.case_id || ("VOC-" + p.queue_id);
+  setTextContent(document.getElementById("chip-case-id"), caseId);
+  setTextContent(document.getElementById("breadcrumb-case-id"), caseId);
+
+  var reqId = (p.inline_row && p.inline_row.request_id) || "—";
+  setTextContent(document.getElementById("chip-request-id"), reqId);
+
+  var emId = (p.specialist_profile_header && p.specialist_profile_header.emp_id)
+    || (p.case_header && p.case_header.specialist && p.case_header.specialist.emp_id)
+    || "—";
+  setTextContent(document.getElementById("chip-specialist-id"), emId);
+
+  var cat = (p.case_header && p.case_header.complaint_at)
+    ? formatDate(p.case_header.complaint_at) : "—";
+  setTextContent(document.getElementById("chip-complaint-at"), cat);
+
+  setTextContent(document.getElementById("chip-city"),
+    (p.inline_row && p.inline_row.city) || "—");
+  setTextContent(document.getElementById("chip-hub"),
+    (p.inline_row && p.inline_row.hub) || "—");
+
+  var badge = p.version_badge || "V5";
+  setTextContent(document.getElementById("chip-version-badge"), badge);
+  setTextContent(document.getElementById("version-badge-bar"), badge);
+}
+
+// Section 2 — merged into Section 5 per locked PDF design (2026-05-12).
+// No renderSection2 function. §5's renderSection5() is the sole customer-signal
+// surface. The section-states machine no longer references "2".
+
+// NPS helpers — ORG uses a 0-5 scale (NOT the textbook 0-10). Source data is
+// 1-5 inclusive; NULL or 0 = "didn't rate" (em-dash, no label, grey).
+// Canonical thresholds (Mohan 2026-05-12): 1-3 = Detractor, 4 = Passive,
+// 5 = Promoter. Both the number-colour helper and the label-text helper
+// share these cutoffs to prevent the 0-10/0-5 inversion (#33 P0-3).
+function npsScoreClass(s) {
+  if (s == null || s === 0) return "";
+  if (s <= 3) return "score-low";
+  if (s == 4) return "score-mid";
+  return "score-high";
+}
+function npsLabelText(s) {
+  if (s == null || s === 0) return "—";
+  if (s <= 3) return "Detractor";
+  if (s == 4) return "Passive";
+  return "Promoter";
+}
+function npsLabelClass(s) {
+  if (s == null || s === 0) return "";
+  if (s <= 3) return "nps-label-detractor";
+  if (s == 4) return "nps-label-passive";
+  return "nps-label-promoter";
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// C7b SECTION RENDERERS — Sections 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14.
+// Sections 2 and 4 are merged into §5 (2026-05-12); their DOM + render fns removed.
+// ──────────────────────────────────────────────────────────────────────────────
+
+/** Shared: create an empty-state / loading-state hint element. */
+function _makeHint(text, kind) {
+  var el = document.createElement("div");
+  el.className = kind === "loading" ? "section-loading-hint" : "fd-empty-state";
+  el.textContent = text;
+  return el;
+}
+
+/** Shared: clear a section body before rebuilding (idempotent rule). */
+function _clearBody(id) {
+  var el = document.getElementById(id);
+  if (el) { while (el.firstChild) el.removeChild(el.firstChild); }
+  return el;
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 3 — Inline data row (6 fields: Request | City | Hub | NPS | VPP | Grooming)
+// Data: bootstrap.inline_row (CaseInlineRow)
+// State default: active at bootstrap
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection3 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-3");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = _clearBody("section-3-body");
+  if (!body) return;
+
+  var row = data || (bootstrap && bootstrap.inline_row) || {};
+
+  // Build 6-cell grid
+  var grid = document.createElement("div");
+  grid.className = "inline-row-grid";
+
+  var nps = row.nps != null ? row.nps : null;
+  var hasVpp = !!(row.vpp_text);
+  var groomFail = row.grooming_fail === true;
+
+  var fields = [
+    { label: "Request #", value: row.request_id || "—", cls: "" },
+    { label: "City",      value: row.city || "—",       cls: "" },
+    { label: "Hub",       value: row.hub  || "—",       cls: "" },
+    {
+      label: "NPS",
+      value: nps != null ? nps + "/5" : "—",
+      cls: nps != null ? (nps <= 2 ? "flag-bad" : nps == 3 ? "flag-warn" : "flag-good") : ""
+    },
+    {
+      label: "VPP",
+      value: hasVpp ? "Pain reported" : "None",
+      cls:   hasVpp ? "flag-bad" : ""
+    },
+    {
+      label: "Grooming",
+      value: groomFail ? "Fail ⚠" : (row.grooming_fail === false ? "Pass" : "—"),
+      cls:   groomFail ? "flag-bad" : ""
+    }
+  ];
+
+  fields.forEach(function(f) {
+    var cell = document.createElement("div");
+    cell.className = "inline-row-cell";
+
+    var lbl = document.createElement("span");
+    lbl.className = "inline-row-label";
+    lbl.textContent = f.label;
+
+    var val = document.createElement("span");
+    val.className = "inline-row-value" + (f.cls ? " " + f.cls : "");
+    val.textContent = f.value;
+
+    cell.appendChild(lbl);
+    cell.appendChild(val);
+    grid.appendChild(cell);
+  });
+
+  body.appendChild(grid);
+
+  // Done-state one-liner
+  if (state === "done") {
+    var summary = [
+      row.request_id ? "REQ " + row.request_id : "",
+      row.city || "",
+      nps != null ? "NPS " + nps + "/5" : ""
+    ].filter(Boolean).join(" · ") || "Inline data reviewed";
+    setTextContent(document.getElementById("section-3-done-text"), summary);
+  }
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 4 — Absorbed into Section 5 per locked PDF design. DOM + render-fn
+// removed 2026-05-12. No window.renderSection4; not iterated by the render loop.
+// ──────────────────────────────────────────────────────────────────────────────
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 5 — Customer signal (large format, #FFF6E5 accent)
+// Data: bootstrap.customer_signal (CustomerSignal) — same object as Section 2
+// but larger format.
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection5 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-5");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  // Apply accent-orange modifier class on the section card (not the body)
+  // — CSS rule .section--accent-orange .section-body sets background: #FFF6E5
+  if (state === "active" || state === "done") {
+    sectionEl.classList.add("section--accent-orange");
+  } else {
+    sectionEl.classList.remove("section--accent-orange");
+  }
+
+  var body = _clearBody("section-5-body");
+  if (!body) return;
+
+  if (!data) {
+    body.appendChild(_makeHint("Customer signal not yet available.", "empty"));
+    return;
+  }
+
+  var score = data.score;
+
+  // Wrapper
+  var wrap = document.createElement("div");
+  wrap.className = "section-5-signal-wrap";
+
+  // Score block (left)
+  var scoreBlock = document.createElement("div");
+  scoreBlock.className = "s5-score-block";
+
+  var scoreNum = document.createElement("span");
+  scoreNum.className = "s5-score-number " + npsScoreClass(score);
+  // NULL or 0 = "didn't rate" → em-dash (no number, no label class).
+  scoreNum.textContent = (score != null && score !== 0) ? String(score) : "—";
+
+  var scoreDenom = document.createElement("span");
+  scoreDenom.className = "s5-score-denom";
+  scoreDenom.textContent = "/5";
+
+  // Label class follows the same 0-5 thresholds as npsLabelText/npsScoreClass.
+  // 1-3 = Detractor (red), 4 = Passive (amber), 5 = Promoter (green).
+  // NULL or 0 = no label class (renders as grey em-dash).
+  var label = document.createElement("span");
+  var labelCls = "";
+  if (score != null && score !== 0) {
+    if (score <= 3) labelCls = "s5-label-detractor";
+    else if (score == 4) labelCls = "s5-label-passive";
+    else labelCls = "s5-label-promoter";
+  }
+  label.className = "s5-label " + labelCls;
+  label.textContent = npsLabelText(score);
+
+  scoreBlock.appendChild(scoreNum);
+  scoreBlock.appendChild(scoreDenom);
+  scoreBlock.appendChild(label);
+
+  // Details (right)
+  var details = document.createElement("div");
+  details.className = "s5-details";
+
+  // Verbatim quote — G-7: textContent only
+  var quote = document.createElement("p");
+  quote.className = "s5-verbatim";
+  quote.textContent = data.verbatim_quote || "(No verbatim feedback recorded.)";
+  details.appendChild(quote);
+
+  // LLM insight callout
+  if (data.churn_risk_text) {
+    var insight = document.createElement("div");
+    insight.className = "s5-insight";
+
+    var insightLbl = document.createElement("div");
+    insightLbl.className = "s5-insight-label";
+    insightLbl.textContent = "LLM Insight";
+
+    var insightTxt = document.createElement("span");
+    insightTxt.className = "s5-insight-text";
+    insightTxt.textContent = data.churn_risk_text;
+
+    insight.appendChild(insightLbl);
+    insight.appendChild(insightTxt);
+    details.appendChild(insight);
+  }
+
+  wrap.appendChild(scoreBlock);
+  wrap.appendChild(details);
+  body.appendChild(wrap);
+
+  // Done-state one-liner
+  if (state === "done") {
+    var ds = score != null ? "NPS " + score + "/5 · " + npsLabelText(score) : "Customer signal reviewed";
+    setTextContent(document.getElementById("section-5-done-text"), ds);
+  }
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 6 — Prior Freshdesk history (async)
+// Fetch: GET /v1/case/{queue_id}/freshdesk-context
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection6 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-6");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = _clearBody("section-6-body");
+  if (!body) return;
+
+  var qid = bootstrap && bootstrap.queue_id;
+  if (!qid) {
+    body.appendChild(_makeHint("No queue_id — cannot load Freshdesk history.", "empty"));
+    return;
+  }
+
+  // Show loading state immediately
+  body.appendChild(_makeHint("Loading Freshdesk history…", "loading"));
+
+  if (!window.api || !window.api.orch) {
+    _clearBody("section-6-body");
+    document.getElementById("section-6-body").appendChild(
+      _makeHint("API not ready — Freshdesk history unavailable.", "empty")
+    );
+    return;
+  }
+
+  window.api.orch("v1/case/" + encodeURIComponent(qid) + "/freshdesk-context")
+    .then(function(resp) {
+      var b = _clearBody("section-6-body");
+      if (!b) return;
+
+      if (!resp || !resp.tickets || resp.tickets.length === 0) {
+        b.appendChild(_makeHint(
+          resp && resp.note ? resp.note : "No prior Freshdesk conversations in this time frame.",
+          "empty"
+        ));
+        setTextContent(document.getElementById("section-6-done-text"), "0 prior tickets");
+        return;
+      }
+
+      var list = document.createElement("div");
+      list.className = "fd-ticket-list";
+
+      resp.tickets.forEach(function(t) {
+        var card = document.createElement("div");
+        card.className = "fd-ticket-card";
+
+        var meta = document.createElement("div");
+        meta.className = "fd-ticket-meta";
+
+        var tid = document.createElement("span");
+        tid.className = "fd-ticket-id";
+        tid.textContent = "#" + String(t.ticket_id);
+
+        var tdate = document.createElement("span");
+        tdate.className = "fd-ticket-date";
+        tdate.textContent = t.created_at ? formatDate(t.created_at) : "—";
+
+        var tstatus = document.createElement("span");
+        tstatus.className = "fd-ticket-status";
+        tstatus.textContent = t.status || "unknown";
+
+        meta.appendChild(tid);
+        meta.appendChild(tdate);
+        meta.appendChild(tstatus);
+
+        var gist = document.createElement("div");
+        gist.className = "fd-ticket-gist";
+        gist.textContent = t.gist || t.subject || "(no summary)";
+
+        // Open in Freshdesk link (no user PII in href — ticket_id is safe)
+        var link = document.createElement("a");
+        link.className = "fd-ticket-link";
+        link.textContent = "Freshdesk ↗";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.href = "https://" + (window.VITE_FRESHDESK_HOST || "NorthstarOps.freshdesk.com") + "/a/tickets/" + encodeURIComponent(String(t.ticket_id));
+
+        card.appendChild(meta);
+        card.appendChild(gist);
+        card.appendChild(link);
+        list.appendChild(card);
+      });
+
+      if (resp.note) {
+        var noteEl = document.createElement("div");
+        noteEl.className = "fd-empty-state";
+        noteEl.style.marginTop = "8px";
+        noteEl.textContent = resp.note;
+        list.appendChild(noteEl);
+      }
+
+      b.appendChild(list);
+
+      var open = resp.tickets.filter(function(t) {
+        return t.status && t.status.toLowerCase().indexOf("open") !== -1;
+      }).length;
+      setTextContent(document.getElementById("section-6-done-text"),
+        resp.tickets.length + " prior ticket" + (resp.tickets.length !== 1 ? "s" : "") +
+        (open > 0 ? ", " + open + " open" : ", 0 open")
+      );
+    })
+    .catch(function(err) {
+      var b = _clearBody("section-6-body");
+      if (!b) return;
+      var msg = (err && err.status === 404)
+        ? "No Freshdesk history found for this case."
+        : "Freshdesk history unavailable" + (err && err.message ? ": " + err.message : ".");
+      b.appendChild(_makeHint(msg, "empty"));
+      console.warn("[case-page] section-6 fetch failed:", err);
+    });
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 7 — OMS timeline stepper (async)
+// Fetch: GET /v1/case/{queue_id}/oms-timeline
+// ──────────────────────────────────────────────────────────────────────────────
+
+var OMS_STEPS_CANONICAL = [
+  "BOOKED", "SLOT SCHEDULED", "specialist ASSIGNED", "EN-ROUTE",
+  "ARRIVED", "SAMPLE COLLECTED", "HANDOVER TO RUNNER", "LAB RECEIVED",
+  "TESTED", "REPORTED", "INVOICED", "COMPLAINT RAISED"
+];
+
+window.renderSection7 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-7");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = _clearBody("section-7-body");
+  if (!body) return;
+
+  var qid = bootstrap && bootstrap.queue_id;
+  if (!qid) {
+    body.appendChild(_makeHint("No queue_id — cannot load OMS timeline.", "empty"));
+    return;
+  }
+
+  body.appendChild(_makeHint("Loading OMS timeline…", "loading"));
+
+  if (!window.api || !window.api.orch) {
+    _clearBody("section-7-body");
+    document.getElementById("section-7-body").appendChild(
+      _makeHint("API not ready — OMS timeline unavailable.", "empty")
+    );
+    return;
+  }
+
+  window.api.orch("v1/case/" + encodeURIComponent(qid) + "/oms-timeline")
+    .then(function(resp) {
+      var b = _clearBody("section-7-body");
+      if (!b) return;
+
+      var events = (resp && resp.events) || [];
+      var requestId = (resp && resp.request_id) || "";
+
+      // Header row
+      var hdr = document.createElement("div");
+      hdr.className = "oms-header-row";
+
+      var hdrLabel = document.createElement("span");
+      hdrLabel.className = "oms-header-label";
+      hdrLabel.textContent = "ORDER TIMELINE · OMS";
+
+      var hdrSub = document.createElement("span");
+      hdrSub.className = "oms-header-sub";
+      hdrSub.textContent = events.length + " events" + (requestId ? " · " + requestId : "");
+
+      hdr.appendChild(hdrLabel);
+      hdr.appendChild(hdrSub);
+      b.appendChild(hdr);
+
+      if (events.length === 0) {
+        var noteMsg = (resp && resp.note) ? resp.note : "No OMS events found for this order.";
+        b.appendChild(_makeHint(noteMsg, "empty"));
+        setTextContent(document.getElementById("section-7-done-text"), "OMS timeline empty");
+        return;
+      }
+
+      // Build event lookup map: step.toUpperCase() → event
+      var eventMap = {};
+      events.forEach(function(e) {
+        if (e.step) eventMap[e.step.toUpperCase()] = e;
+      });
+
+      // Find last passed step to determine "current"
+      var lastPassedIdx = -1;
+      OMS_STEPS_CANONICAL.forEach(function(stepName, idx) {
+        if (eventMap[stepName]) lastPassedIdx = idx;
+      });
+
+      var delayedCount = events.filter(function(e) { return e.delayed; }).length;
+      var reattemptCount = events.filter(function(e) {
+        return e.step && e.step.toUpperCase().indexOf("REATTEMPT") !== -1;
+      }).length;
+
+      var stepper = document.createElement("div");
+      stepper.className = "oms-stepper";
+
+      var steps = document.createElement("div");
+      steps.className = "oms-steps";
+
+      OMS_STEPS_CANONICAL.forEach(function(stepName, idx) {
+        var ev = eventMap[stepName];
+        var step = document.createElement("div");
+
+        var cls = "oms-step";
+        if (idx < lastPassedIdx) cls += " step-passed";
+        else if (idx === lastPassedIdx) cls += " step-active";
+        if (ev && ev.delayed) cls += " step-delayed";
+        step.className = cls;
+
+        // Connector line (except last step)
+        if (idx < OMS_STEPS_CANONICAL.length - 1) {
+          var conn = document.createElement("div");
+          conn.className = "oms-step-connector";
+          step.appendChild(conn);
+        }
+
+        var dot = document.createElement("div");
+        dot.className = "oms-step-dot";
+        step.appendChild(dot);
+
+        var lbl = document.createElement("div");
+        lbl.className = "oms-step-label";
+        lbl.textContent = stepName;
+        step.appendChild(lbl);
+
+        if (ev && ev.at) {
+          var timeEl = document.createElement("div");
+          timeEl.className = "oms-step-time";
+          try {
+            var d = new Date(ev.at);
+            // "13 Feb · 06:54" — date next to time on the same line so the
+            // investigator can tell at a glance whether a step happened today
+            // vs an earlier visit. Mohan 2026-05-12.
+            var dateStr = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+            var timeStr = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+            timeEl.textContent = dateStr + " · " + timeStr;
+          } catch (e2) { timeEl.textContent = ""; }
+          step.appendChild(timeEl);
+
+          // Delay badge — only rendered when the event is past its SLA.
+          // Backend already returns ev.delayed (bool) + ev.sla_due. We
+          // compute the actual delay amount here from (ev.at - ev.sla_due)
+          // so the investigator sees magnitude, not just a flag.
+          if (ev.delayed) {
+            var delayTxt = formatDelay(ev.at, ev.sla_due);
+            if (delayTxt) {
+              var delayEl = document.createElement("div");
+              delayEl.className = "oms-step-delay";
+              delayEl.textContent = delayTxt;
+              step.appendChild(delayEl);
+            }
+          }
+        }
+
+        steps.appendChild(step);
+      });
+
+      stepper.appendChild(steps);
+      b.appendChild(stepper);
+
+      // Done-state one-liner
+      var doneTxt = events.length + " OMS events" +
+        (reattemptCount > 0 ? ", " + reattemptCount + " reattempt" : "") +
+        (delayedCount > 0 ? ", " + delayedCount + " delayed" : "");
+      setTextContent(document.getElementById("section-7-done-text"), doneTxt);
+    })
+    .catch(function(err) {
+      var b = _clearBody("section-7-body");
+      if (!b) return;
+      var msg = (err && err.status === 404)
+        ? "OMS timeline not found for this case."
+        : "OMS timeline unavailable" + (err && err.message ? ": " + err.message : ".");
+      b.appendChild(_makeHint(msg, "empty"));
+      console.warn("[case-page] section-7 fetch failed:", err);
+    });
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 8 — Tests ordered (PII-hashed by default)
+// Data: customer_name / customer_phone / tests_ordered are NOT in the current
+//       bootstrap payload (tests endpoint is C6 backlog). Until the backend
+//       exposes real PII fields, this section renders only what's verified
+//       (Request ID) plus em-dashes. No Reveal button is shown — we never
+//       write a PII access audit row when no real PII can be unmasked.
+//
+//       When the tests endpoint ships, restore the Reveal button +
+//       POST /v1/case/{queue_id}/reveal-pii audit flow with REAL values.
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection8 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-8");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = _clearBody("section-8-body");
+  if (!body) return;
+
+  var inlineRow = bootstrap && bootstrap.inline_row;
+
+  // Build the PII block
+  var piiBlock = document.createElement("div");
+  piiBlock.className = "pii-block";
+
+  // Header
+  var hdrRow = document.createElement("div");
+  hdrRow.className = "pii-header-row";
+
+  var lockIcon = document.createElement("span");
+  lockIcon.className = "pii-lock-icon";
+  lockIcon.textContent = "🔒";
+
+  var title = document.createElement("span");
+  title.className = "pii-title";
+  title.textContent = "Tests ordered · PII-hashed by default";
+
+  hdrRow.appendChild(lockIcon);
+  hdrRow.appendChild(title);
+  piiBlock.appendChild(hdrRow);
+
+  // Masked content block — show only Request ID (verified, non-PII).
+  // Customer name / phone / tests are not yet in bootstrap; show em-dashes
+  // rather than fabricating values from other fields.
+  var masked = document.createElement("div");
+  masked.className = "pii-masked-content";
+  masked.id = "section-8-pii-content";
+
+  var rows = [
+    { label: "Request ID",     plainVal: (inlineRow && inlineRow.request_id) || "—" },
+    { label: "Customer",       plainVal: "—" },
+    { label: "Phone",          plainVal: "—" },
+    { label: "Tests ordered",  plainVal: "—" }
+  ];
+
+  rows.forEach(function(r) {
+    var row = document.createElement("div");
+    row.className = "pii-row";
+    row.dataset.field = r.label;
+
+    var lbl = document.createElement("span");
+    lbl.className = "pii-row-label";
+    lbl.textContent = r.label;
+
+    var val = document.createElement("span");
+    val.className = "pii-row-value";
+    val.textContent = r.plainVal;
+
+    row.appendChild(lbl);
+    row.appendChild(val);
+    masked.appendChild(row);
+  });
+
+  piiBlock.appendChild(masked);
+
+  // No Reveal button. No PII audit write. When real customer fields land
+  // in bootstrap, restore the Reveal-and-audit flow with REAL values —
+  // never fabricate.
+  var note = document.createElement("div");
+  note.className = "pii-audit-note";
+  note.textContent =
+    "Tests panel — backend tests endpoint is backlog (C6 scope). " +
+    "No PII to unmask in current bootstrap.";
+  piiBlock.appendChild(note);
+
+  body.appendChild(piiBlock);
+
+  // Done-state one-liner
+  if (state === "done") {
+    setTextContent(document.getElementById("section-8-done-text"), "Tests section reviewed (PII fields pending C6)");
+  }
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 9 — Customer record (prior orders, async)
+// Fetch: GET /v1/case/{queue_id}/customer-record
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection9 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-9");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = _clearBody("section-9-body");
+  if (!body) return;
+
+  var qid = bootstrap && bootstrap.queue_id;
+  if (!qid) {
+    body.appendChild(_makeHint("No queue_id — cannot load customer record.", "empty"));
+    return;
+  }
+
+  body.appendChild(_makeHint("Loading customer record…", "loading"));
+
+  if (!window.api || !window.api.orch) {
+    _clearBody("section-9-body");
+    document.getElementById("section-9-body").appendChild(
+      _makeHint("API not ready — customer record unavailable.", "empty")
+    );
+    return;
+  }
+
+  window.api.orch("v1/case/" + encodeURIComponent(qid) + "/customer-record")
+    .then(function(resp) {
+      var b = _clearBody("section-9-body");
+      if (!b) return;
+
+      if (!resp) {
+        b.appendChild(_makeHint("Customer record not available.", "empty"));
+        return;
+      }
+
+      var card = document.createElement("div");
+      card.className = "customer-record-card";
+
+      // Header: title + risk pill (+ segment pill, pediatric/geriatric only)
+      var cardHdr = document.createElement("div");
+      cardHdr.className = "customer-record-header";
+
+      // Pull bootstrap-level patient_age + segment for the chip + age display.
+      var crBoot = (bootstrap && bootstrap.customer_record) || null;
+      var patientAge = crBoot ? crBoot.patient_age : null;
+      var segment    = crBoot ? crBoot.segment    : null;
+
+      // Title: "Customer record · N prior orders · age N" (or "· age —")
+      var cardTitle = document.createElement("span");
+      cardTitle.className = "customer-record-title";
+      var ageSuffix = (patientAge != null) ? (" · age " + patientAge) : " · age —";
+      cardTitle.textContent =
+        "Customer record · " + (resp.prior_orders_count || 0) + " prior orders" + ageSuffix;
+
+      var riskPill = document.createElement("span");
+      var riskCls = "risk-pill risk-pill-unknown";
+      var riskTxt = resp.risk_pill || "unknown";
+      if (riskTxt.toUpperCase().indexOf("LOW") !== -1) riskCls = "risk-pill risk-pill-low";
+      else if (riskTxt.toUpperCase().indexOf("HIGH") !== -1) riskCls = "risk-pill risk-pill-high";
+      riskPill.className = riskCls;
+      riskPill.textContent = riskTxt.toUpperCase() + " RISK";
+
+      cardHdr.appendChild(cardTitle);
+      cardHdr.appendChild(riskPill);
+
+      // Segment chip — only render for pediatric / geriatric (Mohan 2026-05-12:
+      // suppress Adult chip to reduce visual noise; null = no data → hide).
+      if (segment === "pediatric" || segment === "geriatric") {
+        var segPill = document.createElement("span");
+        segPill.className = "segment-pill " + segment;
+        segPill.textContent = segment.toUpperCase();
+        cardHdr.appendChild(segPill);
+      }
+
+      card.appendChild(cardHdr);
+
+      // LLM paraphrase text — G-7: textContent
+      if (resp.paraphrase_text) {
+        var para = document.createElement("div");
+        para.className = "customer-record-paraphrase";
+        para.textContent = resp.paraphrase_text;
+        card.appendChild(para);
+      }
+
+      // Stats row
+      var stats = document.createElement("div");
+      stats.className = "customer-record-stats";
+
+      function _crStat(label, value) {
+        var s = document.createElement("div");
+        s.className = "cr-stat";
+        var sl = document.createElement("span");
+        sl.className = "cr-stat-label";
+        sl.textContent = label;
+        var sv = document.createElement("span");
+        sv.className = "cr-stat-value";
+        sv.textContent = String(value != null ? value : "—");
+        s.appendChild(sl);
+        s.appendChild(sv);
+        return s;
+      }
+
+      stats.appendChild(_crStat("Prior orders", resp.prior_orders_count != null ? resp.prior_orders_count : "—"));
+      stats.appendChild(_crStat("Avg NPS", resp.avg_nps != null ? resp.avg_nps.toFixed(1) : "—"));
+      stats.appendChild(_crStat("Prior complaints", resp.prior_complaints_count != null ? resp.prior_complaints_count : "—"));
+      stats.appendChild(_crStat("First order", resp.first_order_at ? formatDate(resp.first_order_at) : "—"));
+
+      card.appendChild(stats);
+      b.appendChild(card);
+
+      if (resp.note) {
+        var noteEl = document.createElement("div");
+        noteEl.className = "fd-empty-state";
+        noteEl.style.marginTop = "8px";
+        noteEl.textContent = resp.note;
+        b.appendChild(noteEl);
+      }
+
+      // Done-state one-liner
+      var doneLine = resp.prior_orders_count + " prior orders" +
+        (resp.avg_nps != null ? " · avg NPS " + resp.avg_nps.toFixed(1) : "") +
+        " · " + (riskTxt.toUpperCase() + " RISK");
+      setTextContent(document.getElementById("section-9-done-text"), doneLine);
+    })
+    .catch(function(err) {
+      var b = _clearBody("section-9-body");
+      if (!b) return;
+      var msg = (err && err.status === 404)
+        ? "Customer record not found."
+        : "Customer record unavailable" + (err && err.message ? ": " + err.message : ".");
+      b.appendChild(_makeHint(msg, "empty"));
+      console.warn("[case-page] section-9 fetch failed:", err);
+    });
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 10 — FieldSpecialist profile (4 sub-sections: 10a, 10b, 10c, 10d)
+// 10a: bootstrap.specialist_profile_header (inline)
+// 10b: fetch /v1/specialist/{specialist_id}/peer-percentile
+// 10c: fetch /v1/specialist/{specialist_id}/prior-capas
+// 10d: fetch /v1/hub/{hub_id}/context?specialist_id=N
+// Note: hub_id is now in bootstrap (specialist_profile_header.hub_id, commit e88d111).
+//       The hub-context endpoint requires BOTH hub_id (path) AND specialist_id
+//       (query param) to call the specialist-360-api hub-context route. Both come
+//       from bootstrap.specialist_profile_header.
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection10 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-10");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = _clearBody("section-10-body");
+  if (!body) return;
+
+  // data = bootstrap.specialist_profile_header (SpecialistProfileHeader | null)
+  var header = data || (bootstrap && bootstrap.specialist_profile_header) || null;
+
+  // ─── 10a — Header card (inline, always available) ───
+  var s10aTitle = document.createElement("div");
+  s10aTitle.className = "s10-subsection-title";
+  s10aTitle.textContent = "FieldSpecialist Profile";
+  body.appendChild(s10aTitle);
+
+  var specialistCard = document.createElement("div");
+  specialistCard.className = "specialist-header-card";
+  body.appendChild(specialistCard);
+
+  if (header) {
+    var name = header.name || "Unknown FieldSpecialist";
+    var initials = name.split(" ").map(function(w) { return w[0] || ""; }).slice(0, 2).join("").toUpperCase() || "?";
+
+    var avatar = document.createElement("div");
+    avatar.className = "specialist-avatar-circle";
+    avatar.textContent = initials;
+
+    var metaBlock = document.createElement("div");
+    metaBlock.className = "specialist-header-meta";
+
+    var nameEl = document.createElement("div");
+    nameEl.className = "specialist-header-name";
+    nameEl.textContent = name + (header.emp_id ? " · E-" + header.emp_id : "");
+
+    var subEl = document.createElement("div");
+    subEl.className = "specialist-header-sub";
+    var subParts = [];
+    if (header.hub) subParts.push(header.hub);
+    if (header.city) subParts.push(header.city);
+    if (header.doj) subParts.push("DOJ " + header.doj);
+    if (header.tenure_days != null) subParts.push(formatTenure(header.tenure_days));
+    subEl.textContent = subParts.join(" · ");
+
+    metaBlock.appendChild(nameEl);
+    metaBlock.appendChild(subEl);
+
+    var activePill = document.createElement("span");
+    activePill.className = "specialist-active-pill";
+    activePill.textContent = (header.status || "unknown").toUpperCase();
+
+    var link360 = document.createElement("a");
+    link360.className = "specialist-360-link";
+    link360.target = "_blank";
+    link360.rel = "noopener noreferrer";
+    var empParam = header.emp_id ? encodeURIComponent(header.emp_id) : "";
+    // SUNSET 2026-05-16: specialist-360.html standalone page retired; deep-link to
+    // Vite dashboard FieldSpecialist 360 section. emp_id query param dropped — V2 search
+    // within the section handles lookup. TODO: pass emp_id via hash param once
+    // E1Search supports it.
+    link360.href = "/dashboard/v2/#e1";
+    link360.textContent = "Open in FieldSpecialist 360 ↗";
+
+    specialistCard.appendChild(avatar);
+    specialistCard.appendChild(metaBlock);
+    specialistCard.appendChild(activePill);
+    specialistCard.appendChild(link360);
+  } else {
+    var noHdr = document.createElement("div");
+    noHdr.className = "fd-empty-state";
+    noHdr.textContent = "FieldSpecialist profile header not available.";
+    specialistCard.appendChild(noHdr);
+  }
+
+  // ─── 10a' — Pediatric/Geriatric 90d exposure mini-strip (Phase B) ───
+  // Hidden when both pediatric.draws AND geriatric.draws are null/0 to avoid noise.
+  // Phase A populates specialist-360 /segments; Phase B renders placeholders.
+  var segExposure = header && header.segment_exposure_90d;
+  if (segExposure) {
+    var ped = segExposure.pediatric;
+    var ger = segExposure.geriatric;
+    var pedDraws = ped ? ped.draws : null;
+    var gerDraws = ger ? ger.draws : null;
+    var pedEmpty = (pedDraws == null || pedDraws === 0);
+    var gerEmpty = (gerDraws == null || gerDraws === 0);
+    if (!(pedEmpty && gerEmpty)) {
+      var strip = document.createElement("div");
+      strip.className = "segment-exposure-strip";
+
+      function _segRow(name, label, stats) {
+        var row = document.createElement("div");
+        row.className = "segment-exposure-row " + name;
+
+        var lbl = document.createElement("span");
+        lbl.className = "seg-label";
+        lbl.textContent = label;
+        row.appendChild(lbl);
+
+        var meta = document.createElement("span");
+        var hasDraws = stats && stats.draws != null;
+        var hasVpp   = stats && stats.vpp_pct != null;
+        var drawsTxt = hasDraws ? (stats.draws + " draws") : "— draws";
+        var vppTxt   = hasVpp ? ("VPP " + stats.vpp_pct + "%") : "VPP —%";
+        meta.textContent = "90d · " + drawsTxt + " · " + vppTxt;
+        if (!hasDraws && !hasVpp) {
+          meta.className = "seg-muted";
+        }
+        row.appendChild(meta);
+        return row;
+      }
+
+      strip.appendChild(_segRow("pediatric", "Pediatric", ped));
+      strip.appendChild(_segRow("geriatric", "Geriatric", ger));
+      body.appendChild(strip);
+    }
+  }
+
+  // ─── 10b — 8-chip flat-number KPI strip (Mohan 2026-05-12) ───
+  // Replaces the 3-chip percentile bars. 6 chips wire to /profile-metrics
+  // (NPS / VPP / on-time × 90d+lifetime), 2 chips to /peer-percentile
+  // (Late arrivals + Penalty events, last 30d). No dots, no bars.
+  var s10bTitle = document.createElement("div");
+  s10bTitle.className = "s10-subsection-title";
+  s10bTitle.textContent = "FieldSpecialist 360 · KPIs";
+  body.appendChild(s10bTitle);
+
+  var ppContainer = document.createElement("div");
+  ppContainer.id = "section-10-peer-percentile";
+  ppContainer.appendChild(_makeHint("Loading KPIs…", "loading"));
+  body.appendChild(ppContainer);
+
+  // ─── 10c — Penalties · last 90 days (replaces dead "Prior CAPAs" link) ───
+  // Old version linked to /dashboard/06-capa-detail.html (404). Renamed and
+  // re-wired to /v1/specialist/{id}/violations (penalty.event, 90d window).
+  var s10cTitle = document.createElement("div");
+  s10cTitle.className = "s10-subsection-title";
+  s10cTitle.textContent = "Penalties · Last 90 Days";
+  body.appendChild(s10cTitle);
+
+  var capaContainer = document.createElement("div");
+  capaContainer.id = "section-10-capas";
+  capaContainer.appendChild(_makeHint("Loading penalties…", "loading"));
+  body.appendChild(capaContainer);
+
+  // ─── 10d — Hub context (async, requires hub_id) ───
+  var s10dTitle = document.createElement("div");
+  s10dTitle.className = "s10-subsection-title";
+  s10dTitle.textContent = "Hub Context";
+  body.appendChild(s10dTitle);
+
+  var hubContainer = document.createElement("div");
+  hubContainer.id = "section-10-hub";
+  hubContainer.appendChild(_makeHint("Loading hub context…", "loading"));
+  body.appendChild(hubContainer);
+
+  // ─── Async fetches (10b + 10c) — need specialist_id ───
+  // specialist_id from bootstrap.queue's specialist_id field (in callback_queue)
+  // The bootstrap doesn't carry specialist_id directly in SpecialistProfileHeader but
+  // it lives on the case_header.specialist path (no numeric id there) or inline on
+  // the queue row. We look in bootstrap directly.
+  var specialistId = bootstrap && bootstrap.specialist_id;
+  // Fallback: see if inline_row or case_header carry it (not in schema; best-effort)
+  if (!specialistId && bootstrap && bootstrap.case_header && bootstrap.case_header.specialist_id) {
+    specialistId = bootstrap.case_header.specialist_id;
+  }
+
+  if (!specialistId && header && header.emp_id) {
+    // emp_id is a string like "EMD-1234"; numeric specialist_id is different.
+    // We cannot resolve this without a fetch. Show a graceful notice.
+  }
+
+  var qid = bootstrap && bootstrap.queue_id;
+
+  // ── §10b 8-chip flat-number KPI strip (Mohan 2026-05-12) ───────────────
+  // Six chips fan in from /profile-metrics (NPS / VPP / on-time × 90d+lifetime),
+  // two chips from /peer-percentile (Late arrivals + Penalty events, 30d).
+  // We fetch both in parallel and render into the same kpi-strip grid as soon
+  // as each resolves. Empty chips render "—" rather than blocking on the
+  // slower of the two responses (Mohan 2026-05-12).
+  if (specialistId && window.api && window.api.orch) {
+    var ppEl = document.getElementById("section-10-peer-percentile");
+    if (ppEl) {
+      while (ppEl.firstChild) ppEl.removeChild(ppEl.firstChild);
+
+      var kpiStrip = document.createElement("div");
+      kpiStrip.className = "kpi-strip";
+      ppEl.appendChild(kpiStrip);
+
+      // Pre-create 8 chips by id so the two fetch handlers can fill them
+      // independently. Each starts as "—" + "loading…" sub-line.
+      var kpiChipDefs = [
+        { id: "kpi-nps-90d",         label: "Avg NPS · 90d",            source: "profile" },
+        { id: "kpi-nps-lifetime",    label: "Avg NPS · Lifetime",       source: "profile" },
+        { id: "kpi-vpp-90d",         label: "VPP Painful /1000 · 90d",  source: "profile" },
+        { id: "kpi-vpp-lifetime",    label: "VPP Painful /1000 · Lifetime", source: "profile" },
+        { id: "kpi-ontime-90d",      label: "On-Time % · 90d",          source: "profile" },
+        { id: "kpi-ontime-lifetime", label: "On-Time % · Lifetime",     source: "profile" },
+        { id: "kpi-late-30d",        label: "Late Arrivals · 30d",      source: "peer"    },
+        { id: "kpi-penalty-30d",     label: "Penalty Events · 30d",     source: "peer"    },
+      ];
+
+      kpiChipDefs.forEach(function(def) {
+        var chip = document.createElement("div");
+        chip.className = "kpi-chip";
+        chip.id = def.id;
+
+        var lbl = document.createElement("div");
+        lbl.className = "kpi-chip-label";
+        lbl.textContent = def.label;
+        chip.appendChild(lbl);
+
+        var val = document.createElement("div");
+        val.className = "kpi-chip-value kpi-empty";
+        val.textContent = "—";
+        chip.appendChild(val);
+
+        var sub = document.createElement("div");
+        sub.className = "kpi-chip-sub";
+        sub.textContent = "loading…";
+        chip.appendChild(sub);
+
+        kpiStrip.appendChild(chip);
+      });
+
+      // Tiny helper — locate the value + sub inside a chip and overwrite them.
+      // We never use innerHTML; everything is textContent (G-7).
+      function _setChip(chipId, value, subText) {
+        var chip = document.getElementById(chipId);
+        if (!chip) return;
+        var valEl = chip.querySelector(".kpi-chip-value");
+        var subEl = chip.querySelector(".kpi-chip-sub");
+        if (valEl) {
+          if (value == null || value === "" || value === "—") {
+            valEl.className = "kpi-chip-value kpi-empty";
+            valEl.textContent = "—";
+          } else {
+            valEl.className = "kpi-chip-value";
+            valEl.textContent = String(value);
+          }
+        }
+        if (subEl) subEl.textContent = subText || "";
+      }
+
+      // ─── Fetch chips 1-6 from /v1/specialist/{id}/profile-metrics ───
+      window.api.orch("v1/specialist/" + encodeURIComponent(specialistId) + "/profile-metrics")
+        .then(function(resp) {
+          if (!resp) {
+            ["kpi-nps-90d","kpi-nps-lifetime","kpi-vpp-90d","kpi-vpp-lifetime",
+             "kpi-ontime-90d","kpi-ontime-lifetime"].forEach(function(id) {
+              _setChip(id, null, "no data");
+            });
+            return;
+          }
+          // Avg NPS (uses nps_p50 as proxy — case-page spec, locked Mohan 2026-05-12)
+          var draws90 = resp.draw_count_90d != null ? (resp.draw_count_90d + " draws · 90d") : "";
+          var drawsLt = resp.draw_count_lifetime != null ? (resp.draw_count_lifetime + " draws · lifetime") : "";
+          _setChip("kpi-nps-90d",
+            resp.nps_p50_90d != null ? resp.nps_p50_90d.toFixed(1) : null,
+            draws90
+          );
+          _setChip("kpi-nps-lifetime",
+            resp.nps_p50_lifetime != null ? resp.nps_p50_lifetime.toFixed(1) : null,
+            drawsLt
+          );
+          // VPP painful per 1000 — safety metric, lower is better
+          _setChip("kpi-vpp-90d",
+            resp.vpp_painful_per_1000_90d != null ? resp.vpp_painful_per_1000_90d.toFixed(1) : null,
+            "lower is better"
+          );
+          _setChip("kpi-vpp-lifetime",
+            resp.vpp_painful_per_1000_lifetime != null ? resp.vpp_painful_per_1000_lifetime.toFixed(1) : null,
+            "lower is better"
+          );
+          // On-time %
+          _setChip("kpi-ontime-90d",
+            resp.ontime_pct_90d != null ? (resp.ontime_pct_90d.toFixed(1) + "%") : null,
+            ""
+          );
+          _setChip("kpi-ontime-lifetime",
+            resp.ontime_pct_lifetime != null ? (resp.ontime_pct_lifetime.toFixed(1) + "%") : null,
+            ""
+          );
+        })
+        .catch(function(err) {
+          ["kpi-nps-90d","kpi-nps-lifetime","kpi-vpp-90d","kpi-vpp-lifetime",
+           "kpi-ontime-90d","kpi-ontime-lifetime"].forEach(function(id) {
+            _setChip(id, null, (err && err.status === 404) ? "no profile" : "unavailable");
+          });
+          console.warn("[case-page] section-10b profile-metrics fetch failed:", err);
+        });
+
+      // ─── Fetch chips 7-8 from /v1/specialist/{id}/peer-percentile ───
+      // Uses metrics.late_arrivals_30d.value and metrics.penalty_events_30d.value.
+      // Sub-line shows the hub-median context when available (peer_avg).
+      window.api.orch("v1/specialist/" + encodeURIComponent(specialistId) + "/peer-percentile")
+        .then(function(resp) {
+          if (!resp || !resp.metrics) {
+            _setChip("kpi-late-30d", null, "no data");
+            _setChip("kpi-penalty-30d", null, "no data");
+            return;
+          }
+          var la = resp.metrics.late_arrivals_30d || {};
+          var pe = resp.metrics.penalty_events_30d || {};
+          _setChip("kpi-late-30d",
+            la.value != null ? la.value : null,
+            la.peer_avg != null ? ("hub median: " + la.peer_avg.toFixed(1)) : "vs city cohort"
+          );
+          _setChip("kpi-penalty-30d",
+            pe.value != null ? pe.value : null,
+            pe.peer_avg != null ? ("hub median: " + pe.peer_avg.toFixed(1)) : "vs city cohort"
+          );
+        })
+        .catch(function(err) {
+          // 404 = absent from peer_percentile_30d MV (no 30d activity). Render
+          // "0" rather than "unavailable" — explicit zero is more useful here.
+          var subText = (err && err.status === 404) ? "no 30d activity" : "unavailable";
+          _setChip("kpi-late-30d", null, subText);
+          _setChip("kpi-penalty-30d", null, subText);
+          console.warn("[case-page] section-10b peer-percentile fetch failed:", err);
+        });
+    }
+
+    // ─── §10c penalties list — replaces dead "Prior CAPAs" link ───
+    // Wires to /v1/specialist/{id}/violations (90d window). Old version linked
+    // to /dashboard/06-capa-detail.html which 404s; now we render the
+    // penalties inline as a table.
+    window.api.orch("v1/specialist/" + encodeURIComponent(specialistId) + "/violations?since_days=90")
+      .then(function(resp) {
+        var c = document.getElementById("section-10-capas");
+        if (!c) return;
+        while (c.firstChild) c.removeChild(c.firstChild);
+
+        var violations = (resp && resp.violations) || [];
+        var totalPenaltyRs = violations.reduce(function(acc, v) {
+          return acc + (v.penalty_rs || 0);
+        }, 0);
+        var totalPoints = violations.reduce(function(acc, v) {
+          return acc + (v.points || 0);
+        }, 0);
+
+        // Header row — FieldSpecialist name + roll-up totals.
+        var hdr = document.createElement("div");
+        hdr.className = "prior-capas-header";
+        var hdrTitle = document.createElement("span");
+        hdrTitle.className = "prior-capas-title";
+        var emName = (header && header.name) || "this FieldSpecialist";
+        hdrTitle.textContent = emName + " · last " + (resp && resp.window_days || 90) + " days";
+        hdr.appendChild(hdrTitle);
+        if (violations.length > 0) {
+          var sumPill = document.createElement("span");
+          sumPill.className = "open-capas-pill";
+          sumPill.textContent = violations.length + " · " + totalPoints + " pts · ₹" + totalPenaltyRs;
+          hdr.appendChild(sumPill);
+        }
+        c.appendChild(hdr);
+
+        if (violations.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "penalties-empty";
+          empty.textContent = "No penalties in the last " + (resp && resp.window_days || 90) + " days.";
+          c.appendChild(empty);
+        } else {
+          var tbl = document.createElement("table");
+          tbl.className = "penalties-table";
+          var thead = document.createElement("thead");
+          var thr = document.createElement("tr");
+          ["Date","Reason","Category","Type","Points","₹ Penalty"].forEach(function(h) {
+            var th = document.createElement("th");
+            th.textContent = h;
+            thr.appendChild(th);
+          });
+          thead.appendChild(thr);
+          tbl.appendChild(thead);
+
+          var tbody = document.createElement("tbody");
+          violations.forEach(function(v) {
+            var tr = document.createElement("tr");
+            var tdDate = document.createElement("td");
+            tdDate.textContent = v.penalty_date || "—";
+            tr.appendChild(tdDate);
+
+            var tdReason = document.createElement("td");
+            tdReason.textContent = v.reason || "(no reason)";
+            tr.appendChild(tdReason);
+
+            var tdCat = document.createElement("td");
+            tdCat.textContent = v.category || "—";
+            tr.appendChild(tdCat);
+
+            var tdType = document.createElement("td");
+            tdType.textContent = v.issue_type || "—";
+            tr.appendChild(tdType);
+
+            var tdPts = document.createElement("td");
+            tdPts.className = "pen-points";
+            tdPts.textContent = v.points != null ? String(v.points) : "—";
+            tr.appendChild(tdPts);
+
+            var tdRs = document.createElement("td");
+            tdRs.className = "pen-rs";
+            tdRs.textContent = v.penalty_rs != null ? ("₹" + v.penalty_rs) : "—";
+            tr.appendChild(tdRs);
+
+            tbody.appendChild(tr);
+          });
+          tbl.appendChild(tbody);
+          c.appendChild(tbl);
+        }
+
+        setTextContent(document.getElementById("section-10-done-text"),
+          violations.length + " penalties · ₹" + totalPenaltyRs + " · " + totalPoints + " pts"
+        );
+      })
+      .catch(function(err) {
+        var c = document.getElementById("section-10-capas");
+        if (!c) return;
+        while (c.firstChild) c.removeChild(c.firstChild);
+        c.appendChild(_makeHint(
+          "Penalties unavailable" + (err && err.message ? ": " + err.message : "."),
+          "empty"
+        ));
+        console.warn("[case-page] section-10c violations fetch failed:", err);
+      });
+
+  } else {
+    // No specialist_id in bootstrap — show graceful empty states for both panels.
+    var ppC = document.getElementById("section-10-peer-percentile");
+    if (ppC) {
+      while (ppC.firstChild) ppC.removeChild(ppC.firstChild);
+      ppC.appendChild(_makeHint(
+        specialistId ? "API not ready — KPIs unavailable." : "FieldSpecialist ID not in bootstrap — KPIs require a backend fetch.",
+        "empty"
+      ));
+    }
+    var capaC = document.getElementById("section-10-capas");
+    if (capaC) {
+      while (capaC.firstChild) capaC.removeChild(capaC.firstChild);
+      capaC.appendChild(_makeHint(
+        specialistId ? "API not ready — penalties unavailable." : "FieldSpecialist ID not in bootstrap — penalties require a backend fetch.",
+        "empty"
+      ));
+    }
+  }
+
+  // Fetch 10d — Hub context.
+  // hub_id is now in bootstrap (specialist_profile_header.hub_id, shipped commit e88d111).
+  // Endpoint: GET /v1/hub/{hub_id}/context?specialist_id=N — returns hub_name + narrative.
+  var hC = document.getElementById("section-10-hub");
+  if (hC) {
+    while (hC.firstChild) hC.removeChild(hC.firstChild);
+
+    var hubName = (header && header.hub) || (bootstrap && bootstrap.inline_row && bootstrap.inline_row.hub) || null;
+    var hubId   = (header && header.hub_id != null) ? header.hub_id : null;
+
+    if (hubId && specialistId && window.api && window.api.orch) {
+      // Render the card scaffolding with a loading hint; replace text on resolve.
+      var hubCard = document.createElement("div");
+      hubCard.className = "hub-context-subcard";
+
+      var hubHdr = document.createElement("div");
+      hubHdr.className = "hub-context-header";
+
+      var hubTitleEl = document.createElement("span");
+      hubTitleEl.className = "hub-context-title";
+      hubTitleEl.textContent = hubName || ("Hub " + hubId);
+
+      var hubPill = document.createElement("span");
+      hubPill.className = "hub-context-pill";
+      hubPill.textContent = "CONTEXT";
+
+      hubHdr.appendChild(hubTitleEl);
+      hubHdr.appendChild(hubPill);
+      hubCard.appendChild(hubHdr);
+
+      var hubTxtEl = document.createElement("div");
+      hubTxtEl.className = "hub-context-text";
+      hubTxtEl.id = "section-10d-text";
+      hubTxtEl.textContent = "Loading hub context…";
+      hubCard.appendChild(hubTxtEl);
+
+      var leaderLink = document.createElement("a");
+      leaderLink.className = "hub-leaderboard-link";
+      leaderLink.textContent = "See Hub Leaderboard →";
+      leaderLink.href = "/dashboard/07-leaderboard-v4.html?hub=" + encodeURIComponent(hubName || ("Hub " + hubId));
+      leaderLink.target = "_blank";
+      leaderLink.rel = "noopener noreferrer";
+      hubCard.appendChild(leaderLink);
+
+      hC.appendChild(hubCard);
+
+      // Fetch the real hub narrative.
+      window.api.orch(
+        "v1/hub/" + encodeURIComponent(hubId) + "/context?specialist_id=" + encodeURIComponent(specialistId)
+      ).then(function(resp) {
+        var resolvedName = (resp && resp.hub_name) || hubName || ("Hub " + hubId);
+        setTextContent(hubTitleEl, resolvedName);
+        setTextContent(
+          document.getElementById("section-10d-text"),
+          (resp && resp.context_text) || "(hub narrative unavailable)"
+        );
+        if (resp && resp.leaderboard_url) {
+          leaderLink.href = resp.leaderboard_url;
+        }
+        // Update Section 10 done summary with resolved hub name.
+        var currentDone = document.getElementById("section-10-done-text");
+        if (currentDone && currentDone.textContent) {
+          setTextContent(currentDone, currentDone.textContent + " · hub: " + resolvedName);
+        } else if (currentDone) {
+          setTextContent(currentDone, "Hub: " + resolvedName);
+        }
+      }).catch(function(err) {
+        var msg;
+        if (err && err.status === 404) {
+          msg = "Hub context not available for this FieldSpecialist.";
+        } else if (err && err.status === 503) {
+          msg = "FieldSpecialist-360 upstream unavailable — hub context not loaded.";
+        } else {
+          msg = "Hub context unavailable" + (err && err.message ? ": " + err.message : ".");
+        }
+        setTextContent(document.getElementById("section-10d-text"), msg);
+        console.warn("[case-page] section-10d fetch failed:", err);
+      });
+
+    } else {
+      // No hub_id (FieldSpecialist without hub assignment or bootstrap incomplete).
+      var noHub = document.createElement("div");
+      noHub.className = "fd-empty-state";
+      noHub.textContent = hubName
+        ? "Hub: " + hubName + " — narrative unavailable (hub_id missing from profile)."
+        : "Hub not identified for this FieldSpecialist.";
+      hC.appendChild(noHub);
+    }
+  }
+
+  // Initial done-state one-liner (will be updated by async fetches)
+  if (state === "done") {
+    var headerName = (header && header.name) || "FieldSpecialist";
+    setTextContent(document.getElementById("section-10-done-text"),
+      headerName + " profile reviewed"
+    );
+  }
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 11 renderer — "Ready to call customer >" gating button
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * renderSection11 — Section 11 gate: transition case_intake_done → ready_to_call.
+ *
+ * States:
+ *   pending — should not reach here from the backend (always active for eligible cases)
+ *   active  — brand-orange CTA "Ready to call customer >" button; clicking POSTs the transition
+ *   done    — compact one-liner "✓ Ready to call · <timestamp>"
+ *
+ * G-6: backend is source of truth; we NEVER set state=done locally.
+ *       Button click re-fetches section_states from response and re-dispatches
+ *       applyBootstrapPayload with the patched payload.
+ * G-7: no innerHTML with user content anywhere in this function.
+ *
+ * @param {null} data           — always null (no bootstrap data for Section 11)
+ * @param {"pending"|"active"|"done"} state
+ * @param {Object} bootstrap    — full CaseBootstrapResponse
+ */
+window.renderSection11 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-11");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = document.getElementById("section-11-body");
+  if (!body) return;
+  // Idempotent clear
+  while (body.firstChild) body.removeChild(body.firstChild);
+
+  var qid = bootstrap && bootstrap.queue_id;
+
+  // ── done state: compact one-liner ──────────────────────────────────────────
+  if (state === "done") {
+    var doneEl = document.createElement("div");
+    doneEl.className = "s11-done-line";
+
+    var checkEl = document.createElement("span");
+    checkEl.className = "s11-done-check";
+    checkEl.textContent = "✓ Ready to call";
+
+    doneEl.appendChild(checkEl);
+    body.appendChild(doneEl);
+
+    setTextContent(document.getElementById("section-11-done-text"),
+      "Stage-2 review complete — call initiated");
+    return;
+  }
+
+  // ── pending state: locked hint ─────────────────────────────────────────────
+  if (state === "pending") {
+    var pendingEl = document.createElement("div");
+    pendingEl.className = "s11-pending-hint";
+    pendingEl.textContent = "Complete Sections 2–10 review before marking ready to call.";
+    body.appendChild(pendingEl);
+    return;
+  }
+
+  // ── active state: brand-orange CTA button ────────────────────────────────────
+  var wrapper = document.createElement("div");
+  wrapper.className = "s11-active-wrapper";
+
+  var hint = document.createElement("p");
+  hint.className = "s11-active-hint";
+  hint.textContent =
+    "You have reviewed the customer signal, FieldSpecialist profile, and order context. " +
+    "Click below to confirm you are ready to call the customer.";
+  wrapper.appendChild(hint);
+
+  var btn = document.createElement("button");
+  btn.className = "btn-cta-orange s11-cta-btn";
+  btn.type = "button";
+  btn.textContent = "Ready to call customer ›";  // ›
+  btn.setAttribute("aria-label", "Mark case as ready to call customer");
+
+  // ── Button click handler ───────────────────────────────────────────────────
+  btn.addEventListener("click", function() {
+    if (!qid) {
+      showPageStatus("Cannot transition: queue_id missing.", "error");
+      return;
+    }
+    if (!window.api || !window.api.orch) {
+      showPageStatus("API helper not ready — refresh the page.", "error");
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Marking ready…";
+    showPageStatus("Transitioning to ready_to_call…", "loading");
+
+    // POST /v1/case/{queue_id}/ready-to-call
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/ready-to-call", {
+      method: "POST",
+    })
+      .then(function(resp) {
+        showPageStatus(null, "ok");
+        // G-6: backend returns refreshed section_states — patch into BOOTSTRAP
+        // and re-dispatch the full render loop.
+        if (BOOTSTRAP && resp && resp.section_states) {
+          var patched = Object.assign({}, BOOTSTRAP, {
+            section_states: resp.section_states,
+          });
+          applyBootstrapPayload(patched);
+        } else {
+          // Fallback: full re-fetch
+          fetchBootstrap(qid).then(applyBootstrapPayload).catch(function(e) {
+            console.warn("[s11] fallback re-fetch failed:", e.message || e);
+          });
+        }
+      })
+      .catch(function(err) {
+        // 409 = illegal transition (already done, or bad state)
+        // err.status + err.body are set by orchFetch on non-2xx responses
+        var msg;
+        if (err && err.status === 409) {
+          msg = "Transition not allowed in current state (409). Refresh to see latest case status.";
+        } else if (err && err.body) {
+          // Attempt to extract FastAPI detail string from JSON body
+          try {
+            var parsed = JSON.parse(err.body);
+            msg = "Cannot mark ready to call: " + (parsed.detail || err.message || String(err));
+          } catch (_) {
+            msg = "Failed to mark ready to call: " + (err.message || String(err));
+          }
+        } else {
+          msg = "Failed to mark ready to call: " + (err && (err.message || err.status) || "unknown error");
+        }
+        showPageStatus(msg, "error");
+        // Re-enable button so the investigator can retry (in case it was a transient error)
+        btn.disabled = false;
+        btn.textContent = "Ready to call customer ›";
+      });
+  });
+
+  wrapper.appendChild(btn);
+  body.appendChild(wrapper);
+
+  setTextContent(document.getElementById("section-11-done-text"),
+    "Stage-2 review complete — call initiated");
+};
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 12 renderer — S3 URL paste + STT chain progress
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * renderSection12 — Stage 3 S3 URL paste, STT + paraphrase progress.
+ *
+ * States:
+ *   pending — locked; Section 11 not yet done.
+ *   active  — URL input field + "Attach recording" button.
+ *             Sub-states while polling (recording_stage from bootstrap):
+ *               null / undefined  → show URL input form
+ *               'fetching_audio'  → "Fetching audio…" spinner
+ *               'transcribing'    → "Transcribing…" spinner
+ *               'transcribed'     → "Paraphrasing…" spinner (transitioning)
+ *               'paraphrasing'    → "Paraphrasing…" spinner
+ *               'failed_*'        → error hint + re-paste form
+ *   done    — compact "✓ Recording attached · <transcribed_at>" one-liner.
+ *             Section 13 picks up the transcript from the DB.
+ *
+ * S3 URL allowlist regex (must match src/workers/cdr_import.py:S3_URL_ALLOWLIST_PATTERN
+ * and src/services/voc_orchestrator/routes/recording.py:S3_URL_ALLOWLIST_PATTERN):
+ *   ^https://s3\.ap-south-1\.amazonaws\.com/3m-pu\.TelephonyProvider\.com/NorthstarOps/.*\.mp3$
+ *
+ * Guards:
+ *   G-6: backend is source of truth — never locally advance to 'done'.
+ *        On submit, immediately switch to 2s fast-poll on /v1/case/{queue_id}.
+ *        On recording_stage='done' from server, full reload triggers re-render.
+ *   G-7: NO innerHTML with user-provided content anywhere in this function.
+ *
+ * @param {null} data           — always null (no bootstrap data for Section 12)
+ * @param {"pending"|"active"|"done"} state
+ * @param {Object} bootstrap    — full CaseBootstrapResponse
+ */
+window.renderSection12 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-12");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = document.getElementById("section-12-body");
+  if (!body) return;
+  // Idempotent clear
+  while (body.firstChild) body.removeChild(body.firstChild);
+
+  var qid = bootstrap && bootstrap.queue_id;
+
+  // ── S3 URL allowlist regex (must match backend constants — G-guard: both locations) ──
+  var _S3_URL_RE = /^https:\/\/s3\.ap-south-1\.amazonaws\.com\/3m-pu\.TelephonyProvider\.com\/NorthstarOps\/.*\.mp3$/;
+
+  // ── done state: compact one-liner ─────────────────────────────────────────
+  if (state === "done") {
+    var doneEl = document.createElement("div");
+    doneEl.className = "s12-done-line";
+
+    var checkEl = document.createElement("span");
+    checkEl.className = "s12-done-check";
+    checkEl.textContent = "✓ Recording attached";
+    doneEl.appendChild(checkEl);
+    body.appendChild(doneEl);
+
+    setTextContent(document.getElementById("section-12-done-text"),
+      "Recording transcribed and paraphrased — call content available in Section 13");
+    return;
+  }
+
+  // ── pending state: locked hint ─────────────────────────────────────────────
+  if (state === "pending") {
+    var pendingEl = document.createElement("div");
+    pendingEl.className = "s12-pending-hint";
+    pendingEl.textContent = "Click ‘Ready to call customer ›’ in Section 11 first.";
+    body.appendChild(pendingEl);
+    return;
+  }
+
+  // ── active state ───────────────────────────────────────────────────────────
+  // Check sub-state from recording_stage (mid-chain reload recovery — migration 024).
+  var recStage = bootstrap && bootstrap.inline_row && undefined;  // not in inline_row
+  // recording_stage is not surfaced directly in bootstrap (it's in the queue row).
+  // The backend returns it inside section_states logic but not as a top-level field.
+  // To get the current stage we read the data attribute we set on the section element
+  // during a prior render, OR we use the section_states key "12" == "active" + detect
+  // if we are already in a poll.  For Stage 3 we instead read a data-recording-stage
+  // attribute that we stamp on the section element after each poll.
+
+  // Resolve recording_stage from bootstrap via a custom approach:
+  // The _recording_stage is not currently in CaseBootstrapResponse top-level.
+  // We expose it via a data- attribute on the section element (set by us on prior render).
+  var existingStage = sectionEl.getAttribute("data-recording-stage") || null;
+
+  // Determine which sub-view to show
+  var isChainRunning = (
+    existingStage === "fetching_audio" ||
+    existingStage === "transcribing" ||
+    existingStage === "transcribed" ||
+    existingStage === "paraphrasing"
+  );
+  var isFailed = existingStage && existingStage.indexOf("failed_") === 0;
+
+  if (isChainRunning) {
+    // ── Chain in progress: show spinner + stage label ──────────────────────
+    _renderS12Progress(body, existingStage);
+    // Fast poll is already running (started on submit or on reload detection).
+    // _ensureS12FastPoll will restart it if needed.
+    _ensureS12FastPoll(qid);
+    return;
+  }
+
+  // ── URL input form (fresh attach or retry after failure) ──────────────────
+  var wrapper = document.createElement("div");
+  wrapper.className = "s12-form-wrapper";
+
+  if (isFailed) {
+    var errBanner = document.createElement("div");
+    errBanner.className = "s12-error-banner";
+    errBanner.textContent =
+      "Recording chain failed (" + existingStage + "). "
+      + "Paste the correct S3 URL below and retry.";
+    wrapper.appendChild(errBanner);
+  }
+
+  var hint = document.createElement("p");
+  hint.className = "s12-form-hint";
+  hint.textContent =
+    "After the call, open the TelephonyProvider admin dashboard, copy the recording S3 URL, "
+    + "and paste it below. The system will transcribe and summarise the call automatically.";
+  wrapper.appendChild(hint);
+
+  var inputRow = document.createElement("div");
+  inputRow.className = "s12-input-row";
+
+  var urlInput = document.createElement("input");
+  urlInput.type = "text";
+  urlInput.className = "s12-url-input";
+  urlInput.placeholder = "https://s3.ap-south-1.amazonaws.com/3m-pu.TelephonyProvider.com/NorthstarOps/…";
+  urlInput.setAttribute("aria-label", "TelephonyProvider recording S3 URL");
+  urlInput.setAttribute("spellcheck", "false");
+  urlInput.setAttribute("autocomplete", "off");
+  inputRow.appendChild(urlInput);
+
+  var attachBtn = document.createElement("button");
+  attachBtn.type = "button";
+  attachBtn.className = "btn-primary s12-attach-btn";
+  attachBtn.textContent = "Attach recording";
+  attachBtn.setAttribute("aria-label", "Attach recording");
+  inputRow.appendChild(attachBtn);
+
+  wrapper.appendChild(inputRow);
+
+  var validationMsg = document.createElement("div");
+  validationMsg.className = "s12-validation-msg";
+  validationMsg.style.display = "none";
+  wrapper.appendChild(validationMsg);
+
+  body.appendChild(wrapper);
+
+  // ── Submit handler ─────────────────────────────────────────────────────────
+  function _submit() {
+    var s3url = (urlInput.value || "").trim();
+
+    // Client-side pre-validate: same regex as backend S3_URL_ALLOWLIST_PATTERN.
+    if (!s3url) {
+      validationMsg.style.display = "";
+      validationMsg.textContent = "Please paste the TelephonyProvider S3 recording URL.";
+      return;
+    }
+    if (!_S3_URL_RE.test(s3url)) {
+      validationMsg.style.display = "";
+      validationMsg.textContent =
+        "URL must match: https://s3.ap-south-1.amazonaws.com/3m-pu.TelephonyProvider.com/NorthstarOps/….mp3";
+      return;
+    }
+    validationMsg.style.display = "none";
+
+    if (!window.api || !window.api.orch) {
+      showPageStatus("API helper not ready — refresh the page.", "error");
+      return;
+    }
+
+    attachBtn.disabled = true;
+    attachBtn.textContent = "Attaching…";
+    urlInput.disabled = true;
+    showPageStatus("Sending recording URL…", "loading");
+
+    // POST /v1/case/{queue_id}/attach-recording
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/attach-recording", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ s3_url: s3url }),
+    })
+      .then(function(resp) {
+        // 202 Accepted: chain dispatched.
+        // Stamp data-recording-stage on the section element for mid-chain reload recovery.
+        var stage = (resp && resp.recording_stage) || "fetching_audio";
+        sectionEl.setAttribute("data-recording-stage", stage);
+
+        // Switch to fast 2s poll (G-6: backend is truth; never locally advance state).
+        _startS12FastPoll(qid);
+        showPageStatus(null, "ok");
+
+        // Re-render this section to show spinner immediately.
+        _renderS12Progress(body, stage);
+      })
+      .catch(function(err) {
+        attachBtn.disabled = false;
+        attachBtn.textContent = "Attach recording";
+        urlInput.disabled = false;
+
+        var msg;
+        if (err && err.status === 400) {
+          try {
+            var parsed = JSON.parse(err.body || "{}");
+            msg = "Invalid URL: " + (parsed.detail || "does not match TelephonyProvider pattern.");
+          } catch (_) {
+            msg = "Invalid recording URL (400).";
+          }
+        } else if (err && err.status === 409) {
+          msg = "Cannot attach: case is not in the right state (409). Refresh to see latest status.";
+        } else {
+          msg = "Failed to attach recording: " + (err && (err.message || err.status) || "unknown error");
+        }
+        showPageStatus(msg, "error");
+      });
+  }
+
+  attachBtn.addEventListener("click", _submit);
+  urlInput.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") _submit();
+  });
+
+  setTextContent(document.getElementById("section-12-done-text"),
+    "Recording transcribed and paraphrased — call content available in Section 13");
+};
+
+// ── Section 12 helpers ────────────────────────────────────────────────────────
+
+/** Render in-progress spinner for the STT chain. */
+function _renderS12Progress(bodyEl, stage) {
+  while (bodyEl.firstChild) bodyEl.removeChild(bodyEl.firstChild);
+
+  var progressLabels = {
+    "fetching_audio": "Fetching audio from S3…",
+    "transcribing":   "Transcribing call recording…",
+    "transcribed":    "Preparing paraphrase…",
+    "paraphrasing":   "Generating summary…",
+  };
+  var label = progressLabels[stage] || ("Processing (" + stage + ")…");
+
+  var wrapper = document.createElement("div");
+  wrapper.className = "s12-progress-wrapper";
+
+  var spinner = document.createElement("span");
+  spinner.className = "s12-spinner";
+  spinner.setAttribute("aria-hidden", "true");
+  spinner.textContent = "⧗";  // hourglass glyph; CSS animates rotation
+  wrapper.appendChild(spinner);
+
+  var labelEl = document.createElement("span");
+  labelEl.className = "s12-progress-label";
+  // G-7: textContent only — stage value is always from server-controlled enum, not user input.
+  labelEl.textContent = label;
+  wrapper.appendChild(labelEl);
+
+  bodyEl.appendChild(wrapper);
+}
+
+/** Fast-poll handle for Section 12 STT chain. Separate from the 30s BOOTSTRAP poll. */
+var _s12PollHandle = null;
+
+function _startS12FastPoll(qid) {
+  _stopS12FastPoll();
+  var elapsed = 0;
+  var MAX_POLL_MS = 120000;  // 2 min cap
+  _s12PollHandle = setInterval(function() {
+    elapsed += 2000;
+    if (elapsed > MAX_POLL_MS) {
+      _stopS12FastPoll();
+      return;
+    }
+    if (!window.api || !window.api.orch) return;
+
+    window.api.orch("v1/case/" + encodeURIComponent(qid))
+      .then(function(payload) {
+        var sectionEl = document.getElementById("section-12");
+        var ss = payload && payload.section_states;
+        var s12State = ss && ss["12"];
+
+        if (s12State === "done") {
+          // G-6: server says done — stop fast poll, do full re-render via applyBootstrapPayload.
+          _stopS12FastPoll();
+          applyBootstrapPayload(payload);
+          return;
+        }
+
+        // Still active: update spinner label from recording_stage embedded in poll response.
+        // recording_stage is not a top-level field yet; use data-recording-stage if updated
+        // by _run_stt_chain writing to DB.  For now, re-apply payload to update the 30s
+        // BOOTSTRAP reference and let the spinner label stay from data-recording-stage.
+        if (BOOTSTRAP) {
+          // Patch BOOTSTRAP section_states without full re-render (avoids flicker).
+          BOOTSTRAP = Object.assign({}, BOOTSTRAP, {
+            section_states: ss || BOOTSTRAP.section_states,
+          });
+        }
+      })
+      .catch(function(e) {
+        console.warn("[s12] fast-poll error:", e && (e.message || e));
+      });
+  }, 2000);
+}
+
+function _stopS12FastPoll() {
+  if (_s12PollHandle) {
+    clearInterval(_s12PollHandle);
+    _s12PollHandle = null;
+  }
+}
+
+/** Resume fast poll on page reload if chain is already mid-flight. */
+function _ensureS12FastPoll(qid) {
+  if (!_s12PollHandle && qid) {
+    _startS12FastPoll(qid);
+  }
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Section 13 renderer — Post-conversation (13a/b/c/d)
+// ──────────────────────────────────────────────────────────────────────────────
+
+/**
+ * renderSection13 — Section 13 post-conversation investigation surface.
+ *
+ * Sub-sections:
+ *   13a  LLM Understanding — 6-card grid with edit pencils
+ *   13b  Transcript player — HTML5 audio + speaker-tagged lines
+ *   13c  Investigation note — auto-save textarea (debounced 800ms)
+ *   13d  Customer promise — textarea + Save button
+ *
+ * States:
+ *   pending — locked; Section 12 (recording + processing) not yet done.
+ *   active  — all 4 sub-sections rendered; 13a shows extraction data if available.
+ *   done    — compact summary one-liner.
+ *
+ * Guards:
+ *   G-6: backend is source of truth — never set state=done locally.
+ *   G-7: ALL user content written via textContent/createTextNode only.
+ *        No innerHTML with user-supplied strings anywhere in this function.
+ *
+ * @param {ExtractionSummary|null} data  bootstrap.extraction (13a) or null
+ * @param {"pending"|"active"|"done"} state
+ * @param {Object} bootstrap    full CaseBootstrapResponse
+ */
+window.renderSection13 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-13");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = document.getElementById("section-13-body");
+  if (!body) return;
+  while (body.firstChild) body.removeChild(body.firstChild);
+
+  var qid = bootstrap && bootstrap.queue_id;
+
+  // ── done state ────────────────────────────────────────────────────────────
+  if (state === "done") {
+    var doneWrap = document.createElement("div");
+    doneWrap.style.padding = "14px 0 4px";
+    var doneCheck = document.createElement("span");
+    doneCheck.style.color = "var(--brand-green)";
+    doneCheck.textContent = "✓ Post-conversation analysis complete.";
+    doneWrap.appendChild(doneCheck);
+    body.appendChild(doneWrap);
+    setTextContent(document.getElementById("section-13-done-text"),
+      "LLM confirmed · investigation note saved · customer promise captured");
+    return;
+  }
+
+  // ── pending state ─────────────────────────────────────────────────────────
+  if (state === "pending") {
+    var pendingEl = document.createElement("div");
+    pendingEl.className = "s13a-empty";
+    pendingEl.textContent = "Locked until Section 12 (recording + processing) is complete.";
+    body.appendChild(pendingEl);
+    return;
+  }
+
+  // ── active state: render all 4 sub-sections ───────────────────────────────
+  _renderS13a(body, data, qid, bootstrap);
+  _renderS13b(body, qid, bootstrap);
+  _renderS13c(body, qid, bootstrap);
+  _renderS13d(body, qid, bootstrap);
+
+  setTextContent(document.getElementById("section-13-done-text"),
+    "LLM confirmed · investigation note saved · customer promise captured");
+};
+
+
+// ── 13a — LLM Understanding 6-card grid ──────────────────────────────────────
+
+var _s13a_edited_fields = {};   // track which fields the investigator has overridden this session
+
+function _renderS13a(containerEl, extraction, qid, bootstrap) {
+  var wrap = document.createElement("div");
+  wrap.className = "s13-subsection";
+
+  // ── Sub-header ─────────────────────────────────────────────────────────────
+  var hdr = document.createElement("div");
+  hdr.className = "s13a-header";
+
+  var icon = document.createElement("span");
+  icon.className = "s13a-llm-icon";
+  icon.textContent = "⋄";
+  icon.setAttribute("aria-hidden", "true");
+  hdr.appendChild(icon);
+
+  var title = document.createElement("span");
+  title.className = "s13a-title";
+  title.textContent = "LLM Understanding";
+  hdr.appendChild(title);
+
+  // Confidence pill (based on overall confidence)
+  var overallConf = extraction && extraction.confidence_overall != null
+    ? extraction.confidence_overall
+    : null;
+  if (overallConf !== null) {
+    var confPill = document.createElement("span");
+    confPill.className = "s13a-confidence-pill";
+    if (overallConf >= 0.75) {
+      confPill.className += " conf-high";
+      confPill.textContent = "HIGH CONFIDENCE";
+    } else if (overallConf >= 0.50) {
+      confPill.className += " conf-medium";
+      confPill.textContent = "MEDIUM CONFIDENCE";
+    } else {
+      confPill.className += " conf-low";
+      confPill.textContent = "LOW CONFIDENCE";
+    }
+    hdr.appendChild(confPill);
+  }
+
+  // Re-run button (enabled after any edit)
+  var rerunBtn = document.createElement("button");
+  rerunBtn.className = "s13a-rerun-btn";
+  rerunBtn.type = "button";
+  rerunBtn.textContent = "↻ Re-run with edits";
+  rerunBtn.disabled = Object.keys(_s13a_edited_fields).length === 0;
+  rerunBtn.id = "s13a-rerun-btn";
+  rerunBtn.setAttribute("aria-label", "Re-run LLM extraction with edited fields");
+  rerunBtn.addEventListener("click", function() {
+    if (!qid || !window.api || !window.api.orch) return;
+    rerunBtn.disabled = true;
+    rerunBtn.textContent = "Re-running…";
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/extraction/rerun", {
+      method: "POST",
+    })
+      .then(function() {
+        // Reload bootstrap to show new extraction values
+        if (BOOTSTRAP) {
+          fetchBootstrap(qid).then(applyBootstrapPayload).catch(function(){});
+        }
+      })
+      .catch(function(e) {
+        rerunBtn.disabled = false;
+        rerunBtn.textContent = "↻ Re-run with edits";
+        showPageStatus("Re-run failed: " + ((e && e.message) || "unknown"), "error");
+      });
+  });
+  hdr.appendChild(rerunBtn);
+  wrap.appendChild(hdr);
+
+  // ── 6-card grid ────────────────────────────────────────────────────────────
+  var cardDefs = [
+    {
+      field: "violation_domain",
+      label: "VIOLATION DOMAIN",
+      value: extraction && extraction.violation_domain,
+      conf: overallConf != null ? overallConf * 0.95 : null,
+      editType: "select",
+      enumValues: ["grooming", "collection_sop", "behavioural", "inventory_missing"],
+    },
+    {
+      field: "violation_specific",
+      label: "VIOLATION SPECIFIC",
+      value: extraction && extraction.violation_specific,
+      conf: overallConf != null ? overallConf * 0.90 : null,
+      editType: "text",
+    },
+    {
+      field: "type_of_issue",
+      label: "TYPE OF ISSUE",
+      value: extraction && extraction.type_of_issue,
+      conf: overallConf != null ? overallConf * 1.02 : null,
+      editType: "select",
+      enumValues: ["Integrity", "Attitude", "Fatal", "Non-Fatal"],
+    },
+    {
+      field: "iap_action",
+      label: "IAP ACTION",
+      value: extraction && extraction.iap_action,
+      conf: overallConf != null ? overallConf * 0.65 : null,
+      editType: "select",
+      enumValues: ["BIP", "PIP", "Termination", "Coaching", "Warning", "None"],
+      explainer: null,
+    },
+    {
+      field: "penalty_rs",
+      label: "PENALTY (₹)",
+      value: extraction && extraction.penalty_rs != null ? "₹" + extraction.penalty_rs : null,
+      rawValue: extraction && extraction.penalty_rs != null ? String(extraction.penalty_rs) : null,
+      conf: overallConf != null ? overallConf * 0.85 : null,
+      editType: "text",
+    },
+    {
+      field: "overall_confidence",
+      label: "OVERALL CONFIDENCE",
+      value: extraction && extraction.confidence_overall != null
+        ? extraction.confidence_overall.toFixed(2)
+        : null,
+      rawValue: extraction && extraction.confidence_overall != null
+        ? String(extraction.confidence_overall)
+        : null,
+      conf: overallConf,
+      editType: "text",
+    },
+  ];
+
+  var grid = document.createElement("div");
+  grid.className = "s13a-cards-grid";
+
+  cardDefs.forEach(function(def) {
+    var card = _buildS13aCard(def, qid, bootstrap);
+    grid.appendChild(card);
+  });
+
+  wrap.appendChild(grid);
+  containerEl.appendChild(wrap);
+}
+
+
+function _buildS13aCard(def, qid, bootstrap) {
+  var card = document.createElement("div");
+  card.className = "s13a-card";
+  card.id = "s13a-card-" + def.field;
+
+  // Edit button (top-right)
+  var editBtn = document.createElement("button");
+  editBtn.className = "s13a-edit-btn";
+  editBtn.type = "button";
+  editBtn.textContent = "✎";
+  editBtn.setAttribute("aria-label", "Edit " + def.label);
+  card.appendChild(editBtn);
+
+  var label = document.createElement("div");
+  label.className = "s13a-card-label";
+  label.textContent = def.label;
+  card.appendChild(label);
+
+  // Value display area (will be toggled by edit form)
+  var valueWrap = document.createElement("div");
+  valueWrap.id = "s13a-value-" + def.field;
+
+  var valueEl = document.createElement("div");
+  valueEl.className = "s13a-card-value";
+  // G-7: textContent only — extraction values come from server, not user input at this point
+  var displayVal = _s13a_edited_fields[def.field] || def.value;
+  valueEl.textContent = displayVal || "—";
+  valueWrap.appendChild(valueEl);
+
+  // Edited tag if field was overridden
+  if (_s13a_edited_fields[def.field]) {
+    var editedTag = document.createElement("span");
+    editedTag.className = "s13a-edited-tag";
+    editedTag.textContent = "EDITED";
+    valueWrap.appendChild(editedTag);
+  }
+
+  if (def.explainer) {
+    var explainer = document.createElement("div");
+    explainer.className = "s13a-card-explainer";
+    explainer.textContent = def.explainer;
+    valueWrap.appendChild(explainer);
+  }
+  card.appendChild(valueWrap);
+
+  // Confidence bar
+  if (def.conf !== null && def.conf !== undefined) {
+    var barWrap = document.createElement("div");
+    barWrap.className = "s13a-conf-bar-wrap";
+
+    var bar = document.createElement("div");
+    bar.className = "s13a-conf-bar";
+
+    var fill = document.createElement("div");
+    fill.className = "s13a-conf-bar-fill";
+    var pct = Math.max(0, Math.min(1, def.conf));
+    fill.style.width = (pct * 100).toFixed(0) + "%";
+    if (pct >= 0.75) fill.className += " conf-bar-high";
+    else if (pct >= 0.50) fill.className += " conf-bar-med";
+    else fill.className += " conf-bar-low";
+
+    bar.appendChild(fill);
+    barWrap.appendChild(bar);
+
+    var pctLabel = document.createElement("div");
+    pctLabel.className = "s13a-conf-pct";
+    pctLabel.textContent = (pct * 100).toFixed(0) + "%";
+    barWrap.appendChild(pctLabel);
+
+    card.appendChild(barWrap);
+  }
+
+  // ── Edit form (shown on pencil click) ──────────────────────────────────────
+  editBtn.addEventListener("click", function(e) {
+    e.stopPropagation();
+    // Toggle: if form already visible, cancel
+    var existingForm = document.getElementById("s13a-form-" + def.field);
+    if (existingForm) {
+      card.removeChild(existingForm);
+      return;
+    }
+    _showS13aEditForm(card, def, qid);
+  });
+
+  return card;
+}
+
+
+function _showS13aEditForm(card, def, qid) {
+  // Remove any existing form on other cards first
+  document.querySelectorAll(".s13a-edit-form").forEach(function(el) { el.parentNode.removeChild(el); });
+
+  var form = document.createElement("div");
+  form.className = "s13a-edit-form";
+  form.id = "s13a-form-" + def.field;
+
+  var inputEl;
+  var currentRaw = _s13a_edited_fields[def.field]
+    || def.rawValue
+    || def.value
+    || "";
+
+  if (def.editType === "select" && def.enumValues) {
+    inputEl = document.createElement("select");
+    inputEl.className = "s13a-edit-input";
+    inputEl.style.padding = "5px 8px";
+    def.enumValues.forEach(function(v) {
+      var opt = document.createElement("option");
+      opt.value = v;
+      opt.textContent = v;
+      if (v === currentRaw) opt.selected = true;
+      inputEl.appendChild(opt);
+    });
+  } else {
+    inputEl = document.createElement("input");
+    inputEl.type = "text";
+    inputEl.className = "s13a-edit-input";
+    inputEl.value = currentRaw;
+    inputEl.placeholder = "Enter new value…";
+  }
+  form.appendChild(inputEl);
+
+  var actions = document.createElement("div");
+  actions.className = "s13a-edit-actions";
+
+  var cancelBtn = document.createElement("button");
+  cancelBtn.className = "s13a-cancel-btn";
+  cancelBtn.type = "button";
+  cancelBtn.textContent = "Cancel";
+  cancelBtn.addEventListener("click", function() {
+    card.removeChild(form);
+  });
+
+  var saveBtn = document.createElement("button");
+  saveBtn.className = "s13a-save-btn";
+  saveBtn.type = "button";
+  saveBtn.textContent = "Save";
+  saveBtn.addEventListener("click", function() {
+    var newVal = inputEl.value != null ? String(inputEl.value).trim() : "";
+    if (!newVal) return;
+    if (!qid || !window.api || !window.api.orch) {
+      showPageStatus("API helper not ready.", "error");
+      return;
+    }
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
+
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/extraction/edit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        field: def.field,
+        new_value: newVal,
+        reason: "Investigator override via Section 13a",
+      }),
+    })
+      .then(function(resp) {
+        // Record the edit in session memory for the re-run button
+        _s13a_edited_fields[def.field] = newVal;
+
+        // Update displayed value in the card (G-7: textContent only)
+        var valueEl = document.querySelector("#s13a-value-" + def.field + " .s13a-card-value");
+        if (valueEl) valueEl.textContent = newVal;
+
+        // Add/update edited tag
+        var existingTag = document.querySelector("#s13a-value-" + def.field + " .s13a-edited-tag");
+        if (!existingTag) {
+          var editedTag = document.createElement("span");
+          editedTag.className = "s13a-edited-tag";
+          editedTag.textContent = "EDITED";
+          var vw = document.getElementById("s13a-value-" + def.field);
+          if (vw) vw.appendChild(editedTag);
+        }
+
+        // Enable rerun button
+        var rerunBtn = document.getElementById("s13a-rerun-btn");
+        if (rerunBtn) rerunBtn.disabled = false;
+
+        card.removeChild(form);
+        showPageStatus(null, "ok");
+      })
+      .catch(function(err) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save";
+        var msg = "Save failed";
+        if (err && err.status === 422) {
+          try {
+            var parsed = JSON.parse(err.body || "{}");
+            msg = "Invalid value: " + (parsed.detail || "validation error");
+          } catch(_) { msg = "Validation error (422)"; }
+        } else if (err && err.status === 409) {
+          msg = "Case is locked (terminal state). Cannot edit.";
+        } else {
+          msg = "Save failed: " + ((err && (err.message || err.status)) || "unknown");
+        }
+        showPageStatus(msg, "error");
+      });
+  });
+
+  actions.appendChild(cancelBtn);
+  actions.appendChild(saveBtn);
+  form.appendChild(actions);
+  card.appendChild(form);
+
+  // Focus the input
+  if (inputEl.focus) inputEl.focus();
+}
+
+
+// ── 13b — Transcript player ───────────────────────────────────────────────────
+
+function _renderS13b(containerEl, qid, bootstrap) {
+  var wrap = document.createElement("div");
+  wrap.className = "s13-subsection";
+  wrap.id = "section-13b-wrap";
+
+  var subHdr = document.createElement("div");
+  subHdr.className = "s13b-header-row s13-sub-header";
+
+  var docIcon = document.createElement("span");
+  docIcon.setAttribute("aria-hidden", "true");
+  docIcon.textContent = "🎙";
+  subHdr.appendChild(docIcon);
+
+  var titleEl = document.createElement("span");
+  titleEl.className = "s13b-title s13-sub-title";
+  titleEl.textContent = "TRANSCRIPT";
+  subHdr.appendChild(titleEl);
+
+  var metaEl = document.createElement("span");
+  metaEl.className = "s13b-meta";
+  metaEl.id = "s13b-meta-text";
+  metaEl.textContent = "Loading…";
+  subHdr.appendChild(metaEl);
+
+  wrap.appendChild(subHdr);
+
+  // Async: fetch transcript from DB via dedicated read (queue bootstrap has no transcript inline).
+  // We use GET /v1/case/{qid} which returns section_states; transcript is in nps.transcript.
+  // For pilot α we call /v1/case/{qid}/transcript-data — a lightweight endpoint that returns
+  // raw_text + s3_url. Since that endpoint is not yet in C10 scope (backend transcript read
+  // endpoint is future C11+), we fall back to the investigation_note 'llm_paraphrase' row as
+  // proxy transcript content, and for the audio player use the s3_recording_url from bootstrap.
+
+  // Audio player (always render; src set below if s3_url available)
+  var audioEl = document.createElement("audio");
+  audioEl.id = "s13b-audio";
+  audioEl.preload = "metadata";
+  audioEl.style.display = "none";  // hidden native element; we build custom UI
+
+  // Custom player UI
+  var playerWrap = document.createElement("div");
+  playerWrap.className = "s13b-audio-player";
+
+  var playBtn = document.createElement("button");
+  playBtn.type = "button";
+  playBtn.className = "s13b-play-btn";
+  playBtn.id = "s13b-play-btn";
+  playBtn.textContent = "▶";
+  playBtn.setAttribute("aria-label", "Play/pause recording");
+  playerWrap.appendChild(playBtn);
+
+  var scrub = document.createElement("input");
+  scrub.type = "range";
+  scrub.className = "s13b-scrub";
+  scrub.id = "s13b-scrub";
+  scrub.min = "0";
+  scrub.max = "100";
+  scrub.value = "0";
+  scrub.setAttribute("aria-label", "Seek audio");
+  playerWrap.appendChild(scrub);
+
+  var timeDisplay = document.createElement("div");
+  timeDisplay.className = "s13b-time-display";
+  timeDisplay.id = "s13b-time";
+  timeDisplay.textContent = "0:00 / 0:00";
+  playerWrap.appendChild(timeDisplay);
+
+  wrap.appendChild(audioEl);
+  wrap.appendChild(playerWrap);
+
+  // Play/pause handler
+  playBtn.addEventListener("click", function() {
+    if (audioEl.paused) {
+      audioEl.play().catch(function(e) {
+        showPageStatus("Cannot play audio: " + ((e && e.message) || "browser blocked"), "error");
+      });
+    } else {
+      audioEl.pause();
+    }
+  });
+
+  audioEl.addEventListener("play",  function() { playBtn.textContent = "⏸"; });
+  audioEl.addEventListener("pause", function() { playBtn.textContent = "▶"; });
+  audioEl.addEventListener("ended", function() { playBtn.textContent = "▶"; });
+
+  audioEl.addEventListener("timeupdate", function() {
+    if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
+      scrub.value = String((audioEl.currentTime / audioEl.duration) * 100);
+      timeDisplay.textContent = _s13bFmtTime(audioEl.currentTime) + " / " + _s13bFmtTime(audioEl.duration);
+    }
+  });
+
+  audioEl.addEventListener("loadedmetadata", function() {
+    setTextContent(document.getElementById("s13b-meta-text"),
+      _s13bFmtTime(audioEl.duration) + " · en-IN");
+    timeDisplay.textContent = "0:00 / " + _s13bFmtTime(audioEl.duration);
+  });
+
+  scrub.addEventListener("input", function() {
+    if (!isNaN(audioEl.duration)) {
+      audioEl.currentTime = (parseFloat(scrub.value) / 100) * audioEl.duration;
+    }
+  });
+
+  // Transcript lines container
+  var linesWrap = document.createElement("div");
+  linesWrap.className = "s13b-transcript-lines";
+  linesWrap.id = "s13b-lines";
+  wrap.appendChild(linesWrap);
+
+  containerEl.appendChild(wrap);
+
+  // Async fetch: try to load s3_recording_url + transcript text
+  if (!qid || !window.api || !window.api.orch) {
+    _renderS13bLines(linesWrap, null, audioEl);
+    return;
+  }
+
+  // GET bootstrap (already have it) — look for s3 url or fetch transcript content
+  // We read from the queue row which has s3_recording_url.
+  // The bootstrap doesn't carry it top-level, so we make a targeted fetch.
+  window.api.orch("v1/case/" + encodeURIComponent(qid) + "/recording-url")
+    .then(function(resp) {
+      var s3url = resp && resp.s3_recording_url;
+      var transcript = resp && resp.transcript_text;
+      var language = resp && resp.language;
+      var durationS = resp && resp.duration_s;
+
+      if (s3url) {
+        audioEl.src = s3url;
+      }
+      if (language) {
+        setTextContent(document.getElementById("s13b-meta-text"),
+          (durationS ? _s13bFmtTime(durationS) : "?") + " · " + language
+        );
+      }
+      _renderS13bLines(linesWrap, transcript, audioEl);
+    })
+    .catch(function() {
+      // Graceful fallback: the endpoint may not exist yet (C10 scope).
+      // Show investigation_note 'llm_paraphrase' row as a plain text block.
+      window.api.orch("v1/case/" + encodeURIComponent(qid) + "/investigation-note-read")
+        .then(function(noteResp) {
+          var text = noteResp && noteResp.text;
+          _renderS13bLines(linesWrap, text ? { raw_text: text, speaker_labeled: false } : null, audioEl);
+        })
+        .catch(function() {
+          _renderS13bLines(linesWrap, null, audioEl);
+        });
+    });
+}
+
+
+function _renderS13bLines(linesWrap, transcriptData, audioEl) {
+  while (linesWrap.firstChild) linesWrap.removeChild(linesWrap.firstChild);
+
+  if (!transcriptData) {
+    var emptyEl = document.createElement("div");
+    emptyEl.className = "s13b-empty";
+    emptyEl.textContent = "Transcript not available — recording may still be processing.";
+    linesWrap.appendChild(emptyEl);
+    return;
+  }
+
+  // If speaker_labeled data with lines array
+  var lines = transcriptData.lines;
+  if (lines && Array.isArray(lines) && lines.length > 0) {
+    lines.forEach(function(line) {
+      var lineEl = _buildS13bLine(line.ts, line.speaker, line.text, audioEl);
+      linesWrap.appendChild(lineEl);
+    });
+    return;
+  }
+
+  // Fallback: raw text block (no speaker labels)
+  var rawText = transcriptData.raw_text || (typeof transcriptData === "string" ? transcriptData : null);
+  if (rawText) {
+    var rawEl = document.createElement("div");
+    rawEl.className = "s13b-text";
+    rawEl.style.padding = "4px 0";
+    // G-7: textContent only — raw transcript text is user/server data
+    rawEl.textContent = rawText;
+    linesWrap.appendChild(rawEl);
+    return;
+  }
+
+  var noEl = document.createElement("div");
+  noEl.className = "s13b-empty";
+  noEl.textContent = "Transcript content empty.";
+  linesWrap.appendChild(noEl);
+}
+
+
+function _buildS13bLine(ts, speaker, text, audioEl) {
+  var lineEl = document.createElement("div");
+  lineEl.className = "s13b-line";
+
+  // Timestamp — clickable to seek
+  var tsEl = document.createElement("span");
+  tsEl.className = "s13b-ts";
+  tsEl.textContent = ts || "";
+  if (ts && audioEl) {
+    tsEl.addEventListener("click", function() {
+      var secs = _s13bParseTs(ts);
+      if (!isNaN(secs)) {
+        audioEl.currentTime = secs;
+        audioEl.play().catch(function(){});
+      }
+    });
+  }
+  lineEl.appendChild(tsEl);
+
+  // Speaker label
+  var speakerEl = document.createElement("span");
+  speakerEl.className = "s13b-speaker";
+  var spLower = (speaker || "").toLowerCase();
+  if (spLower.indexOf("agent") >= 0 || spLower === "a") {
+    speakerEl.className += " s13b-speaker-agent";
+  } else if (spLower.indexOf("customer") >= 0 || spLower === "c") {
+    speakerEl.className += " s13b-speaker-customer";
+  }
+  // G-7: textContent for speaker label (server-controlled enum, but still textContent for safety)
+  speakerEl.textContent = speaker || "";
+  lineEl.appendChild(speakerEl);
+
+  // Text
+  var textEl = document.createElement("span");
+  textEl.className = "s13b-text";
+  // G-7: textContent only — transcript text is user-originating content
+  textEl.textContent = text || "";
+  lineEl.appendChild(textEl);
+
+  return lineEl;
+}
+
+
+function _s13bFmtTime(secs) {
+  var s = Math.floor(secs || 0);
+  var m = Math.floor(s / 60);
+  var r = s % 60;
+  return m + ":" + (r < 10 ? "0" : "") + r;
+}
+
+
+function _s13bParseTs(ts) {
+  // "MM:SS" or "HH:MM:SS" → seconds
+  if (!ts) return NaN;
+  var parts = ts.trim().split(":");
+  if (parts.length === 2) return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+  if (parts.length === 3) return parseInt(parts[0], 10) * 3600 + parseInt(parts[1], 10) * 60 + parseInt(parts[2], 10);
+  return NaN;
+}
+
+
+// ── 13c — Investigation note auto-save ───────────────────────────────────────
+
+var _s13cDebounceHandle = null;
+var _s13cLastSaved = "";
+
+function _renderS13c(containerEl, qid, bootstrap) {
+  var wrap = document.createElement("div");
+  wrap.className = "s13-subsection";
+
+  // Header row
+  var hdrRow = document.createElement("div");
+  hdrRow.className = "s13c-header-row";
+
+  var docIcon = document.createElement("span");
+  docIcon.setAttribute("aria-hidden", "true");
+  docIcon.textContent = "📄";
+  hdrRow.appendChild(docIcon);
+
+  var titleEl = document.createElement("span");
+  titleEl.className = "s13c-title";
+  titleEl.textContent = "INVESTIGATION NOTE";
+  hdrRow.appendChild(titleEl);
+
+  var saveStatus = document.createElement("span");
+  saveStatus.className = "s13c-save-status";
+  saveStatus.id = "s13c-save-status";
+  saveStatus.textContent = "";
+  hdrRow.appendChild(saveStatus);
+
+  wrap.appendChild(hdrRow);
+
+  // Textarea — G-7: user types into this; we read .value (not innerHTML) and send via POST
+  var ta = document.createElement("textarea");
+  ta.className = "s13c-textarea";
+  ta.id = "s13c-textarea";
+  ta.placeholder = "Write your investigation findings here…";
+  ta.setAttribute("aria-label", "Investigation note");
+  ta.rows = 6;
+  wrap.appendChild(ta);
+
+  // Footer
+  var footer = document.createElement("div");
+  footer.className = "s13c-footer";
+
+  var hint = document.createElement("span");
+  hint.className = "s13c-footer-hint";
+  // Note: the hint intentionally names 'workbench.investigation_note' (correct table)
+  // for transparency (per locked design spec §13c). This is NOT user content.
+  hint.textContent = "Auto-saves to workbench.investigation_note every 800ms · visible to reviewer + HMO";
+  footer.appendChild(hint);
+
+  var charCount = document.createElement("span");
+  charCount.className = "s13c-char-count";
+  charCount.id = "s13c-char-count";
+  charCount.textContent = "0 chars";
+  footer.appendChild(charCount);
+
+  wrap.appendChild(footer);
+  containerEl.appendChild(wrap);
+
+  // Pre-populate from server if we have the investigation_note (paraphrase row)
+  if (qid && window.api && window.api.orch) {
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/investigation-note-read")
+      .then(function(resp) {
+        var existing = resp && resp.text;
+        if (existing && !ta.value) {
+          // G-7: set .value (not innerHTML)
+          ta.value = existing;
+          _s13cLastSaved = existing;
+          var cc = document.getElementById("s13c-char-count");
+          if (cc) cc.textContent = existing.length + " chars";
+        }
+      })
+      .catch(function() { /* pre-populate best-effort; ignore errors */ });
+  }
+
+  // Auto-save handler (debounced 800ms)
+  ta.addEventListener("input", function() {
+    var text = ta.value;
+    var cc = document.getElementById("s13c-char-count");
+    if (cc) cc.textContent = text.length + " chars";
+
+    if (_s13cDebounceHandle) clearTimeout(_s13cDebounceHandle);
+    _s13cDebounceHandle = setTimeout(function() {
+      _s13cSave(text, qid);
+    }, 800);
+
+    var ss = document.getElementById("s13c-save-status");
+    if (ss) {
+      ss.className = "s13c-save-status";
+      ss.textContent = "✏ unsaved";
+    }
+  });
+}
+
+
+function _s13cSave(text, qid) {
+  if (!qid || !window.api || !window.api.orch) return;
+  if (text === _s13cLastSaved) return;   // no-op if unchanged
+
+  var ss = document.getElementById("s13c-save-status");
+  if (ss) {
+    ss.className = "s13c-save-status saving";
+    ss.textContent = "saving…";
+  }
+
+  window.api.orch("v1/case/" + encodeURIComponent(qid) + "/investigation-note", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: text }),
+  })
+    .then(function(resp) {
+      _s13cLastSaved = text;
+      var ss2 = document.getElementById("s13c-save-status");
+      if (ss2) {
+        ss2.className = "s13c-save-status saved";
+        ss2.textContent = "✓ saved";
+        // Fade back to neutral after 3s
+        setTimeout(function() {
+          var ss3 = document.getElementById("s13c-save-status");
+          if (ss3 && ss3.className.indexOf("saved") >= 0) {
+            ss3.className = "s13c-save-status";
+            ss3.textContent = "";
+          }
+        }, 3000);
+      }
+    })
+    .catch(function(err) {
+      var ss2 = document.getElementById("s13c-save-status");
+      if (ss2) {
+        ss2.className = "s13c-save-status";
+        ss2.textContent = "⚠ save failed";
+      }
+      console.warn("[s13c] auto-save failed:", err && (err.message || err.status) || err);
+    });
+}
+
+
+// ── 13d — Customer promise ────────────────────────────────────────────────────
+
+function _renderS13d(containerEl, qid, bootstrap) {
+  var wrap = document.createElement("div");
+  wrap.className = "s13-subsection";
+
+  // Header
+  var hdrRow = document.createElement("div");
+  hdrRow.className = "s13d-header-row";
+
+  var icon = document.createElement("span");
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "🤝";
+  hdrRow.appendChild(icon);
+
+  var titleEl = document.createElement("span");
+  titleEl.className = "s13d-title";
+  titleEl.textContent = "CUSTOMER PROMISE — what we owe this customer";
+  hdrRow.appendChild(titleEl);
+
+  wrap.appendChild(hdrRow);
+
+  // Hint text
+  var hint = document.createElement("p");
+  hint.style.font = "400 12px/1.5 var(--brand-font)";
+  hint.style.color = "var(--brand-grey)";
+  hint.style.margin = "0 0 10px";
+  hint.textContent =
+    "Record what you promised this customer. This becomes the input for the downstream "
+    + "customer action-tracking flow. Be specific (e.g. Refund ₹420 · Replacement sample within 48h · HMO callback).";
+  wrap.appendChild(hint);
+
+  // Textarea — G-7: user input; we read .value only
+  var ta = document.createElement("textarea");
+  ta.className = "s13d-textarea";
+  ta.id = "s13d-textarea";
+  ta.placeholder = "e.g. Refund of ₹420 for the test · Replacement sample collection within 48h · HMO Manager to call back personally";
+  ta.setAttribute("aria-label", "Customer promise");
+  ta.rows = 4;
+  wrap.appendChild(ta);
+
+  // Save button row
+  var saveRow = document.createElement("div");
+  saveRow.style.display = "flex";
+  saveRow.style.alignItems = "center";
+  saveRow.style.marginTop = "8px";
+
+  var saveBtn = document.createElement("button");
+  saveBtn.type = "button";
+  saveBtn.className = "s13d-save-btn";
+  saveBtn.id = "s13d-save-btn";
+  saveBtn.textContent = "Save promise";
+  saveBtn.setAttribute("aria-label", "Save customer promise");
+  saveRow.appendChild(saveBtn);
+
+  var saveStatus = document.createElement("span");
+  saveStatus.className = "s13d-save-status";
+  saveStatus.id = "s13d-save-status";
+  saveStatus.textContent = "";
+  saveRow.appendChild(saveStatus);
+
+  wrap.appendChild(saveRow);
+  containerEl.appendChild(wrap);
+
+  // Pre-populate from server if promise already saved
+  if (qid && window.api && window.api.orch) {
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/customer-promise-read")
+      .then(function(resp) {
+        var existing = resp && resp.promised_text;
+        if (existing && !ta.value) {
+          // G-7: .value assignment (not innerHTML)
+          ta.value = existing;
+        }
+      })
+      .catch(function() { /* best-effort; endpoint may not exist */ });
+  }
+
+  // Save button handler
+  saveBtn.addEventListener("click", function() {
+    var text = (ta.value || "").trim();
+    if (!text) {
+      showPageStatus("Please enter what was promised before saving.", "error");
+      return;
+    }
+    if (!qid || !window.api || !window.api.orch) {
+      showPageStatus("API helper not ready — refresh the page.", "error");
+      return;
+    }
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
+
+    var ss = document.getElementById("s13d-save-status");
+    if (ss) { ss.className = "s13d-save-status saving"; ss.textContent = "saving…"; }
+
+    window.api.orch("v1/case/" + encodeURIComponent(qid) + "/customer-promise", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ promise_text: text }),
+    })
+      .then(function(resp) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save promise";
+        if (ss) {
+          ss.className = "s13d-save-status saved";
+          ss.textContent = "✓ saved";
+          setTimeout(function() {
+            var ss2 = document.getElementById("s13d-save-status");
+            if (ss2 && ss2.className.indexOf("saved") >= 0) {
+              ss2.className = "s13d-save-status";
+              ss2.textContent = "";
+            }
+          }, 4000);
+        }
+        showPageStatus(null, "ok");
+      })
+      .catch(function(err) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = "Save promise";
+        if (ss) { ss.className = "s13d-save-status"; ss.textContent = "⚠ save failed"; }
+        showPageStatus(
+          "Failed to save promise: " + ((err && (err.message || err.status)) || "unknown"),
+          "error"
+        );
+      });
+  });
+}
+
+
+// ──────────────────────────────────────────────────────────────────────────────
+// renderSection14 — Recommended action · CAPA verdict (dark theme)
+//
+// States:
+//   pending — locked; Section 13 (post-conversation) not yet done.
+//   active  — dark-theme verdict card + two buttons; Issue CAPA enabled.
+//   done    — compact "✓ CAPA issued · capa_id N · email sent HH:MM" line.
+//
+// Guards:
+//   G-5: all queue state transitions go through backend state machine.
+//   G-6: never set done locally — backend section_states is source of truth.
+//   G-7: ALL user content via textContent / createTextNode — NO innerHTML = userContent.
+//
+// "Unclear → root-cause loop" button is disabled with "v2" tooltip per locked
+// plan (β scope — not implemented here).
+//
+// @param {null} data  — null at bootstrap; extraction data read from BOOTSTRAP global.
+// @param {"pending"|"active"|"done"} state
+// @param {Object} bootstrap  — full CaseBootstrapResponse
+// ──────────────────────────────────────────────────────────────────────────────
+
+window.renderSection14 = function(data, state, bootstrap) {
+  var sectionEl = document.getElementById("section-14");
+  if (!sectionEl) return;
+  applySectionState(sectionEl, state);
+
+  var body = document.getElementById("section-14-body");
+  if (!body) return;
+  while (body.firstChild) body.removeChild(body.firstChild);
+
+  var qid = bootstrap && bootstrap.queue_id;
+
+  // ── done state ─────────────────────────────────────────────────────────────
+  if (state === "done") {
+    var doneWrap = document.createElement("div");
+    doneWrap.className = "s14-done-compact";
+
+    var checkEl = document.createElement("span");
+    checkEl.className = "s14-done-check";
+    checkEl.setAttribute("aria-hidden", "true");
+    checkEl.textContent = "✓";
+    doneWrap.appendChild(checkEl);
+
+    var doneText = document.createElement("span");
+    doneText.className = "s14-done-text";
+    doneText.textContent = "CAPA issued · investigation complete";
+    doneWrap.appendChild(doneText);
+
+    body.appendChild(doneWrap);
+    setTextContent(document.getElementById("section-14-done-text"), "CAPA issued · investigation complete");
+    return;
+  }
+
+  // ── pending state ──────────────────────────────────────────────────────────
+  if (state === "pending") {
+    var pendingEl = document.createElement("div");
+    pendingEl.className = "s14-pending-msg";
+    pendingEl.textContent = "Locked until Section 13 (review extraction, note, customer promise) is complete.";
+    body.appendChild(pendingEl);
+    return;
+  }
+
+  // ── active state: render dark-theme verdict card ───────────────────────────
+  var extraction = bootstrap && bootstrap.extraction;
+  var specialist = bootstrap && bootstrap.case_header && bootstrap.case_header.specialist;
+  var specialistName = (specialist && specialist.name) || "FieldSpecialist";
+
+  var card = document.createElement("div");
+  card.className = "s14-card";
+
+  // ── Eyebrow label ──────────────────────────────────────────────────────────
+  var eyebrow = document.createElement("div");
+  eyebrow.className = "s14-eyebrow";
+  eyebrow.textContent = "Recommended action";
+  card.appendChild(eyebrow);
+
+  // ── Hero heading — "Issue CAPA · Severity N to <Name>" ────────────────────
+  var hero = document.createElement("div");
+  hero.className = "s14-hero";
+
+  var heroText1 = document.createTextNode("Issue ");
+  hero.appendChild(heroText1);
+  var capaEm = document.createElement("em");
+  capaEm.textContent = "CAPA";
+  hero.appendChild(capaEm);
+
+  // Compute severity from extraction type_of_issue
+  var sevNum = _s14ComputeSeverity(extraction);
+  var sevEm = document.createElement("em");
+  sevEm.textContent = " · Severity " + sevNum;
+  hero.appendChild(sevEm);
+
+  var heroText2 = document.createTextNode(" to " + specialistName);
+  hero.appendChild(heroText2);
+  card.appendChild(hero);
+
+  // ── Rationale paragraph ────────────────────────────────────────────────────
+  var rationale = document.createElement("p");
+  rationale.className = "s14-rationale";
+  rationale.textContent = _s14BuildRationale(extraction, specialistName);
+  card.appendChild(rationale);
+
+  // ── Matched violations list (from extraction) ──────────────────────────────
+  var violSection = _s14BuildViolationsList(extraction);
+  if (violSection) card.appendChild(violSection);
+
+  // ── Penalty summary bar ───────────────────────────────────────────────────
+  var penaltyBar = _s14BuildPenaltyBar(extraction);
+  if (penaltyBar) card.appendChild(penaltyBar);
+
+  // ── CTA buttons ────────────────────────────────────────────────────────────
+  var actionsRow = document.createElement("div");
+  actionsRow.className = "s14-actions";
+
+  // Primary: Issue CAPA & send email
+  var issueBtn = document.createElement("button");
+  issueBtn.type = "button";
+  issueBtn.className = "s14-primary-btn";
+  issueBtn.id = "s14-issue-btn";
+  issueBtn.setAttribute("aria-label", "Issue CAPA and send notification email");
+  issueBtn.textContent = "Issue CAPA & send email →";
+  issueBtn.addEventListener("click", function() {
+    _s14HandleIssueCapa(issueBtn, qid, extraction, bootstrap);
+  });
+  actionsRow.appendChild(issueBtn);
+
+  // Secondary: Unclear → root-cause loop (disabled — v2 tooltip)
+  var unclearWrap = document.createElement("div");
+  unclearWrap.className = "s14-tooltip-wrap";
+
+  var unclearBtn = document.createElement("button");
+  unclearBtn.type = "button";
+  unclearBtn.className = "s14-secondary-btn";
+  unclearBtn.disabled = true;
+  unclearBtn.setAttribute("aria-label", "Unclear verdict — root-cause loop (available in v2)");
+  unclearBtn.textContent = "Unclear → root-cause loop";
+  unclearWrap.appendChild(unclearBtn);
+
+  var tooltip = document.createElement("span");
+  tooltip.className = "s14-tooltip";
+  tooltip.textContent = "Root-cause loop available in v2 (pilot α: Issue CAPA only)";
+  unclearWrap.appendChild(tooltip);
+
+  actionsRow.appendChild(unclearWrap);
+  card.appendChild(actionsRow);
+
+  // ── Provenance footer ──────────────────────────────────────────────────────
+  var prov = document.createElement("div");
+  prov.className = "s14-provenance";
+  var modelTag = (extraction && extraction.extraction_id)
+    ? "extractor-v1 · ext-id " + extraction.extraction_id
+    : "no extraction";
+  prov.textContent = "pilot α · synth-v5 · " + modelTag;
+  card.appendChild(prov);
+
+  body.appendChild(card);
+
+  setTextContent(document.getElementById("section-14-done-text"), "CAPA issued · investigation complete");
+};
+
+
+// ── Section 14 helpers ────────────────────────────────────────────────────────
+
+function _s14ComputeSeverity(extraction) {
+  if (!extraction) return 3;
+  var typeMap = {
+    "Integrity": 5,
+    "Fatal": 4,
+    "Attitude": 3,
+    "Non-Fatal": 2,
+  };
+  return typeMap[extraction.type_of_issue] || 3;
+}
+
+function _s14BuildRationale(extraction, specialistName) {
+  if (!extraction) {
+    return "Complete the post-conversation extraction (Section 13a) to see the recommended action and rationale.";
+  }
+  var parts = [];
+  if (extraction.type_of_issue) {
+    parts.push(extraction.type_of_issue + "-tier behaviour");
+  }
+  if (extraction.violation_specific) {
+    parts.push("(" + extraction.violation_specific + ")");
+  }
+  if (extraction.iap_action && extraction.iap_action !== "None") {
+    parts.push("· Default action: " + extraction.iap_action);
+  }
+  parts.push("· SLA: 24h acknowledge.");
+  return parts.join(" ");
+}
+
+function _s14BuildViolationsList(extraction) {
+  if (!extraction || !extraction.violation_specific) return null;
+
+  var wrap = document.createElement("div");
+  wrap.className = "s14-violations";
+
+  var lbl = document.createElement("div");
+  lbl.className = "s14-viol-label";
+  lbl.textContent = "Matched violation";
+  wrap.appendChild(lbl);
+
+  var item = document.createElement("div");
+  item.className = "s14-viol-item";
+
+  var typeStr = extraction.type_of_issue || "Unknown";
+  var pill = document.createElement("span");
+  pill.className = "s14-viol-type-pill " + _s14PillClass(typeStr);
+  pill.textContent = typeStr;
+  item.appendChild(pill);
+
+  var violText = document.createTextNode(extraction.violation_specific);
+  item.appendChild(violText);
+
+  if (extraction.penalty_rs != null) {
+    var pen = document.createElement("span");
+    pen.className = "s14-viol-penalty";
+    pen.textContent = "₹" + extraction.penalty_rs;
+    item.appendChild(pen);
+  }
+
+  wrap.appendChild(item);
+  return wrap;
+}
+
+function _s14PillClass(typeStr) {
+  var map = {
+    "Fatal": "s14-pill-fatal",
+    "Integrity": "s14-pill-integrity",
+    "Attitude": "s14-pill-attitude",
+    "Non-Fatal": "s14-pill-nonfatal",
+  };
+  return map[typeStr] || "s14-pill-nonfatal";
+}
+
+function _s14BuildPenaltyBar(extraction) {
+  if (!extraction || extraction.penalty_rs == null) return null;
+
+  var bar = document.createElement("div");
+  bar.className = "s14-penalty-summary";
+
+  var rsBlock = document.createElement("div");
+  rsBlock.className = "s14-penalty-block";
+  var rsLbl = document.createElement("div");
+  rsLbl.className = "lbl";
+  rsLbl.textContent = "Fine (₹)";
+  var rsVal = document.createElement("div");
+  rsVal.className = "val";
+  rsVal.textContent = "₹" + extraction.penalty_rs;
+  rsBlock.appendChild(rsLbl);
+  rsBlock.appendChild(rsVal);
+  bar.appendChild(rsBlock);
+
+  // Points derived from severity (pilot α: table from CoC memory)
+  var pointsMap = {"Integrity": 0, "Fatal": 5, "Attitude": 10, "Non-Fatal": 1};
+  var pts = (extraction.type_of_issue && pointsMap[extraction.type_of_issue] != null)
+    ? pointsMap[extraction.type_of_issue]
+    : "—";
+  var ptBlock = document.createElement("div");
+  ptBlock.className = "s14-penalty-block";
+  var ptLbl = document.createElement("div");
+  ptLbl.className = "lbl";
+  ptLbl.textContent = "Points";
+  var ptVal = document.createElement("div");
+  ptVal.className = "val";
+  ptVal.textContent = String(pts);
+  ptBlock.appendChild(ptLbl);
+  ptBlock.appendChild(ptVal);
+  bar.appendChild(ptBlock);
+
+  return bar;
+}
+
+/**
+ * Handle the "Issue CAPA & send email" button click.
+ *
+ * POSTs to /api/orch/v1/case/{qid}/issue-capa.
+ * On success: G-6 — patches BOOTSTRAP.section_states from response and
+ *   re-dispatches the render loop so Section 14 flips to "done" via the
+ *   next applyBootstrapPayload call (or immediate patch here).
+ * G-7: no innerHTML with user data anywhere in this function.
+ */
+function _s14HandleIssueCapa(btn, qid, extraction, bootstrap) {
+  if (!qid || !window.api || !window.api.orch) {
+    showPageStatus("API not ready — is the auth session active?", "error");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.className = "s14-primary-btn s14-loading";
+  btn.textContent = "Issuing CAPA…";
+
+  var sevNum = _s14ComputeSeverity(extraction);
+  var typeStr = (extraction && extraction.type_of_issue) || "Non-Fatal";
+  var isFatal = typeStr === "Fatal" || typeStr === "Integrity";
+
+  var payload = {
+    capa_severity: sevNum,
+    capa_category: (extraction && extraction.violation_domain) || null,
+    capa_subcategory: (extraction && extraction.violation_specific) || null,
+    is_fatal: isFatal,
+    by_actor: "workbench-investigator",
+    dry_run: false,
+  };
+
+  // Fixed 2026-05-12 (#33 P0-1): orchFetch signature is (path, init). The
+  // previous call passed "POST" as the path which fired GET /api/orch/POST
+  // → 404. Use a fetch-style init with method + body + Content-Type so the
+  // orchestrator receives the JSON payload.
+  window.api.orch(
+    "/v1/case/" + encodeURIComponent(qid) + "/issue-capa",
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }
+  )
+    .then(function(resp) {
+      // G-6: patch section_states from backend response + re-render
+      if (BOOTSTRAP && resp && resp.section_states) {
+        BOOTSTRAP = Object.assign({}, BOOTSTRAP, {
+          section_states: resp.section_states,
+        });
+        applyBootstrapPayload(BOOTSTRAP);
+      }
+
+      var capaIdStr = resp && resp.capa_id ? String(resp.capa_id) : "?";
+      var modeLabel = (resp && resp.dry_run) ? " (dry-run)" : "";
+      var emailLabel = (resp && resp.email_sent) ? " · email sent" : "";
+      showPageStatus(
+        "CAPA issued · capa_id " + capaIdStr + emailLabel + modeLabel,
+        "ok"
+      );
+
+      // Update done text immediately (G-6: actual state flip comes from section_states)
+      setTextContent(
+        document.getElementById("section-14-done-text"),
+        "CAPA issued · capa_id " + capaIdStr + " · investigation complete"
+      );
+    })
+    .catch(function(err) {
+      btn.disabled = false;
+      btn.className = "s14-primary-btn";
+      btn.textContent = "Issue CAPA & send email →";
+      var msg = (err && err.detail)
+        ? err.detail
+        : (err && err.message) || "Unknown error";
+      showPageStatus("Failed to issue CAPA: " + msg, "error");
+    });
+}
+
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Boot: parse URL → fetch bootstrap → 30s poll
+// ──────────────────────────────────────────────────────────────────────────────
+
+function boot() {
+  QUEUE_ID = parseQueueId();
+
+  if (!QUEUE_ID) {
+    showPageStatus(
+      "Demo mode — append ?case_id=N to the URL to load a live case. " +
+      "Example: 05-reviewer-detail-v5.html?case_id=1",
+      "loading"
+    );
+    // Render skeleton for design preview
+    renderSection1({
+      case_id: "VOC-DEMO", queue_id: 0, version_badge: "V5-DEMO",
+      inline_row: { request_id: "REQ-DEMO", city: "BLR", hub: "BLR-MetroHub" },
+      case_header: { complaint_at: null, specialist: { emp_id: "EMD-DEMO" } },
+      specialist_profile_header: null,
+      section_states: {}
+    });
+    return;
+  }
+
+  showPageStatus("Loading case " + QUEUE_ID + "…", "loading");
+
+  // Retry loop while _shell.js loads window.api.orch
+  var attempts = 0;
+  function tryFetch() {
+    if (!window.api || !window.api.orch) {
+      if (attempts++ < 40) { setTimeout(tryFetch, 100); return; }
+      showPageStatus("API helper not available — is the auth session active?", "error");
+      return;
+    }
+    fetchBootstrap(QUEUE_ID)
+      .then(function(payload) {
+        showPageStatus(null, "ok");
+        applyBootstrapPayload(payload);
+        // 30s poll: server section_states are source of truth (G-6)
+        if (_pollHandle) clearInterval(_pollHandle);
+        _pollHandle = setInterval(function() {
+          fetchBootstrap(QUEUE_ID)
+            .then(applyBootstrapPayload)
+            .catch(function(e) {
+              console.warn("[case-page] poll failed:", e.message || e);
+            });
+        }, 30000);
+      })
+      .catch(function(err) {
+        var msg = (err.status === 404)
+          ? "Case " + QUEUE_ID + " not found — check the queue_id in the URL."
+          : "Failed to load case: " + (err.message || String(err));
+        showPageStatus(msg, "error");
+      });
+  }
+  tryFetch();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", boot);
+} else {
+  boot();
+}
+</script>
+</body>
+</html>

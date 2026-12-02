@@ -1,0 +1,15 @@
+# systemd timer — voc-ct training-snapshot rollup.
+# Schedule: daily 05:30 UTC (= 11:00 IST). Runs 30 min after mple-module-sync
+# (05:00 UTC) so the rollup aggregates freshly-synced modules.
+# Pair with: voc-ct-training-snapshot-sync.service
+
+[Unit]
+Description=VoC Control Tower — training.snapshot rollup (daily)
+
+[Timer]
+OnCalendar=*-*-* 05:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

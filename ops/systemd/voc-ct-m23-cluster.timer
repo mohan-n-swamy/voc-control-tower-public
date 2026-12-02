@@ -1,0 +1,16 @@
+# systemd timer — M23 recompute-clusters (daily 03:30 UTC).
+#
+# Off-peak time; numpy k-means + bulk INSERT can take minutes at 10k+ rows.
+#
+# Pair with: voc-ct-m23-cluster.service
+
+[Unit]
+Description=VoC Control Tower — M23 recompute-clusters (daily 03:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+AccuracySec=120
+
+[Install]
+WantedBy=timers.target

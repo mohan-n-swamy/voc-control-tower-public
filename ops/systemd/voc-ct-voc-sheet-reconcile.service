@@ -1,0 +1,27 @@
+[Unit]
+Description=VoC Control Tower — reconcile VOC sheet presence hourly
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-sheet-reconcile \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    -e VOC_CT_SA_PATH=/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets:/secrets:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_sheet_reconcile reconcile
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-sheet-reconcile
+
+[Install]
+WantedBy=multi-user.target

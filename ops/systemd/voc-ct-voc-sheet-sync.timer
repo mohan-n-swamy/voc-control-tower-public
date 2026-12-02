@@ -1,0 +1,9 @@
+[Unit]
+Description=VoC Control Tower — voc-sheet-sync timer (17:30 UTC = 23:00 IST nightly reconcile)
+
+[Timer]
+OnCalendar=*-*-* 17:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

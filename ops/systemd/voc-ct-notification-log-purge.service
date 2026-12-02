@@ -1,0 +1,36 @@
+# systemd service — notification_log TTL purge (daily 02:10 UTC).
+#
+# Deletes rows from notification_log older than 30 days.
+# Purge rate: ~1 row per outbound notification event.
+#
+# Single-writer: voc_orchestrator role (existing; no new grant needed).
+# Pair with: voc-ct-notification-log-purge.timer (daily 02:10 UTC, 10-min stagger).
+# Spec: Audit Theme 2 — T-7-purge-workers-audit-sinks.
+
+[Unit]
+Description=VoC Control Tower — notification_log TTL purge (30d, daily)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-notification-log-purge \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.notification_log_purge --retention-days 30
+
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-notification-log-purge
+
+[Install]
+WantedBy=multi-user.target

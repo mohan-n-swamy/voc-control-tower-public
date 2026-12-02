@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  freshdesk-poller — hourly Freshdesk REST API → local webhook bridge.
+
+  Replaces webhook-based ingest after Mohan discovered Freshdesk admin
+  doesn't expose a "Trigger webhook" action on his plan tier (2026-05-09).
+
+  Schedule: every hour at :05 (avoid top-of-hour bursty cron).
+  RAM budget: 80 MiB peak.
+
+  Failure mode: 429 backoff w/ exponential retry up to 3 attempts (30/60/120s).
+  Watermark advances ONLY on full success — partial-fail keeps watermark for
+  next-hour retry.
+
+  Linux deployment: convert to systemd timer per ops/README.md §Systemd alternative.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.freshdesk-poller</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.freshdesk_poller</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Hourly at :05 — avoids top-of-hour cron contention -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Minute</key><integer>5</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/freshdesk-poller.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/freshdesk-poller.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

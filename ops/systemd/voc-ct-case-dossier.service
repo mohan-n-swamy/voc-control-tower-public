@@ -1,0 +1,27 @@
+[Unit]
+Description=VoC Control Tower — case dossier Batch synthesis
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-case-dossier \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_orchestrator \
+    -e VOC_COMPLAINTS_API_URL=http://voc-ct-voc-complaints:8019 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.case_dossier_synth run
+
+Restart=no
+TimeoutStartSec=10800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-case-dossier
+
+[Install]
+WantedBy=multi-user.target

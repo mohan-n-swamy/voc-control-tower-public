@@ -1,0 +1,13 @@
+# systemd timer — coc_catalog source drift detector (nightly)
+# Pair with: voc-ct-coc-source-drift.service
+
+[Unit]
+Description=VoC Control Tower — coc_catalog source drift detector (nightly)
+
+[Timer]
+OnCalendar=*-*-* 23:00:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

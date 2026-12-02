@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  voc-sheet-sync — nightly VOC Google Sheet reconciliation
+  Schedule: 23:00 IST = 17:30 UTC
+  RAM budget: 120 MiB peak (sheet pagination + Postgres upsert; no LLM)
+
+  This worker:
+    - Reads the VOC sheet (gws-sheets, work account) for new rows since last sync cursor
+    - Resolves specialist_id via name_resolver for each row
+    - Upserts into voc.complaint (deduped on request_id)
+    - Updates sync.state (source='voc_sheet', cursor=last_row_seen)
+    - Writes a voc.sheet_sync_run summary row on completion
+
+  Sync cursor is persisted in sync.state so re-runs are safe (idempotent on request_id).
+
+  NOTE: launchd plist format — see specialist-sync.plist header for Linux deployment notes.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.voc-sheet-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.voc_sheet_sync</string>
+        <string>--mode</string>
+        <string>reconcile</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+        <!-- gws work-account HOME isolation (matches rules/skill-routing.md discipline) -->
+        <key>GWS_WORK_HOME</key>
+        <string>/opt/.gws/work</string>
+        <key>GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND</key>
+        <string>file</string>
+    </dict>
+
+    <!-- 17:30 UTC = 23:00 IST nightly reconcile -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>17</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/voc-sheet-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/voc-sheet-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

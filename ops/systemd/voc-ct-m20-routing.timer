@@ -1,0 +1,21 @@
+# systemd timer — M20 stakeholder_routing dispatcher (every 5 min :04/5 UTC).
+#
+# Pair with: voc-ct-m20-routing.service
+#
+# Cadence: *:04/5 UTC — every 5 minutes starting at 4 past the hour. The
+# 4-minute offset keeps the dispatcher OFF the M16 aggregator window
+# (which runs :00/15) so we don't compete for case_action read locks on
+# the same wall clock.
+#
+# Spec: docs/plans/m20-stakeholder-routing-stage1.md
+
+[Unit]
+Description=VoC Control Tower — M20 stakeholder_routing dispatcher timer (every 5 min :04/5 UTC)
+
+[Timer]
+OnCalendar=*-*-* *:04/30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

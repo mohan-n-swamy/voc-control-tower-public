@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  case-summary-backfill — synthesise missing workbench.case_summary rows
+  Schedule: hourly at :15 past the hour (mirrors systemd timer)
+  Mode: incremental (cq rows scheduled in last 24h)
+  Cost: ~$0.045/case (Sonnet 4.6 + extended thinking; system prompt cached)
+  Steady-state: 50-200/day = $2-10/day. Cost cap: $20/run.
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux.
+  On Linux: see ops/systemd/voc-ct-case-summary-backfill.{service,timer}.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.case-summary-backfill</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.case_summary_backfill</string>
+        <string>--mode</string>
+        <string>incremental</string>
+        <string>--since-hours</string>
+        <string>24</string>
+        <string>--concurrency</string>
+        <string>5</string>
+        <string>--max-cost-usd</string>
+        <string>20</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Hourly at :15 -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Minute</key><integer>15</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/case-summary-backfill.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/case-summary-backfill.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

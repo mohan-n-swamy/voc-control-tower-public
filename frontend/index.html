@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- R64 (spec 217 V2-LOG C6): single origin manifest — V2-LOG authors it,
+         V2-VISIT / V2-specialist reuse the same file. Do not fork a second one. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="NorthstarOps VoC Control Tower — case investigation workbench for VoC associates" />
+    <title>VoC Control Tower</title>
+    <!--
+      Montserrat — the only typeface in the locked TrainingAcademy design
+      (specs/075-TrainingAcademy-lms-v3/design/GOLDEN-RULES.md §Brand). The design's CSS
+      names it in every font shorthand; without this link the whole surface
+      silently falls back to a system face and nothing matches the mock.
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!--
+      Theme bootstrap. Runs before first paint so a dark-theme user never sees a
+      white flash. Mirrors the mock's own restore (design.js: setTheme reads
+      localStorage 'lms-theme', defaults light) and the rail-collapse key
+      'lms-rail'. Kept inline and tiny on purpose — a deferred bundle would
+      paint light first, which is the flash this exists to prevent.
+    -->
+    <script>
+      (function () {
+        // ONLY on a TrainingAcademy or Phone Book route. academy-design.css ships 73
+        // html[data-theme="dark"] rules and is bundled globally, while the rest
+        // of VoC Control Tower has no dark theme at all — so setting this
+        // attribute on a non-TrainingAcademy page repainted those screens with
+        // TrainingAcademy's palette (triage queue and newsletter archive both broke
+        // this way on 2026-07-29). AcademyShell removes it again on unmount;
+        // this only has to get first paint right.
+        try {
+          if (String(location.hash || '').indexOf('#TrainingAcademy') === 0) {
+            document.documentElement.dataset.theme =
+              localStorage.getItem('lms-theme') || 'light'
+          } else if (String(location.hash || '').indexOf('#phonebook') === 0) {
+            document.documentElement.dataset.theme =
+              localStorage.getItem('pb-theme') || 'light'
+          }
+        } catch (e) {
+          /* No theme attribute is the safe default: every screen has a light
+             palette, none depends on the attribute being present. */
+        }
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root">
+      <div id="boot-loader" style="display:flex;align-items:center;justify-content:center;min-height:100vh;font-family:system-ui,-apple-system,sans-serif;color:#525252;font-size:14px;">
+        Loading VoC Control Tower&hellip;
+      </div>
+    </div>
+    <!--
+      Pre-React diagnostic shield. Catches errors before / during the bundle so
+      the page never goes silently blank. Once React mounts and replaces #root,
+      this becomes dead. Codified after 2026-05-17 pilot blank-tab incident:
+      bundle loaded but user saw white screen and we had nothing to bisect
+      against. Mechanism not intention. All text rendered via textContent — no
+      innerHTML on attacker-controlled fields (Error.message, e.filename, etc.).
+    -->
+    <script>
+      (function () {
+        function el(tag, style, text) {
+          var n = document.createElement(tag);
+          if (style) n.setAttribute('style', style);
+          if (text != null) n.textContent = text;
+          return n;
+        }
+        function showError(title, kvPairs) {
+          var root = document.getElementById('root');
+          if (!root) return;
+          var existing = document.getElementById('boot-error');
+          if (existing) existing.remove();
+          var loader = document.getElementById('boot-loader');
+          if (loader) loader.remove();
+          var box = el('div',
+            'padding:24px;margin:24px;font:14px/1.5 system-ui,-apple-system,sans-serif;' +
+            'color:#7c2d12;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;max-width:720px;');
+          box.id = 'boot-error';
+          box.setAttribute('role', 'alert');
+          box.appendChild(el('h2', 'margin:0 0 12px;font-size:18px;color:#9a3412;', title));
+          for (var i = 0; i < kvPairs.length; i++) {
+            var p = el('p', 'margin:0 0 8px;');
+            p.appendChild(el('strong', null, kvPairs[i][0] + ': '));
+            p.appendChild(document.createTextNode(String(kvPairs[i][1])));
+            box.appendChild(p);
+          }
+          var hint = el('p', 'margin:12px 0 0;font-size:12px;color:#525252;');
+          hint.appendChild(document.createTextNode('Try '));
+          var a = el('a', 'color:#F7941D;text-decoration:underline;', 're-login');
+          a.setAttribute('href', '/auth/login');
+          hint.appendChild(a);
+          hint.appendChild(document.createTextNode(
+            ' · open DevTools Console (Cmd+Opt+I on macOS / Ctrl+Shift+I on Win) for full trace.'));
+          box.appendChild(hint);
+          root.appendChild(box);
+        }
+        // These are BOOT handlers. Until 2026-08-31 they had no boot guard, so
+        // they stayed armed for the life of the tab: one runtime error thrown
+        // long after mount — during a hash navigation, inside one screen —
+        // replaced the ENTIRE dashboard with this card. Observed in production
+        // on #effectiveness (React #426 in index-C6hEme5J.js), which took the
+        // whole app down rather than the one screen that failed.
+        // React has mounted once the boot loader is gone; after that the app
+        // owns its own errors and this must not hijack the page.
+        function booted() { return !document.getElementById('boot-loader'); }
+
+        // A deploy replaces the hashed assets, so a tab opened before it can
+        // lazy-import a chunk that no longer exists. React surfaces that as a
+        // suspend or a module-load error. TrainingAcademy already recovers by reloading once
+        // ('TrainingAcademy was updated'); the tower did not, and showed a dead card
+        // instead. Reload ONCE — the sessionStorage key stops a reload loop if
+        // the error is not actually staleness.
+        var STALE = /dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError|error #(426|418|423)/i;
+        function recoverIfStale(text) {
+          if (!STALE.test(text || '')) return false;
+          try {
+            if (sessionStorage.getItem('voc-chunk-reloaded')) return false;
+            sessionStorage.setItem('voc-chunk-reloaded', '1');
+          } catch (err) { return false; }
+          window.location.reload();
+          return true;
+        }
+
+        window.addEventListener('error', function (e) {
+          if (document.getElementById('boot-error')) return;
+          var msg = e.message || e.type || 'unknown';
+          if (recoverIfStale(msg)) return;
+          if (booted()) { console.error('[voc] post-boot error (app kept):', msg); return; }
+          showError('Dashboard failed to load', [
+            ['Error', msg],
+            ['Source', (e.filename || '(inline)') + ':' + (e.lineno || '?')]
+          ]);
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          if (document.getElementById('boot-error')) return;
+          var reason = e.reason && e.reason.message ? e.reason.message : String(e.reason || 'unknown');
+          if (recoverIfStale(reason)) return;
+          if (booted()) { console.error('[voc] post-boot rejection (app kept):', reason); return; }
+          showError('Dashboard async error', [['Reason', reason]]);
+        });
+        setTimeout(function () {
+          var loader = document.getElementById('boot-loader');
+          if (!loader) return; // React replaced root already
+          showError("Dashboard didn't boot (5s timeout)", [
+            ['Status', 'JavaScript loaded but React did not mount.'],
+            ['Likely cause', 'browser extension blocking module scripts, corporate proxy stripping headers, or runtime error.']
+          ]);
+        }, 5000);
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,51 @@
+# systemd service — voc-ct vpp-mp-sync (M5 cross-link bridge).
+#
+# Reads VPP & MP tracker tab from FieldSpecialist Training Tracker workbook
+# (1EXAMPLE_SHEET_ID_00000000000000000000000000) and UPSERTs into
+# training.vpp_mp_event. Idempotent on (sheet_source, sheet_row_num).
+#
+# Worker connects as voc_training (mig 060). Active-specialist resolution via
+# specialist_360.identity (status='active' AND is_deleted=FALSE).
+#
+# Pair with: voc-ct-vpp-mp-sync.timer
+# Schedule: daily 04:45 UTC.
+
+[Unit]
+Description=VoC Control Tower — VPP & MP tracker sheet ingest (M5 bridge)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# Mount gws work-account secrets dir RW (gws CLI writes google-api-client
+# discovery cache under HOME; :ro caused 'Read-only file system (os error 30)'
+# — caught 2026-05-15 8-axis audit Axis 4 F3). Host filesystem permissions on
+# /opt/voc-secrets/gws-work/ (root:root 755) are the security boundary; container
+# write access to its bound HOME is normal gws CLI behavior.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-vpp-mp-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_training \
+    -e PG_PASSWORD=${VOC_PG_TRAINING_PASSWORD} \
+    -e EXECUTE_M5_INGEST=${EXECUTE_M5_INGEST} \
+    -e GWS_WORK_HOME=/opt/voc-secrets/gws-work \
+    -v /opt/voc-secrets/gws-work:/opt/voc-secrets/gws-work \
+    -e VOC_CT_SA_PATH=/opt/app-secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/opt/app-secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.vpp_mp_sync --mode refresh
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-vpp-mp-sync
+
+[Install]
+WantedBy=multi-user.target

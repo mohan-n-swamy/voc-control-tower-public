@@ -1,0 +1,18 @@
+[Unit]
+Description=VoC Control Tower — pattern-detect (daily specialist.event cohort scan)
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/docker run --rm \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PYTHONPATH=/app \
+    -e VOC_CT_RULES_DIR=/app/rules \
+    voc-ct-voc-orchestrator \
+    python3 -m src.workers.pattern_detect
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-pattern-detect

@@ -1,0 +1,15 @@
+# systemd timer — voc-ct M5 mple-user-registry-sync.
+# Schedule: daily 23:30 UTC (= 05:00 IST). Runs BEFORE the M5 v1.1
+# mple-module-sync (05:00 UTC) so the bridge is fresh.
+# Pair with: voc-ct-mple-user-registry-sync.service
+
+[Unit]
+Description=VoC Control Tower — M5 mple-user-registry sync (daily bridge populator)
+
+[Timer]
+OnCalendar=*-*-* 23:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,15 @@
+# systemd timer — hourly LLM-summary backfill at :52 (30 min after the
+# STT backfill at :22, so fresh transcripts exist to summarize).
+#
+# Pair with: voc-ct-cdr-llm-summary.service
+
+[Unit]
+Description=VoC Control Tower — CDR LLM-summary backfill (hourly)
+
+[Timer]
+OnCalendar=*:52
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

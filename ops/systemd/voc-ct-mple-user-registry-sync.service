@@ -1,0 +1,45 @@
+# systemd service — voc-ct M5 mple-user-registry-sync (bridge populator).
+#
+# Pulls Mple POST /users/organization-users (paginated ~763 users) and
+# UPSERTs into training.user_registry. This is the prerequisite for the
+# M5 v1.1 mple-module-sync worker — without rows in user_registry, the
+# bridge JOIN returns 0 and module-sync no-ops.
+#
+# Writer role: voc_training (VOC_PG_TRAINING_PASSWORD).
+# Pair with: voc-ct-mple-user-registry-sync.timer
+# Schedule: daily 23:30 UTC (= 05:00 IST). Runs BEFORE the M5 v1.1
+# module-sync at 05:00 UTC so the bridge is fresh.
+#
+# Auth: x-api-key header from MPLE_API_KEY env (in /opt/voc-control-tower/.env).
+# Never echo MPLE_API_KEY. Never log it.
+
+[Unit]
+Description=VoC Control Tower — M5 mple-user-registry sync (bridge populator)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-mple-user-registry-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_training \
+    -e PG_PASSWORD=${VOC_PG_TRAINING_PASSWORD} \
+    -e MPLE_API_KEY=${MPLE_API_KEY} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.mple_user_registry_sync --mode daily
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-mple-user-registry-sync
+
+[Install]
+WantedBy=multi-user.target

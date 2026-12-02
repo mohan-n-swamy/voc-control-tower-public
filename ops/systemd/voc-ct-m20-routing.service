@@ -1,0 +1,55 @@
+# systemd service — M20 stakeholder_routing notification dispatcher.
+#
+# Fires every 5 min at *:04/5 UTC (offset 4 min from the M16 :00/15 family +
+# the M28 03:00 daily anchor). Each invocation runs ONE pass of
+# `dispatch-pending` — scan voc_complaints.case_action triggers, match
+# stakeholder_routing.routing_rule, INSERT notification_log, POST
+# email_dispatch, UPDATE status='dispatched'/'failed'.
+#
+# Per spec docs/plans/m20-stakeholder-routing-stage1.md post-iter-2 lock:
+#   - NO confirmation surface (no /confirm endpoint v1).
+#   - NO HMAC token machinery.
+#   - YES unmatched_event log + Prom counter for silent-drop visibility.
+#
+# IMPORTANT (live-caught 2026-05-15 lesson — applied here too): systemd does
+# NOT support `${VAR:-default}` shell expansion in ExecStart. Defaults are
+# hardcoded in the worker's Python code; this unit only forwards the .env
+# file.
+#
+# Spec: docs/plans/m20-stakeholder-routing-stage1.md
+# Pair with: voc-ct-m20-routing.timer
+
+[Unit]
+Description=VoC Control Tower — M20 stakeholder_routing dispatcher (every 5 min :04/5 UTC)
+After=docker.service network.target voc-ct-voc-orchestrator.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# dispatch-pending — scan triggers + dispatch via email_dispatch :8003.
+# PG_USER=voc_routing — sole writer for stakeholder_routing.*.
+# EMAIL_DISPATCH_HOST defaults to "email-dispatch" inside the docker network;
+# Python worker hardcodes that fallback so no shell expansion required here.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-m20-routing-dispatcher \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER_ROUTING=voc_routing \
+    -e VOC_PG_ROUTING_PASSWORD=${VOC_PG_ROUTING_PASSWORD} \
+    -e PG_DB=voc_control_tower \
+    -e EMAIL_DISPATCH_HOST=email-dispatch \
+    -e EMAIL_DISPATCH_PORT=8003 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.m20_routing_dispatcher dispatch-pending --limit 50
+
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-m20-routing
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,41 @@
+# systemd service — M14 own-LLM sentiment evaluator (30-min cadence).
+#
+# Picks up to 100 social.post rows where Konnect said Neutral/Positive
+# but no star rating (bounded subset via partial index
+# idx_social_post_own_llm_pending). Runs Sonnet classifier (4 LLM cost
+# levers stacked); budget circuit-breaker via M14_OWN_LLM_MAX_BUDGET_USD.
+#
+# Single-writer: voc_social_ingest.
+# Pair with: voc-ct-social-media-evaluate-sentiment.timer
+# Spec: docs/plans/m14-social-media-ingest-stage1.md §6 R2/R4 G2.
+
+[Unit]
+Description=VoC Control Tower — social_media_sync own-LLM sentiment evaluator (M14)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-social-media-evaluate-sentiment \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_social_ingest \
+    -e PG_PASSWORD=${VOC_PG_SOCIAL_INGEST_PASSWORD} \
+    -e ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY} \
+    -e M14_OWN_LLM_MAX_BUDGET_USD=${M14_OWN_LLM_MAX_BUDGET_USD} \
+    -e EXECUTE_M14_INGEST=${EXECUTE_M14_INGEST} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.social_media_sync --mode evaluate-sentiment
+
+Restart=no
+TimeoutStartSec=2400
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-social-media-evaluate-sentiment
+
+[Install]
+WantedBy=multi-user.target

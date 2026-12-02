@@ -1,0 +1,72 @@
+# systemd service — M28 voc_metrics_dashboard daily rollup compute.
+#
+# Runs daily at 03:00 UTC. Each invocation chains 3 subcommands:
+#   1. compute-daily (target=yesterday UTC)         — 5 metrics x 6 dims daily upsert
+#   2. compute-weekly (target=last Monday)          — only when today is Monday
+#   3. compute-monthly (target=1st of last month)   — only when today is the 1st
+#
+# Idempotent UPSERTs — safe to re-run if a previous run failed mid-batch.
+#
+# IMPORTANT (live-caught 2026-05-15 lesson): systemd does NOT support
+# `${VAR:-default}` shell expansion in ExecStart. Defaults are hardcoded in
+# the worker's Python code; this unit only forwards the .env file.
+#
+# Spec: docs/plans/m28-voc-metrics-stage1.md
+# Pair with: voc-ct-m28-rollup.timer
+
+[Unit]
+Description=VoC Control Tower — M28 voc_metrics rollup compute (daily 03:00 UTC)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# 1. compute-daily for yesterday UTC. Python computes the default
+#    (today UTC) when --date is omitted — but we want YESTERDAY to ensure
+#    the receiver-side window is fully sealed. The shell-side `$(date)`
+#    is evaluated by /bin/sh -c, NOT by systemd. Pass the wrapper through
+#    /bin/sh -c so $(date) expands.
+ExecStart=/bin/sh -c '/usr/bin/docker run --rm \
+    --name voc-ct-m28-rollup-daily \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_metrics_writer \
+    -e PG_PASSWORD=${VOC_PG_METRICS_WRITER_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.m28_rollup_compute compute-daily --date $$(date -u -d yesterday +%%Y-%%m-%%d)'
+
+# 2. compute-weekly — fire every Monday for last Monday's week.
+ExecStart=/bin/sh -c 'if [ $$(date -u +%%u) = 1 ]; then \
+    /usr/bin/docker run --rm \
+    --name voc-ct-m28-rollup-weekly \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_metrics_writer \
+    -e PG_PASSWORD=${VOC_PG_METRICS_WRITER_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.m28_rollup_compute compute-weekly; \
+    else echo "m28-rollup-weekly: skipped — today is not Monday UTC"; fi'
+
+# 3. compute-monthly — fire on the 1st of each month for last month.
+ExecStart=/bin/sh -c 'if [ $$(date -u +%%d) = 01 ]; then \
+    /usr/bin/docker run --rm \
+    --name voc-ct-m28-rollup-monthly \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_metrics_writer \
+    -e PG_PASSWORD=${VOC_PG_METRICS_WRITER_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.m28_rollup_compute compute-monthly; \
+    else echo "m28-rollup-monthly: skipped — today is not 1st UTC"; fi'
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-m28-rollup
+
+[Install]
+WantedBy=multi-user.target

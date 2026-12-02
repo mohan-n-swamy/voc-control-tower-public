@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  freshdesk-recent-refresh — M12 W3 hourly refresh of customer 10-day FD windows
+  for open VoC cases (callback_queue status IN ('pending','in_progress')).
+
+  Schedule: top of every hour (`0 * * * *`) per docs/plans/freshdesk-recent-spec.md
+  §5 cadence — case stays open hours-to-days; new FD activity must surface within
+  the 30-min call window.
+
+  RAM budget: ~100 MiB peak (httpx + psycopg, semaphore-5 concurrent FD pulls).
+  Cap: --max-customers 500 per run. ~300 typical pending cases → headroom.
+
+  Secrets (DATABASE_URL build, FRESHDESK_API_KEY, FRESHDESK_DOMAIN,
+  VOC_PG_FRESHDESK_RECENT_PASSWORD) come from ENV_FILE = /opt/app-secrets/.env.
+  Worker connects as `voc_freshdesk_recent` (single-writer per mig 067).
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs
+  Linux; the systemd equivalent at ops/systemd/voc-ct-freshdesk-recent-refresh
+  .{service,timer} is the actual prod surface.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.freshdesk-recent-refresh</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.freshdesk_recent_sync</string>
+        <string>--mode</string>
+        <string>refresh</string>
+        <string>--max-customers</string>
+        <string>500</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Top of every hour (Minute=0) -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict>
+            <key>Minute</key><integer>0</integer>
+        </dict>
+    </array>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/freshdesk-recent-refresh.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/freshdesk-recent-refresh.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Throttle: 30 min — prevents accidental double-run if launchd reloads -->
+    <key>ThrottleInterval</key>
+    <integer>1800</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

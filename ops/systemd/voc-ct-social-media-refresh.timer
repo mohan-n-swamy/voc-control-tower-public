@@ -1,0 +1,15 @@
+# systemd timer — M14 social_media_sync refresh (hourly at :30 UTC).
+# Offset from M12 W3 freshdesk-recent-refresh (:00) to spread load.
+# Pair with: voc-ct-social-media-refresh.service
+
+[Unit]
+Description=VoC Control Tower — social_media_sync refresh (M14, hourly :30)
+
+[Timer]
+OnCalendar=*-*-* *:30:00 UTC
+RandomizedDelaySec=120
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

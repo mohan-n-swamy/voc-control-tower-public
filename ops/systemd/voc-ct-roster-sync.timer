@@ -1,0 +1,11 @@
+# systemd timer — M7 roster daily sync
+[Unit]
+Description=VoC Control Tower — roster daily sync (M7)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+Persistent=true
+AccuracySec=300
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,31 @@
+# systemd service — request_journey event log daily sync (M3 Phase 1B)
+# Pulls 3 Snowflake sources, decomposes events, upserts into request_journey.event
+
+[Unit]
+Description=VoC Control Tower — request_journey event log daily sync
+After=docker.service network.target
+Requires=docker.service
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-request-journey-event-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_request_journey \
+    -e PG_PASSWORD=${VOC_PG_REQUEST_JOURNEY_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.event_sync --days 2
+
+Restart=no
+TimeoutStartSec=3600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-request-journey-event-sync
+
+[Install]
+WantedBy=multi-user.target

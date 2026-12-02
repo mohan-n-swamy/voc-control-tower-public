@@ -1,0 +1,17 @@
+# systemd timer — notification_log TTL purge (daily 02:10 UTC).
+#
+# Staggered with other purge timers: 10-min delay after audit.pii_access.
+# Off-peak window: 02:00–02:30 UTC ≈ 07:30–08:00 IST (low VOC write traffic).
+#
+# Pair with: voc-ct-notification-log-purge.service
+
+[Unit]
+Description=VoC Control Tower — notification_log TTL purge (30d, daily 02:10 UTC)
+
+[Timer]
+OnCalendar=*-*-* 02:10:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

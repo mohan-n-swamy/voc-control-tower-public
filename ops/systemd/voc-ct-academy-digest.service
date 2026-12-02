@@ -1,0 +1,52 @@
+# systemd service — voc-ct TrainingAcademy weekly Slack digest (PRD F33).
+#
+# Calls academy_api (GET /summary, /followups), computes WoW movers vs the
+# prior frozen snapshot in TrainingAcademy.published_report_snapshot, POSTs the
+# formatted message to the Slack incoming webhook, then INSERTs the frozen
+# snapshot (S6 — immutable). Admin "release now" = run this unit out-of-schedule.
+#
+# Writer login: voc_orchestrator. voc_academy is a NOLOGIN ownership role;
+# migration 155 grants voc_orchestrator only SELECT + INSERT on the snapshot
+# table and sequence usage (never UPDATE/DELETE).
+# Pair with: voc-ct-academy-digest.timer
+# Schedule: Sunday 03:30 UTC (= 09:00 IST).
+# SAFETY: install/daemon-reload only. Do not enable or start until
+# ACADEMY_SLACK_WEBHOOK_URL is configured and verified to target private
+# #TrainingAcademy.
+#
+# Auth to academy_api: X-Internal-Key header from VOC_CT_INTERNAL_API_KEY.
+# Never echo VOC_CT_INTERNAL_API_KEY or VOC_PG_ORCHESTRATOR_PASSWORD. Never log them.
+
+[Unit]
+Description=VoC Control Tower — TrainingAcademy weekly Slack digest
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-academy-digest \
+    --network voc-ct_voc-ct-net \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e VOC_PG_ORCHESTRATOR_PASSWORD \
+    -e VOC_CT_INTERNAL_API_KEY \
+    -e ACADEMY_SLACK_WEBHOOK_URL \
+    -e ACADEMY_DIGEST_CSV_URL \
+    -e ACADEMY_DIGEST_CSV_ALLOWED_HOSTS \
+    -e ACADEMY_API_BASE_URL=http://voc-ct-academy-api:8024 \
+    -e ACADEMY_API_ALLOWED_HOSTS=voc-ct-academy-api:8024 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.academy_digest_worker --mode weekly
+
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-academy-digest
+
+[Install]
+WantedBy=multi-user.target

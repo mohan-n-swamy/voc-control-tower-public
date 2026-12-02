@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  social-media-evaluate-sentiment — M14 own-LLM sentiment cross-validator.
+
+  Runs every 30 minutes. Picks up to 100 social.post rows where Konnect
+  said Neutral/Positive but no star rating (bounded subset via partial
+  index idx_social_post_own_llm_pending). Runs Sonnet classifier (all
+  4 LLM cost levers stacked); budget circuit-breaker via
+  M14_OWN_LLM_MAX_BUDGET_USD.
+
+  See docs/plans/m14-social-media-ingest-stage1.md §6 R4 G2.
+
+  Secrets: ANTHROPIC_API_KEY + DB creds via ENV_FILE.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.social-media-evaluate-sentiment</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.social_media_sync</string>
+        <string>--mode</string>
+        <string>evaluate-sentiment</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Every 30 minutes -->
+    <key>StartInterval</key>
+    <integer>1800</integer>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/social-media-evaluate-sentiment.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/social-media-evaluate-sentiment.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>900</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

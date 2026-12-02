@@ -1,0 +1,32 @@
+# systemd service — G-guard: verify /specialist-360/ still returns 301 (sunset 2026-05-16)
+#
+# Curls the bare /specialist-360/ path on localhost (bypasses Cloudflare; hits
+# nginx-proxy directly on port 443 using the SSL cert already installed).
+# Exits 1 and logs an alert if the response is NOT 301, which means the redirect
+# block was removed and the standalone page came back.
+#
+# Alerting: systemd marks the service as failed (ExecCondition exit≠0 propagates
+# to the unit failure state).  Wire up email alerts via systemd's OnFailure=
+# or a separate alertmanager scraping the journal.
+
+[Unit]
+Description=VoC Control Tower — G-guard: verify /specialist-360/ → 301 (specialist-360 sunset)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Curl localhost:443 with SNI; --max-redirs 0 so we get the raw status code.
+ExecStart=/bin/bash -c '\
+  STATUS=$(curl -sk -o /dev/null -w "%%{http_code}" --max-redirs 0 \
+    --resolve app.example.org:443:127.0.0.1 \
+    "https://app.example.org/specialist-360/"); \
+  if [ "$$STATUS" = "301" ]; then \
+    echo "specialist-360-sunset-guard: OK — /specialist-360/ → 301 (sunset redirect intact)"; \
+    exit 0; \
+  else \
+    echo "specialist-360-sunset-guard: ALERT — /specialist-360/ returned $$STATUS (expected 301). Standalone page may have returned. Check nginx config."; \
+    exit 1; \
+  fi'
+# Restart policy: oneshot, no restart (failures are visible in journal + timer failure state).
+RemainAfterExit=no

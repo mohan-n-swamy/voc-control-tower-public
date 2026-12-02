@@ -1,0 +1,19 @@
+# systemd timer — event_dead_letter TTL purge (daily 03:33 UTC).
+#
+# 03:33 UTC chosen to avoid thundering-herd with existing timers:
+#   03:00 UTC — partition-maintainer (monthly)
+#   03:30 UTC — two existing daily timers
+# Off-peak window: 03:30–04:00 UTC ≈ 09:00–09:30 IST (low VOC write traffic).
+#
+# Pair with: voc-ct-event-dead-letter-purge.service
+
+[Unit]
+Description=VoC Control Tower — event_dead_letter TTL purge (30d, daily 03:33 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:33:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

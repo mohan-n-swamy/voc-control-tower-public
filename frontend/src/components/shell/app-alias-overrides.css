@@ -1,0 +1,36 @@
+/* 217 v2 palette conformance — re-pin the pre-217 "refined" app aliases
+   (frontend/src/styles/tokens.css) to the DS canon INSIDE the v2 shell.
+   Every v2 screen's local tokens (--sc-*, --hm-*, inline var(--brand-*)) alias
+   these; the refined values (#1F1F1F, #484848, #6E6E6E, #E5E5E5, #B86A00,
+   #0E7A55, #C0392B, …) exist on no 217 artboard — the artboards use the pure
+   DS palette. Scoped to .v2-shell so v1 keeps its look (R69).
+   Values resolve through app-ds-shell.css (vendored DS tokens). */
+.v2-shell {
+  --brand-bg: var(--surface-card);
+  --brand-surface: var(--surface-card);
+  --brand-orange-15: var(--surface-accent-soft);
+  --brand-green-15: var(--surface-success-soft);
+  --card: var(--surface-card);
+  --bg: var(--surface-page);
+  --dark: var(--text-heading);
+  --grey: var(--text-body);
+  --assigned: var(--text-faint);
+  --brand-text: var(--text-heading);          /* #1F1F1F -> #333333 */
+  --brand-text-muted: var(--text-body);       /* #484848 -> #616262 */
+  --brand-text-soft: var(--text-muted);       /* #6E6E6E -> #878888 */
+  --brand-text-disabled: var(--text-faint);   /* #A4A4A4 -> #A1A2A2 */
+  --brand-border: var(--border-default);      /* #E5E5E5 -> #D5D6D6 */
+  --brand-border-soft: var(--border-subtle);  /* #EFEFEF (same value, one source) */
+  --brand-bg-soft: var(--surface-sunken);     /* #F5F5F5 -> #F7F7F7 */
+  --brand-bg-softer: var(--surface-sunken);   /* #FAFAFA -> #F7F7F7 */
+  --brand-orange-deep: var(--text-accent);    /* #B86A00 -> #F7941D (artboard accent text) */
+  --brand-green-deep: var(--text-success);
+  --sla-red: var(--text-danger);
+  /* academy-design.css leaks unscoped .card/.btn rules on :root{--line:#E6E8E9}
+     into every screen; inside the v2 shell the var resolves to the DS border.
+     The real fix (scoping TrainingAcademy) is tracked on the audit matrix. */
+  --line: var(--border-subtle);            /* #E6E8E9 -> #EFEFEF */
+}
+
+/* tokens.css paints .chip--red with a literal #FDECEA; DS red-100 inside v2. */
+.v2-shell .chip--red { background: var(--surface-danger-soft); }

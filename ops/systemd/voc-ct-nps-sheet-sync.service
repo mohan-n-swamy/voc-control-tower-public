@@ -1,0 +1,63 @@
+# systemd service — voc-ct NPS → Google Sheet daily incremental sync
+#
+# Appends new SPECIALIST_SCORECARD NPS rows (full survey block + canonical channel
+# join, docs/channel-source-classification.md) to the Wong-Baker tab of the
+# "NPS feedback May 2025-May 2026" sheet. Idempotent via nanosecond CREATED_AT
+# watermark persisted on the bind-mounted host dir (survives --rm).
+# Pair with: voc-ct-nps-sheet-sync.timer  (00:00 IST = 18:30 UTC nightly)
+#
+# Pre-reqs (one-time, human-driven):
+#   1. gws work creds on VPS at /opt/.gws/work (same as voc-sheet-sync).
+#   2. mkdir -p /opt/voc-control-tower/state
+#   3. Seed watermark so backfilled days aren't re-pulled:
+#        printf '2026-05-28 06:32:48.608102000' > /opt/voc-control-tower/state/nps_sheet_watermark.txt
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-nps-sheet-sync.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-nps-sheet-sync.timer
+
+[Unit]
+Description=VoC Control Tower — NPS → Google Sheet daily sync (Snowflake → Sheet2)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# Ensure state directory exists and is writable by the container's uid (1001 voc)
+# WITHOUT world-write. 777 (found by §9.6 adversarial-verify 2026-07-21) let any
+# co-tenant process rewrite the watermark → row replay/skip. Least-privilege:
+# own the dir to the container uid + group-write, world read-only.
+ExecStartPre=/bin/mkdir -p /opt/voc-control-tower/state
+ExecStartPre=/bin/chown 1001:1001 /opt/voc-control-tower/state
+ExecStartPre=/bin/chmod 775 /opt/voc-control-tower/state
+# Also re-own any pre-existing state files (e.g. a watermark left root-owned by an
+# older 777-era run) so the container uid 1001 can os.replace() them. -R + || true:
+# empty dir on first run is fine. (§9.6 fix-verify finding, 2026-07-22.)
+ExecStartPre=-/bin/chown -R 1001:1001 /opt/voc-control-tower/state
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-nps-sheet-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e HOME=/home/voc \
+    -e GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file \
+    -e NPS_SHEET_WATERMARK_FILE=/app/state/nps_sheet_watermark.txt \
+    -e VOC_CT_SA_PATH=/opt/app-secrets/voc-dashboard-sa.json \
+    -v /opt/.gws/work:/home/voc/.gws/work \
+    -v /opt/voc-control-tower/state:/app/state \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/opt/app-secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/nps_sheet_daily_sync.py
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-nps-sheet-sync
+
+[Install]
+WantedBy=multi-user.target

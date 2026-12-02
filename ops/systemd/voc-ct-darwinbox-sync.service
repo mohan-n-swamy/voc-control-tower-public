@@ -1,0 +1,36 @@
+# systemd service — Darwinbox employee-master daily sync (spec 207).
+# Pulls the (single allowed) Darwinbox dataset into people.employee, emits
+# joiner/leaver movement events. Image-code-only (spec 059 — no src bind mounts).
+# Pair with: voc-ct-darwinbox-sync.timer (daily 23:00 UTC = 04:30 IST).
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-darwinbox-sync.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now voc-ct-darwinbox-sync.timer
+
+[Unit]
+Description=VoC Control Tower — Darwinbox people sync (spec 207)
+After=docker.service network.target
+Requires=docker.service
+# Aug-2 2026: pruned image killed this run silently. Alert on any failure.
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-darwinbox-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.darwinbox_sync sync
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-darwinbox-sync
+
+[Install]
+WantedBy=multi-user.target

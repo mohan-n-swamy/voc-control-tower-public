@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  capa-sla-breach — flags overdue CAPAs in workbench.capa_ticket.
+
+  Every 15 min, scans rows where status='issued' AND breached_at IS NULL
+  AND NOW() > sla_due_at. Sets breached_at = NOW() and appends a 'breached'
+  row to workbench.capa_event_log.
+
+  Optional FieldSpecialist + manager notification gated by EXECUTE_EMAIL_DISPATCH=1
+  (sender integration TODO).
+
+  RAM budget: 30 MiB peak.
+
+  Linux deployment: convert to systemd OnUnitActiveSec=15min timer.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.capa-sla-breach</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.capa_sla_breach</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <key>StartInterval</key>
+    <integer>900</integer>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/capa-sla-breach.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/capa-sla-breach.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

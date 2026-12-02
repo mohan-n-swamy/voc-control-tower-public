@@ -1,0 +1,67 @@
+# Prometheus central configuration — scrapes all voc-control-tower services + infrastructure
+# Validation: promtool check config ops/prometheus.yml
+# Retention: 30 days (tuned via --storage.tsdb.retention.time in docker-compose.yml)
+
+global:
+  scrape_interval: 15s      # How often to scrape each target
+  evaluation_interval: 15s  # How often to evaluate alert rules
+  external_labels:
+    cluster: "voc-control-tower"
+    environment: "production"
+
+# Alert rules file(s) to load
+rule_files:
+  - 'prometheus-rules.yml'
+
+# Scrape configurations
+scrape_configs:
+  # Self-monitoring: Prometheus scraping its own metrics
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['voc-ct-prometheus:9090']
+
+  # VOC Control Tower services: all FastAPI containers exposing /metrics
+  # Targets use compose service DNS names and container-internal uvicorn ports.
+  - job_name: 'voc-ct-services'
+    metrics_path: '/metrics'
+    scrape_interval: 15s
+    scrape_timeout: 5s
+    static_configs:
+      - targets:
+          - 'voc-ct-freshdesk-webhook:8001'
+          - 'voc-ct-voc-orchestrator:8002'
+          - 'voc-ct-email-dispatch:8003'
+          - 'voc-ct-case-summary:8004'
+          - 'voc-ct-specialist-360:8006'
+          - 'voc-ct-coc-catalog:8007'
+          - 'voc-ct-hub-org:8008'
+          - 'voc-ct-request-journey:8009'
+          - 'voc-ct-penalty:8010'
+          - 'voc-ct-roster:8011'
+          - 'voc-ct-nps:8012'
+          - 'voc-ct-customer-360:8013'
+          - 'voc-ct-telephony:8014'
+          - 'voc-ct-audit:8015'
+          - 'voc-ct-freshdesk-recent:8016'
+          - 'voc-ct-social-media:8017'
+          - 'voc-ct-adhoc:8018'
+          - 'voc-ct-voc-complaints:8019'
+          - 'voc-ct-academy-api:8024'
+    # Optional: relabel to add metadata
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        regex: '([^:]+):([0-9]+)'
+        replacement: '${1}'
+
+  # Postgres exporter (if deployed; placeholder for Phase 2)
+  # Uncomment when postgres_exporter runs on :9187
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets: ['localhost:9187']
+
+# Alerting configuration (Phase 2: Alertmanager integration)
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ['localhost:9093']

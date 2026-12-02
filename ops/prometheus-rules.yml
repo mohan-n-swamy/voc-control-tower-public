@@ -1,0 +1,169 @@
+# Prometheus alert rules — voc-control-tower infrastructure + data quality
+# Validation: promtool check rules ops/prometheus-rules.yml
+# Used by: docker-compose.yml Prometheus service
+# Threshold rationale: drawn from audit findings + operational experience
+
+groups:
+  - name: voc_ct_timer_jobs
+    interval: 1m
+    rules:
+      - alert: TimerExecutionSlow
+        expr: |
+          histogram_quantile(0.95, rate(timer_duration_seconds_bucket[5m])) > 300
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Timer job {{ $labels.job }} p95 execution time > 5min"
+          description: |
+            {{ $labels.job }} timer execution p95 = {{ $value | humanizeDuration }}.
+            Check logs: docker logs $(docker ps | grep {{ $labels.job }} | cut -d' ' -f1)
+          runbook: "docs/runbooks/timer-slow.md"
+
+      - alert: TimerJobFailed
+        expr: |
+          increase(timer_execution_errors_total[5m]) > 0
+        for: 2m
+        labels:
+          severity: critical
+          category: reliability
+        annotations:
+          summary: "Timer {{ $labels.job }} encountered errors"
+          description: "{{ $labels.job }} error count increased by {{ $value }} in past 5m"
+
+  - name: voc_ct_data_quality
+    interval: 1m
+    rules:
+      - alert: PanelOutcomeMissing
+        expr: |
+          (sum(voc_case_panel_outcome_null_count) / sum(voc_case_total)) > 0.10
+        for: 10m
+        labels:
+          severity: warning
+          category: data_quality
+        annotations:
+          summary: ">10% of VoC cases missing PANEL_OUTCOME"
+          description: |
+            {{ $value | humanizePercentage }} of cases have NULL panel_outcome.
+            Check: (SELECT COUNT(*) FROM voc_complaints.case WHERE panel_outcome IS NULL)
+          runbook: "docs/runbooks/panel-outcome-missing.md"
+
+      - alert: AuditTableUnboundedGrowth
+        expr: |
+          voc_table_row_count{table="audit_pii_access"} > 100000
+        for: 1h
+        labels:
+          severity: warning
+          category: operational
+        annotations:
+          summary: "Audit table {{ $labels.table }} row count > 100k"
+          description: |
+            {{ $labels.table }} has {{ $value | humanize }} rows.
+            Check purge job: systemctl status voc-ct-audit-purge.timer
+            Manual check: SELECT COUNT(*) FROM {{ $labels.table }}
+          runbook: "docs/runbooks/audit-table-growth.md"
+
+      - alert: EventDeadLetterAccumulation
+        expr: |
+          voc_table_row_count{table="voc_complaints_event_dead_letter"} > 50000
+        for: 30m
+        labels:
+          severity: warning
+          category: operational
+        annotations:
+          summary: "Dead-letter table has {{ $value | humanize }} unprocessed events"
+          description: |
+            event_dead_letter accumulating; purge may not be keeping up.
+            Investigate: SELECT COUNT(*), MAX(created_at) FROM voc_complaints.event_dead_letter
+          runbook: "docs/runbooks/event-dead-letter.md"
+
+      - alert: RbacAccessLogGrowth
+        expr: |
+          voc_table_row_count{table="rbac_access_log"} > 100000
+        for: 1h
+        labels:
+          severity: info
+          category: operational
+        annotations:
+          summary: "RBAC access_log has {{ $value | humanize }} rows"
+          description: "Check retention policy and purge job status"
+
+  - name: voc_ct_http_errors
+    interval: 1m
+    rules:
+      - alert: ServiceHttpErrorRateHigh
+        expr: |
+          (sum(rate(http_requests_total{status=~"5.."}[5m])) by (service))
+          /
+          (sum(rate(http_requests_total[5m])) by (service))
+          > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "Service {{ $labels.service }} HTTP error rate > 5%"
+          description: |
+            {{ $labels.service }} is returning 5xx errors at {{ $value | humanizePercentage }}.
+            Check logs: docker logs voc-ct-{{ $labels.service }}
+          runbook: "docs/runbooks/service-errors.md"
+
+      - alert: ServiceClientErrorRateSpike
+        expr: |
+          (sum(rate(http_requests_total{status=~"4.."}[5m])) by (service))
+          /
+          (sum(rate(http_requests_total[5m])) by (service))
+          > 0.10
+        for: 5m
+        labels:
+          severity: info
+          category: api
+        annotations:
+          summary: "Service {{ $labels.service }} 4xx rate > 10%"
+          description: "Check API usage; may indicate client bugs or schema drift"
+
+  - name: voc_ct_concurrency
+    interval: 1m
+    rules:
+      - alert: PanelLoadTimeout
+        expr: |
+          increase(voc_panel_outcome_timeout_count[5m]) > 5
+        for: 5m
+        labels:
+          severity: warning
+          category: concurrency
+        annotations:
+          summary: "Panel load timeout spike: {{ $value }} timeouts in 5m"
+          description: |
+            Indicates thread pool saturation in to_thread wrappers.
+            Check concurrent /full case-page loads; may need pool size increase.
+          runbook: "docs/runbooks/panel-timeout.md"
+
+  - name: voc_ct_infrastructure
+    interval: 5m
+    rules:
+      - alert: PrometheusScrapeFailing
+        expr: |
+          up{job="prometheus"} < 1
+        for: 5m
+        labels:
+          severity: critical
+          category: observability
+        annotations:
+          summary: "Prometheus unable to scrape itself"
+          description: "Check: docker logs voc-ct-prometheus"
+
+      - alert: VocCtServiceDown
+        expr: |
+          up{job="voc-ct-services"} < 1
+        for: 2m
+        labels:
+          severity: critical
+          category: reliability
+        annotations:
+          summary: "VOC CT service {{ $labels.service }} is DOWN"
+          description: |
+            Service not responding to /healthz.
+            Check: docker ps | grep {{ $labels.service }}
+            Logs: docker logs voc-ct-{{ $labels.service }}

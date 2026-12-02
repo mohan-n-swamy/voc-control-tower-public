@@ -1,0 +1,20 @@
+# systemd timer — CSV output TTL purge (daily 03:45 UTC).
+#
+# 03:45 UTC chosen to avoid thundering-herd with existing timers:
+#   03:00 UTC — partition-maintainer (monthly)
+#   03:30 UTC — two existing daily timers
+#   03:33 UTC — event-dead-letter-purge
+# Off-peak window: 03:45 UTC ≈ 09:15 IST (low VOC write traffic).
+#
+# Pair with: voc-ct-csv-output-purge.service
+
+[Unit]
+Description=VoC Control Tower — CSV output TTL purge (7d, daily 03:45 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:45:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

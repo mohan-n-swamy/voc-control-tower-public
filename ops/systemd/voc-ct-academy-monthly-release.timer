@@ -1,0 +1,13 @@
+# First day of every month, 09:00 IST (= 03:30 UTC).
+# Releases the prior closed calendar month's immutable ladder-bucket report.
+
+[Unit]
+Description=VoC Control Tower — TrainingAcademy monthly ladder release (1st 09:00 IST)
+
+[Timer]
+OnCalendar=*-*-01 03:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=VoC Control Tower — reconcile VOC sheet presence hourly at :47
+
+[Timer]
+OnCalendar=*:47
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

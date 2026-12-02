@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440" />
+<title>04 · Reviewer Queue · v4</title>
+<!--
+================================================================================
+  V-GATE — Screen 04 v4 / Reviewer Queue
+================================================================================
+  Q: What does the reviewer (Mohan / QualityLead) see in the first 2 seconds, and
+     what action does it enable?
+  A: One single "START WITH" card at the top — the most-urgent fatal-tier case
+     of the day, with a 1-line synthesis_action and a [Claim] button. They
+     can act in 5 seconds without reading anything else. Priority cases (sev≥4)
+     follow with synthesis lines, color-gated by confidence. Standard queue
+     (sev≤3) is collapsed by default to remove cognitive load.
+
+  Doctrine compliance:
+   1. Synthesis-first / BLUF        — every row leads with synthesis_action
+   2. Trust gradient                — confidence dot per row (green/amber/red)
+   3. Editable + auditable          — "edited by · vN" tag where version > 1
+   4. Canonical taxonomy            — voc_category + [FATAL] marker from
+                                      rules/voc_taxonomy.yaml
+   5. Cost discipline               — provenance footer (cost · cache · model)
+
+  Mock data shape mirrors src/shared/case_summary_schema.py CaseSummaryResponse
+  joined onto nps.extraction_review_queue rows.
+================================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_shared.css" />
+<script src="_shell.js" defer></script>
+<script src="_adhoc.js" defer></script>
+<style>
+.queue-page { max-width:1240px; margin:0 auto; padding:28px 28px 80px; }
+
+/* Page header */
+.qh { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding-bottom:18px; border-bottom:1px solid var(--brand-border); }
+.qh h1 { margin:0; font:800 24px/1.15 var(--brand-font); letter-spacing:-.01em; }
+.qh .sub { margin-top:6px; font:600 12px/1.4 var(--brand-font); color:var(--brand-grey); }
+.qh .sub b { color:#333; }
+.qh-r { display:flex; gap:10px; align-items:center; }
+
+/* Filter chip bar */
+.filter-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:14px 0; }
+.filter-bar .lbl { font:700 10px/1 var(--brand-font); letter-spacing:.06em; color:var(--brand-grey-50); text-transform:uppercase; margin-right:4px; }
+.f-chip {
+  display:inline-flex; align-items:center; gap:6px;
+  height:28px; padding:0 12px; border-radius:999px;
+  border:1px solid var(--brand-border); background:#fff; color:#333;
+  font:600 11px/1 var(--brand-font); cursor:pointer;
+}
+.f-chip:hover { border-color:var(--brand-grey-50); }
+.f-chip.on { background:#333; color:#fff; border-color:#333; }
+.f-chip .ct { font:700 10px/1 var(--mono); padding:2px 5px; border-radius:3px; background:rgba(0,0,0,.06); color:inherit; }
+.f-chip.on .ct { background:rgba(255,255,255,.18); }
+
+/* Section heading */
+.section-h {
+  display:flex; align-items:center; gap:10px;
+  margin:26px 0 12px;
+}
+.section-h .pip { width:6px; height:18px; border-radius:2px; background:var(--brand-grey); }
+.section-h.start .pip { background:var(--brand-red); }
+.section-h.priority .pip { background:var(--brand-amber); }
+.section-h.standard .pip { background:var(--brand-grey-50); }
+.section-h .label {
+  font:800 11px/1 var(--brand-font); letter-spacing:.10em; color:#333; text-transform:uppercase;
+}
+.section-h.start .label { color:var(--brand-red); }
+.section-h.priority .label { color:#B26500; }
+.section-h .meta { font:600 11px/1 var(--brand-font); color:var(--brand-grey-50); margin-left:4px; }
+
+/* Cards (workbench Pattern 3) — strict 3-tier hierarchy:
+   TIER 1 = synthesis line (700, 17-22px, near-black) — read first
+   TIER 2 = recommended action — orange band — read second
+   TIER 3 = case-id chrome / chips / assignee / edit-trail — light 500/400, grey */
+.card {
+  background:#fff; border:1px solid #ECECEC; border-radius:10px;
+  padding:18px 20px 16px 22px; transition: box-shadow .15s, border-color .15s, transform .08s;
+  position:relative;
+}
+.card + .card { margin-top:10px; }
+.card:hover { box-shadow:0 1px 0 var(--brand-border), 0 6px 18px rgba(0,0,0,.05); border-color:#D6D6D6; }
+.card.start-with {
+  border:1.5px solid var(--brand-red);
+  box-shadow: 0 0 0 4px rgba(244,67,54,.06), 0 8px 24px rgba(244,67,54,.10);
+  background: linear-gradient(180deg, #FFF6F6 0%, #FFFFFF 30%);
+}
+.card .sla {
+  position:absolute; left:0; top:18px; bottom:18px; width:3px; border-radius:0 3px 3px 0;
+  background:var(--brand-grey-50);
+}
+.card.sla-breach .sla { background:var(--brand-red); }
+.card.sla-near .sla { background:var(--brand-amber); }
+.card.sla-ok .sla { background:var(--brand-green); }
+
+/* Row 1 — TIER 3 chrome — minimal, light */
+.cd-row1 {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  font:500 11px/1 var(--brand-font); color:var(--brand-grey-50);
+}
+.cd-row1 .req-id { font:600 11px/1 var(--mono); color:var(--brand-grey-50); letter-spacing:.04em; }
+/* 2026-05-12-pm: survey date under REQ-id — when customer submitted feedback. */
+.cd-row1 .survey-date { font:500 11px/1 var(--mono); color:var(--brand-grey-40); letter-spacing:.02em; margin-left:6px; }
+.cd-row1 .dot-sep { color:#D0D0D0; font-weight:400; }
+.cd-row1 .age { margin-left:auto; font:500 11px/1 var(--brand-font); color:var(--brand-grey-50); }
+.cd-row1 .age.breach { color:var(--brand-red); font-weight:700; }
+/* Demote chips inside row1 — smaller, less saturated */
+.cd-row1 .chip { height:18px; padding:0 7px; font-size:9px; letter-spacing:.06em; opacity:.92; }
+.cd-row1 .sev-ribbon { font-size:9px; padding:3px 6px; }
+.cd-row1 .fatal-mark { font-size:8px; padding:2px 5px; }
+.cd-row1 .conf-dot { font-size:9px; opacity:.85; }
+
+/* NPS + VPP chips — mirror styling: small pill, monospace number, semantic color.
+   NPS (post-call): 1=worst → 5=best (already inverted in data layer).
+   VPP (pre-call, Wong-Baker pain): inverted in backend so 1=worst pain, 5=mildest. */
+.chip-score {
+  display:inline-flex; align-items:center; gap:5px;
+  height:20px; padding:0 8px; border-radius:999px;
+  font:700 10px/1 var(--brand-font); letter-spacing:.04em;
+  border:1px solid transparent; white-space:nowrap;
+}
+.chip-score .lbl { font:800 9px/1 var(--brand-font); letter-spacing:.08em; text-transform:uppercase; opacity:.85; }
+.chip-score .val { font:700 10px/1 var(--mono); }
+.chip-score .ctx { font:500 10px/1 var(--brand-font); opacity:.7; }
+.chip-score.null { background:#F3F3F3; border-color:#E6E6E6; color:var(--brand-grey-50); }
+.chip-score.s-1 { background:#FDECEC; border-color:#F8C9C9; color:#dc2626; }
+.chip-score.s-2 { background:#FCE6D5; border-color:#F6CDA8; color:#ea580c; }
+.chip-score.s-3 { background:#FBF1CF; border-color:#F0DC92; color:#7a5a04; }
+.chip-score.s-4 { background:#ECF7D8; border-color:#CFE89B; color:#65a30d; }
+.chip-score.s-5 { background:#E1F4E5; border-color:#B4DEBE; color:#16a34a; }
+.nps { /* alias — same shape, distinct from .nps elsewhere (table cell) */ }
+.vpp { /* alias for chip-score; class added alongside .chip-score */ }
+.vpp-1, .nps-1 { /* CSS-only no-op — score color carried by .s-N */ }
+.vpp-2, .nps-2 { }
+.vpp-3, .nps-3 { }
+.vpp-4, .nps-4 { }
+.vpp-5, .nps-5 { }
+.start-with .chip-score { height:22px; padding:0 10px; font-size:10.5px; }
+
+/* In dense standard-row grid, chips need to be compact */
+.std-row .chip-score { height:18px; padding:0 7px; font-size:9.5px; }
+.std-row .chip-score .ctx { display:none; } /* hide cohort% in tight row */
+
+/* Row 2 — TIER 1 synthesis — size + color carry hierarchy, weight stays light */
+.cd-synthesis {
+  margin:12px 0 0;
+  font:400 17px/1.45 var(--brand-font); color:#0A0A0A; letter-spacing:-.005em;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+}
+.start-with .cd-synthesis {
+  font:500 23px/1.3 var(--brand-font); color:#0A0A0A; letter-spacing:-.015em;
+  -webkit-line-clamp:3;
+}
+.cd-synthesis .quote { color:#0A0A0A; font-weight:400; font-style:normal; }
+.cd-synthesis .quote::before { content:"\201C"; color:#C0C0C0; margin-right:2px; font-weight:300; }
+.cd-synthesis .quote::after { content:"\201D"; color:#C0C0C0; margin-left:2px; font-weight:300; }
+
+/* Row 2b — TIER 2 action band — medium weight, key noun bolded */
+.cd-action {
+  margin:10px 0 0; padding:10px 12px; border-radius:6px;
+  background:var(--brand-orange-15); color:#7A4400;
+  font:500 12.5px/1.4 var(--brand-font);
+  display:flex; gap:8px; align-items:center;
+}
+.cd-action::before { content:"\25B8"; color:var(--brand-orange); font-weight:600; font-size:13px; }
+.cd-action b { font-weight:700; color:#5A2F00; }
+.start-with .cd-action {
+  background:var(--brand-orange); color:#fff;
+  font:500 13px/1.4 var(--brand-font);
+}
+.start-with .cd-action::before { color:#fff; font-weight:700; }
+.start-with .cd-action b { color:#fff; font-weight:700; }
+
+/* Row 3 — TIER 3 metadata + actions */
+.cd-row3 {
+  margin:12px 0 0;
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.cd-row3 .assignee {
+  display:inline-flex; align-items:center; gap:6px;
+  font:500 11px/1 var(--brand-font); color:var(--brand-grey);
+}
+.cd-row3 .assignee b { font-weight:600; color:#333; }
+.cd-row3 .edit-trail { opacity:.7; }
+.cd-row3 .assignee .av {
+  width:18px; height:18px; border-radius:999px; background:var(--brand-green); color:#fff;
+  display:inline-flex; align-items:center; justify-content:center;
+  font:700 8.5px/1 var(--brand-font);
+}
+.cd-row3 .right { margin-left:auto; display:flex; gap:6px; align-items:center; }
+.cd-row3 .small-btn {
+  height:28px; padding:0 12px; border-radius:6px;
+  font:700 11px/1 var(--brand-font); letter-spacing:.02em;
+  border:1px solid var(--brand-border); background:#fff; color:#333; cursor:pointer;
+}
+.cd-row3 .small-btn:hover { background:var(--brand-bg-soft); }
+.cd-row3 .small-btn.primary { background:var(--brand-orange); color:#fff; border-color:var(--brand-orange); }
+.cd-row3 .small-btn.primary:hover { background:var(--brand-orange-130); }
+
+/* Standard queue — denser */
+.std-row {
+  background:#fff; border:1px solid var(--brand-border); border-radius:8px;
+  display:grid; grid-template-columns: 100px 1fr 100px 100px 78px 78px 92px 84px;
+  align-items:center; gap:10px; padding:10px 12px;
+  font:600 12px/1.4 var(--brand-font); color:#333;
+}
+.std-row + .std-row { margin-top:6px; }
+.std-row:hover { border-color:#D6D6D6; }
+.std-row .req { font:700 12px/1 var(--mono); color:#333; }
+.std-row .syn { color:var(--brand-grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.std-row .who { font:600 11px/1 var(--brand-font); color:var(--brand-grey); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.std-row .age { font:600 11px/1 var(--brand-font); color:var(--brand-grey-50); }
+.std-row .claim {
+  height:26px; padding:0 10px; border-radius:5px;
+  font:700 10px/1 var(--brand-font); letter-spacing:.04em; text-transform:uppercase;
+  border:1px solid var(--brand-border); background:#fff; color:#333; cursor:pointer;
+}
+.std-row .claim:hover { border-color:var(--brand-orange); color:var(--brand-orange); }
+
+.collapser {
+  display:flex; align-items:center; gap:8px; cursor:pointer;
+  background:transparent; border:0; padding:8px 0; color:var(--brand-grey);
+  font:700 11px/1 var(--brand-font); letter-spacing:.02em;
+}
+.collapser .arr { transition: transform .2s; display:inline-block; }
+.collapser[aria-expanded="true"] .arr { transform: rotate(90deg); }
+.collapser:hover { color:#333; }
+
+/* Provenance bar */
+.prov-bar {
+  margin-top:36px; padding:14px 16px; border-radius:8px;
+  background:var(--brand-bg-soft); border:1px solid var(--brand-border);
+}
+.prov-bar summary { cursor:pointer; outline:none; }
+.prov-bar summary::-webkit-details-marker { display:none; }
+.prov-bar summary .row { display:flex; align-items:center; gap:14px; }
+.prov-bar summary .row .arr { transition:transform .15s; }
+.prov-bar[open] summary .row .arr { transform:rotate(90deg); }
+.prov-bar .body { margin-top:12px; padding-top:12px; border-top:1px dashed var(--brand-border); }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel">
+// ============================================================================
+// Fallback rows — empty by default. The live error banner ("Live queue
+// unavailable") fires when /api/orch/v1/queue/reviewer fails; the queue
+// renders empty rather than showing fabricated cases.
+// ============================================================================
+const MOCK_QUEUE = [];
+
+const TEAM = {
+  "Reviewer A": "RA", "Reviewer B": "RB", "Reviewer C": "RC", "Reviewer D": "RD",
+};
+
+// ============================================================================
+// Atoms
+// ============================================================================
+function ConfDot({ c }) {
+  const cls = c >= 0.85 ? "trust" : c >= 0.70 ? "review" : "capture";
+  const txt = c >= 0.85 ? "TRUST" : c >= 0.70 ? "REVIEW" : "CAPTURE";
+  // LLM extractor self-rated confidence in its classification (0..1).
+  //   >=0.85 TRUST    — auto-route, light-review only
+  //   0.70..0.85 REVIEW   — plausible but ambiguous; read transcript
+  //   <0.70 CAPTURE-ISSUE — extraction couldn't capture; full re-classify
+  const longTip =
+    "Confidence " + c.toFixed(2) + " — " + txt + ".\n\n" +
+    "How the LLM rates its own certainty (0–1).\n" +
+    "  ≥ 0.85  TRUST          auto-route to action, light review\n" +
+    "  0.70–0.85  REVIEW       read the transcript before deciding\n" +
+    "  < 0.70  CAPTURE-ISSUE   full human re-classification needed";
+  return <span className={`conf-dot ${cls}`} title={longTip}>{txt} · {c.toFixed(2)}</span>;
+}
+function SevRibbon({ s }) {
+  return <span className={`sev-ribbon sev-${s}`}>SEV {s}</span>;
+}
+function FatalMark() { return <span className="fatal-mark" title="Fatal failure-point per voc_taxonomy.yaml">FATAL</span>; }
+
+// NPS chip — 0..5 scale post-2026-05-12. NULL and 0 both mean "didn't rate" → em-dash.
+// Source: nps.callback_queue.nps. Verified via Snowflake probe: 245k/270k feedback rows
+// have NULL nps; 1 row has nps=0 — both treated as "unrated".
+// For scores 1-5: 1-3=detractor (red) · 4=passive (amber) · 5=promoter (green).
+function NpsChip({ score }) {
+  if (score === null || score === undefined || score === 0) {
+    return <span className="chip-score nps null" title="No NPS captured"><span className="lbl">NPS</span><span className="val">—</span></span>;
+  }
+  const s = Math.max(1, Math.min(5, Math.round(score)));
+  const tier = s <= 3 ? "detractor" : s === 4 ? "passive" : "promoter";
+  // Color: 1-3 → s-1..s-3 (red/orange/yellow detractor) · 4 → s-3 amber-ish · 5 → s-5 green
+  // Map: 1,2,3 → s-1 (red family) · 4 → s-3 (amber) · 5 → s-5 (green)
+  const colorClass = s <= 3 ? "s-1" : s === 4 ? "s-3" : "s-5";
+  const tip = `NPS ${score}/5 — ${tier}`;
+  return (
+    <span className={`chip-score nps nps-${s} ${colorClass}`} title={tip}>
+      <span className="lbl">NPS</span>
+      <span className="val">{score}/5</span>
+    </span>
+  );
+}
+
+// VPP chip — Wong-Baker pain rating, inverted: 5=best (mildest), 1=worst.
+// Source: nps.callback_queue.vpp_text → backend maps to score + cohort %.
+function VppChip({ score, label, pct }) {
+  if (score == null && !label) {
+    return <span className="chip-score vpp null" title="No VPP captured"><span className="lbl">VPP</span><span className="val">—</span></span>;
+  }
+  if (score == null) {
+    // Raw label passed through (unknown Wong-Baker value)
+    return (
+      <span className="chip-score vpp null" title={`VPP ${label} (unmapped)`}>
+        <span className="lbl">VPP</span>
+        <span className="val">?</span>
+        <span className="ctx">{label}</span>
+      </span>
+    );
+  }
+  const tip = `VPP ${score}/5 (Wong-Baker, inverted: 5=mildest) — ${label}${pct!=null?` · ${pct}% of cohort`:""}`;
+  return (
+    <span className={`chip-score vpp vpp-${score} s-${score}`} title={tip}>
+      <span className="lbl">VPP</span>
+      <span className="val">{score}/5</span>
+      <span className="ctx">· {label}{pct!=null?` · ${pct}%`:""}</span>
+    </span>
+  );
+}
+function Avatar({ name }) {
+  const initials = (TEAM[name] || (name||"?").slice(0,2)).toUpperCase().slice(0,2);
+  return <span className="av" aria-hidden="true">{initials}</span>;
+}
+function EditTrail({ by, at, version }) {
+  const edited = version > 1 || (by && !by.startsWith("system"));
+  return (
+    <span className={`edit-trail ${edited ? "edited":""}`} title={`v${version} · ${by}`}>
+      <span className="v">v{version}</span>
+      {edited ? <span>edited by {by} · {at}</span> : <span>auto · {at}</span>}
+    </span>
+  );
+}
+
+// ============================================================================
+// Cards
+// ============================================================================
+function StartWithCard({ c }) {
+  const open = () => {
+    if (c.queue_id) window.location.href = "05-reviewer-detail-v5.html?case_id=" + encodeURIComponent(c.queue_id);
+    else window.toast && window.toast("No live case_id — cannot open", "warn");
+  };
+  return (
+    <div className={`card start-with sla-${c.sla}`} role="article" aria-label={`Start with ${c.case_id}`}>
+      <div className="sla" aria-hidden="true"></div>
+      <div className="cd-row1">
+        <span className="req-id">{c.case_id}</span>
+        {c.survey_date_str && <span className="survey-date">{c.survey_date_str}</span>}
+        <NpsChip score={c.nps_score} />
+        <VppChip score={c.vpp_score} label={c.vpp_label} pct={c.vpp_pct_of_cohort} />
+        <span className={c.sla === "breach" ? "age breach" : "age"} style={{marginLeft:"auto"}}>
+          {c.age_h == null ? "—" : c.age_h + "h"} {c.sla === "breach" ? "· SLA breach" : c.sla === "near" ? "· SLA near" : ""}
+        </span>
+      </div>
+      <p className="cd-synthesis">
+        <span className="quote">{c.quote}</span>
+      </p>
+      <div className="cd-action">{c.synthesis_action}</div>
+      <div className="cd-row3">
+        <span className="assignee"><Avatar name={c.specialist} /> <b>{c.specialist}</b> · {c.hub}</span>
+        <div className="right">
+          <button className="btn btn-primary" style={{height:36, padding:"0 22px"}} onClick={open}>Open</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PriorityCard({ c }) {
+  const open = () => {
+    if (c.queue_id) window.location.href = "05-reviewer-detail-v5.html?case_id=" + encodeURIComponent(c.queue_id);
+    else window.toast && window.toast("No live case_id — cannot open", "warn");
+  };
+  return (
+    <div className={`card sla-${c.sla}`} role="article">
+      <div className="sla" aria-hidden="true"></div>
+      <div className="cd-row1">
+        <span className="req-id">{c.case_id}</span>
+        {c.survey_date_str && <span className="survey-date">{c.survey_date_str}</span>}
+        <NpsChip score={c.nps_score} />
+        <VppChip score={c.vpp_score} label={c.vpp_label} pct={c.vpp_pct_of_cohort} />
+        <span className="age" style={{marginLeft:"auto"}}>{c.age_h == null ? "—" : c.age_h + "h ago"}</span>
+      </div>
+      <p className="cd-synthesis">{c.quote}</p>
+      <div className="cd-action">{c.synthesis_action}</div>
+      <div className="cd-row3">
+        <span className="assignee"><Avatar name={c.specialist} /> <b>{c.specialist}</b> · {c.hub}</span>
+        <div className="right">
+          <button className="small-btn primary" onClick={open}>Open</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StandardRow({ c }) {
+  const open = () => {
+    if (c.queue_id) window.location.href = "05-reviewer-detail-v5.html?case_id=" + encodeURIComponent(c.queue_id);
+  };
+  return (
+    <div className="std-row" role="row">
+      <span className="req">{c.case_id}</span>
+      <span className="syn" title={c.synthesis_action}>{c.synthesis_action}</span>
+      <span className="who">{c.specialist}</span>
+      <span className="who">{c.hub}</span>
+      <NpsChip score={c.nps_score} />
+      <VppChip score={c.vpp_score} label={c.vpp_label} pct={c.vpp_pct_of_cohort} />
+      <ConfDot c={c.confidence} />
+      <button className="claim" onClick={open}>Open</button>
+    </div>
+  );
+}
+
+// ============================================================================
+// App
+// ============================================================================
+// ============================================================================
+// Live data hook — pulls from /api/orch/v1/queue/reviewer
+// On API failure, queue is set to empty + "Live queue unavailable" banner
+// is shown. No fabricated rows.
+// ============================================================================
+// Extract first non-empty non-header line from synthesis_text.
+// Strips markdown bold/italic wrappers. Used to surface the apex/card one-liner
+// (synthesizer output starts with `## Context` headings so split("\n")[0]
+// would leak the literal heading).
+function firstNonHeaderLine(text) {
+  if (!text) return "";
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    if (trimmed.startsWith("#")) continue;
+    return trimmed.replace(/^[*_]+|[*_]+$/g, "");
+  }
+  return "";
+}
+
+function adaptApiRow(r) {
+  // Map ReviewerQueueRow → the shape the rest of the screen expects.
+  // r.case_id is queue_id; we surface it as REQ-{id} for display.
+  const ageMs = r.queue_inserted_at ? (Date.now() - Date.parse(r.queue_inserted_at)) : null;
+  const age_h = ageMs == null ? null : ageMs / 3600000;
+  const sla = age_h == null ? "ok" : age_h >= 4 ? "breach" : age_h >= 2 ? "near" : "ok";
+  const sev = r.synthesis_severity || 1;
+  const conf = r.synthesis_confidence == null ? 0 : Number(r.synthesis_confidence);
+  // 2026-05-12-pm: survey date = when customer submitted feedback in FieldSpecialist
+  // app (distinct from queued-at). Surfaced under REQ-id as small grey text.
+  const survey_date_str = r.feedback_created_at
+    ? "Survey · " + new Date(r.feedback_created_at).toLocaleDateString("en-IN", {
+        day: "numeric", month: "short", year: "numeric",
+      })
+    : null;
+  // Customer column: prefer request_id parsed from feedback_uuid (sf-nps-BLR1005054 → BLR1005054).
+  // Fallback to last-4 of phone. Never the raw uuid slice (would surface "sf-nps-B").
+  let customer = "—";
+  if (r.feedback_uuid && r.feedback_uuid.startsWith("sf-nps-")) {
+    customer = r.feedback_uuid.replace(/^sf-nps-/, "");
+  } else if (r.customer_phone_last4) {
+    // Backend strip (pass-3 P0 2026-05-14): only last 4 digits surfaced.
+    customer = "•••• " + r.customer_phone_last4;
+  }
+  return {
+    case_id: "REQ-" + r.case_id,
+    queue_id: r.case_id,
+    phone: r.customer_phone_last4 ? "•••• " + r.customer_phone_last4 : "—",
+    customer,
+    hub: "—", // no hub denorm yet — comes from specialist master in a later phase
+    specialist: r.specialist_id ? "FieldSpecialist " + r.specialist_id : "—",
+    age_h: age_h == null ? null : Math.round(age_h),
+    sla,
+    survey_date_str,
+    voc_category: r.voc_category || "—",
+    voc_subcategory: r.voc_subcategory || "",
+    fatal: sev >= 4,
+    severity: sev,
+    confidence: conf,
+    quote: firstNonHeaderLine(r.synthesis_text).slice(0, 240) || "(no synthesis yet)",
+    synthesis_action: r.synthesis_action || "(awaiting synthesis)",
+    edited_by: r.edited_by || "—",
+    edited_at: r.edited_at ? new Date(r.edited_at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : "—",
+    version: r.version || 1,
+    cost_usd: r.cost_usd || 0,
+    cache: r.llm_model ? "miss" : "hit", // inferred — no explicit cache flag in payload
+    tokens: 0,
+    // NPS + VPP (pre-call signal): NPS 0..5 from feedback, VPP Wong-Baker pain
+    // mapped to inverted 1..5 + cohort % in backend.
+    nps_score: (r.nps == null ? null : r.nps),
+    vpp_score: (r.vpp_score == null ? null : r.vpp_score),
+    vpp_label: r.vpp_label || null,
+    vpp_pct_of_cohort: (r.vpp_pct_of_cohort == null ? null : r.vpp_pct_of_cohort),
+  };
+}
+function useReviewerQueue() {
+  const [state, setState] = React.useState({ status: "loading", rows: [], totals: null, error: null });
+  React.useEffect(() => {
+    let alive = true;
+    function boot() {
+      if (!window.api || !window.api.orch) { setTimeout(boot, 50); return; }
+      // Pilot floor: hide cases inserted before 2026-05-09 (effective pilot start).
+      // Sent as `since` to backend route + filtered client-side as a safety net.
+      const PILOT_FLOOR_ISO = "2026-05-09T00:00:00Z";
+      const PILOT_FLOOR_MS  = Date.parse(PILOT_FLOOR_ISO);
+      window.api.orch(
+        "v1/queue/reviewer?limit=200&severity_min=1&confidence_max=1.0&only_with_synthesis=false&since="
+        + encodeURIComponent(PILOT_FLOOR_ISO)
+      )
+        .then((data) => {
+          if (!alive) return;
+          const raw = (data.rows || []).filter(r => {
+            if (!r.queue_inserted_at) return true;
+            const t = Date.parse(r.queue_inserted_at);
+            return Number.isNaN(t) ? true : t >= PILOT_FLOOR_MS;
+          });
+          const rows = raw.map(adaptApiRow);
+          setState({
+            status: "ok",
+            rows,
+            totals: { total: data.total, fatal: data.fatal_count, capture_issue: data.capture_issue_count, unclaimed: data.unclaimed_count },
+            error: null,
+          });
+        })
+        .catch((err) => {
+          if (!alive) return;
+          setState({ status: "error", rows: MOCK_QUEUE, totals: null, error: err.message || String(err) });
+        });
+    }
+    boot();
+    return () => { alive = false; };
+  }, []);
+  return state;
+}
+
+function App() {
+  const [filter, setFilter] = React.useState("all");
+  const [showStd, setShowStd] = React.useState(false);
+  // M15: top-level tab — "nps" (existing reviewer queue) vs "adhoc" (manual paste queue)
+  const [tab, setTab] = React.useState("nps");
+  const adhocHostRef = React.useRef(null);
+  React.useEffect(() => {
+    if (tab === "adhoc" && adhocHostRef.current && window.AdhocTriage) {
+      window.AdhocTriage.render(adhocHostRef.current);
+    }
+  }, [tab]);
+  const live = useReviewerQueue();
+  const QUEUE = live.rows;
+
+  if (live.status === "loading") {
+    return (
+      <main className="queue-page" style={{paddingTop:48}}>
+        <div className="live-loading">Loading reviewer queue…</div>
+      </main>
+    );
+  }
+
+  const start = QUEUE[0];
+
+  // Apply filter to derive the visible subset. Counts (in filter pills below)
+  // are computed against UNFILTERED QUEUE — they show "how many would match",
+  // not "how many are visible after the current filter".
+  const filtered = React.useMemo(() => {
+    switch (filter) {
+      case "fatal":   return QUEUE.filter(c => c.fatal);
+      case "capture": return QUEUE.filter(c => c.confidence < 0.70);
+      default:        return QUEUE;
+    }
+  }, [QUEUE, filter]);
+
+  const priority = filtered.filter(c => c !== start && c.severity >= 4);
+  const standard = filtered.filter(c => c.severity <= 3);
+
+  // Filter pills — claim semantics not yet in backend (no claimed_by column
+  // in nps schema, verified 2026-05-12), so Unclaimed/Mine pills dropped per
+  // Mohan's honest-call recommendation. Re-add once claim flow ships.
+  const filters = [
+    { id:"all", label:"All", count: QUEUE.length },
+    { id:"fatal", label:"Fatal-tier", count: QUEUE.filter(c=>c.fatal).length },
+    { id:"capture", label:"Capture-issue (conf<0.70)", count: QUEUE.filter(c=>c.confidence<0.70).length },
+  ];
+
+  const totalCost = QUEUE.reduce((s,c)=> s + (c.cost_usd || 0), 0);
+  const cacheHits = QUEUE.filter(c=>c.cache==="hit").length;
+
+  return (
+    <>
+      <header className="app-bar" data-screen-label="04 Reviewer Queue">
+        <a className="logo" href="index.html" aria-label="VoC Control Tower — home"></a>
+        <div className="crumb">VoC Control Tower <span className="sep">/</span> <span className="here">Reviewer queue</span></div>
+        <span className="version-tag">V4.2</span>
+        <nav className="nav" aria-label="primary">
+          <a href="04-reviewer-queue-v4.html" className="cur">Reviewer queue</a>
+          <a href="07-leaderboard-v4.html">Leaderboard</a>
+          <a href="08-weekly-digest-v4.html">Digest</a>
+          <a href="/dashboard/v2/#e1">FieldSpecialist 360</a>
+        </nav>
+        <div className="me"><span className="avatar">?</span><span className="name">loading…</span></div>
+      </header>
+
+      <main className="queue-page" data-screen-label="04 Queue">
+        {live.status === "error" && (
+          <div className="live-error" style={{marginBottom:16}}>
+            Live queue unavailable ({live.error}) — please reload. Check VPS reachability + auth.
+          </div>
+        )}
+        {live.status === "ok" && QUEUE.length === 0 && (
+          <div className="live-empty" style={{marginBottom:16}}>
+            Reviewer queue is empty — no cases pending review.
+          </div>
+        )}
+        <div className="qh">
+          <div>
+            <h1>Today’s reviewer queue</h1>
+            <div className="sub">
+              <b>{QUEUE.length} cases</b>
+              {live.totals && <> · <b>{live.totals.fatal}</b> fatal-tier · <b>{live.totals.capture_issue}</b> capture-issue</>}
+              {!live.totals && <> · — fatal-tier · — need review</>}
+              · last sync {new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})} IST
+            </div>
+          </div>
+          <div className="qh-r">
+            <button type="button" className="adhoc-btn" aria-label="Add manual VOC entry">Add Manual VOC</button>
+            <button className="btn btn-ghost">⤓ Export CSV</button>
+            <button className="btn btn-primary" onClick={() => {
+              const c = QUEUE[0];
+              if (c && c.queue_id) window.location.href = "05-reviewer-detail-v5.html?case_id=" + encodeURIComponent(c.queue_id);
+            }}>Open next →</button>
+          </div>
+        </div>
+
+        {/* M15 top-level tab bar — NPS-driven queue vs Adhoc Manual VOC paste queue */}
+        <div className="adhoc-tab-bar" role="tablist" aria-label="Queue source">
+          <button type="button" role="tab" aria-selected={tab==="nps"} className={`tab ${tab==="nps"?"cur":""}`} onClick={()=>setTab("nps")}>
+            NPS reviewer queue <span className="ct">{QUEUE.length}</span>
+          </button>
+          <button type="button" role="tab" aria-selected={tab==="adhoc"} className={`tab ${tab==="adhoc"?"cur":""}`} onClick={()=>setTab("adhoc")}>
+            Adhoc Manual VOC
+          </button>
+        </div>
+
+        {tab === "adhoc" && (
+          <div ref={adhocHostRef} style={{marginTop:14}}>
+            {/* Populated by window.AdhocTriage.render() in _adhoc.js */}
+            <div className="live-loading">Loading adhoc complaints…</div>
+          </div>
+        )}
+
+        {tab === "nps" && <>
+        <div className="filter-bar" role="toolbar" aria-label="Queue filters">
+          <span className="lbl">Filter</span>
+          {filters.map(f => (
+            <button key={f.id} className={`f-chip ${filter===f.id?"on":""}`} aria-pressed={filter===f.id} onClick={()=>setFilter(f.id)}>
+              {f.label} <span className="ct">{f.count}</span>
+            </button>
+          ))}
+        </div>
+
+        {/* START WITH */}
+        {start && (
+          <>
+            <div className="section-h start">
+              <span className="pip" aria-hidden="true"></span>
+              <span className="label">▸ Start with</span>
+              <span className="meta">single highest-severity unclaimed case · synthesised by case-summary-api</span>
+            </div>
+            <StartWithCard c={start} />
+          </>
+        )}
+
+        {/* PRIORITY */}
+        <div className="section-h priority">
+          <span className="pip" aria-hidden="true"></span>
+          <span className="label">Priority · severity ≥ 4</span>
+          <span className="meta">{priority.length} cases · ordered by confidence × severity</span>
+        </div>
+        {priority.map(c => <PriorityCard key={c.case_id} c={c} />)}
+
+        {/* STANDARD */}
+        <div className="section-h standard" style={{marginTop:30}}>
+          <span className="pip" aria-hidden="true"></span>
+          <span className="label">Standard queue · severity ≤ 3</span>
+          <span className="meta">{standard.length} cases — collapsed by default</span>
+        </div>
+        <button className="collapser" aria-expanded={showStd} onClick={()=>setShowStd(s=>!s)}>
+          <span className="arr">▸</span>
+          {showStd ? "Hide" : "Show"} {standard.length} standard-queue cases
+        </button>
+        {showStd && (
+          <div role="table" aria-label="Standard queue">
+            <div className="std-row" role="row" style={{background:"transparent",border:0,padding:"6px 14px",fontSize:10,letterSpacing:".06em",textTransform:"uppercase",color:"var(--brand-grey-50)",fontWeight:700}}>
+              <span>Case</span><span>Synthesis</span><span>FieldSpecialist</span><span>Hub</span><span>NPS</span><span>VPP</span><span>Confidence</span><span></span>
+            </div>
+            {standard.map(c => <StandardRow key={c.case_id} c={c} />)}
+          </div>
+        )}
+
+        {/* PROVENANCE — Principle 5: cost discipline */}
+        <details className="prov-bar">
+          <summary>
+            <div className="row">
+              <span className="arr">▸</span>
+              <span style={{font:"700 11px/1 var(--brand-font)", letterSpacing:".06em", textTransform:"uppercase"}}>Provenance</span>
+              <span className="provenance">
+                <span>Synthesis cost · ${totalCost.toFixed(3)} this batch</span>
+                <span className="cache-hit">● {cacheHits}/{QUEUE.length} cache hits</span>
+                <span>model · sonnet-4-6</span>
+                <span>last sync · 11:08 IST</span>
+              </span>
+            </div>
+          </summary>
+          <div className="body">
+            <table style={{width:"100%", borderCollapse:"collapse", font:"600 11px/1.4 var(--mono)"}}>
+              <thead>
+                <tr style={{textAlign:"left", color:"var(--brand-grey-50)"}}>
+                  <th style={{padding:"6px 10px"}}>Case</th>
+                  <th style={{padding:"6px 10px"}}>Cost</th>
+                  <th style={{padding:"6px 10px"}}>Cache</th>
+                  <th style={{padding:"6px 10px"}}>Tokens</th>
+                  <th style={{padding:"6px 10px"}}>Source</th>
+                  <th style={{padding:"6px 10px"}}>Last edit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {QUEUE.map(c => (
+                  <tr key={c.case_id} style={{borderTop:"1px solid var(--brand-border)"}}>
+                    <td style={{padding:"6px 10px", color:"#333"}}>{c.case_id}</td>
+                    <td style={{padding:"6px 10px"}}>${c.cost_usd.toFixed(3)}</td>
+                    <td style={{padding:"6px 10px"}} className={c.cache==="hit"?"cache-hit":"cache-miss"}>{c.cache}</td>
+                    <td style={{padding:"6px 10px"}}>{c.tokens}</td>
+                    <td style={{padding:"6px 10px"}}>case-summary-api v3</td>
+                    <td style={{padding:"6px 10px"}}>{c.edited_by} @ {c.edited_at}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+        </>}
+
+      </main>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

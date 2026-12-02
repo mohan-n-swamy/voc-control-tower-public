@@ -1,0 +1,42 @@
+# systemd service — M14 social_media_sync hourly refresh.
+#
+# Polls Konnect Insights for each KI_PROFILE_IDS profile; upserts into
+# social.post. Token-invalid aborts cycle (no quota burn). Per-profile
+# pg_try_advisory_lock prevents double-fetch.
+#
+# Single-writer: voc_social_ingest (mig 070).
+# Pair with: voc-ct-social-media-refresh.timer (hourly :30 UTC).
+# Spec: docs/plans/m14-social-media-ingest-stage1.md §6.
+
+[Unit]
+Description=VoC Control Tower — social_media_sync refresh (M14, hourly)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-social-media-refresh \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_social_ingest \
+    -e PG_PASSWORD=${VOC_PG_SOCIAL_INGEST_PASSWORD} \
+    -e KI_ACCOUNT_TOKEN=${KI_ACCOUNT_TOKEN} \
+    -e KI_USER_TOKEN=${KI_USER_TOKEN} \
+    -e KI_GROUP_ID=${KI_GROUP_ID} \
+    -e KI_PROFILE_IDS=${KI_PROFILE_IDS} \
+    -e EXECUTE_M14_INGEST=${EXECUTE_M14_INGEST} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.social_media_sync --mode refresh
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-social-media-refresh
+
+[Install]
+WantedBy=multi-user.target

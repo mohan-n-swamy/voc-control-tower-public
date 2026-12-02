@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  stt-worker — queue-driven Whisper STT worker
+  Schedule: queue-driven (no fixed calendar schedule — triggered manually or via queue watcher)
+  RAM budget: 250 MiB peak (Whisper base.en model in memory)
+  Mode: polls nps.transcript_queue; exits when queue empty (launchd re-triggers on next push)
+
+  To trigger manually on VPS:
+    python3.11 -m src.workers.stt_worker (mode=once)
+  To load and have it respond to StartOnDemand:
+    launchctl load ~/Library/LaunchAgents/in.NorthstarOps.voc-ct.stt-worker.plist
+
+  NOTE: This plist is written in launchd format as reference / Mac mini dev template.
+  The NorthstarOps VPS runs Linux. See ops/README.md §Systemd alternative for the
+  corresponding systemd unit + socket/path activation pattern.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.stt-worker</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.stt_worker</string>
+        <string>--mode</string>
+        <string>once</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Queue-driven: no StartCalendarInterval. Trigger via: launchctl kickstart -->
+    <!-- On macOS dev: launchctl kickstart gui/$(id -u)/in.NorthstarOps.voc-ct.stt-worker -->
+
+    <!-- StartOnDemand=true: launchd re-triggers when the agent exits 0 and queue is non-empty -->
+    <key>StartOnDemand</key>
+    <true/>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/stt-worker.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/stt-worker.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Throttle: don't restart within 30s of exit (prevents tight loops on empty queue) -->
+    <key>ThrottleInterval</key>
+    <integer>30</integer>
+</dict>
+</plist>

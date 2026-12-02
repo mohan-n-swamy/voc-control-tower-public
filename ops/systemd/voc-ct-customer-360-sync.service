@@ -1,0 +1,31 @@
+# systemd service — M10 customer_360 hourly sync.
+# Pulls STAGING.PROD_ORDER_DB.ORDERS → customer_360.{customer,order_patient}.
+# Stage-5 semantics gate runs every invocation; refuses to write if it fails.
+
+[Unit]
+Description=VoC Control Tower — customer_360 sync (M10)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-customer-360-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_customer_360 \
+    -e PG_PASSWORD=${VOC_PG_CUSTOMER_360_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.customer_360_sync --days 7
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-customer-360-sync
+
+[Install]
+WantedBy=multi-user.target

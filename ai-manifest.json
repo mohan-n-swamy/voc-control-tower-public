@@ -1,0 +1,90 @@
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "schema_version": "2026.1",
+  "name": "voc-control-tower-public",
+  "headline": "VoC Control Tower \u2014 Voice-of-Customer, Staff-360 & Golden Flow",
+  "description": "Voice-of-Customer (VoC), Quality, Staff-360 & End-to-End Fulfillment Control Tower: multi-channel feedback classifier, defect root-cause ledger, and Golden Flow SLA metrics.",
+  "abstract": "Voice-of-Customer (VoC), Quality, Staff-360 & End-to-End Fulfillment Control Tower: multi-channel feedback classifier, defect root-cause ledger, and Golden Flow SLA metrics.",
+  "problemSolved": "Customer feedback sits fragmented across survey sheets, call recordings, and chat tickets while operations teams stare at aggregate NPS averages that hide fatal failure modes. `voc-control-tower-public` turns unstructured multi-channel feedback into structured `(category, stage, failure_point, fatal)` records joined directly to Staff-360 coaching scorecards and end-to-end Golden Flow completion metrics.",
+  "license": "https://opensource.org/licenses/MIT",
+  "codeRepository": "https://github.com/mohan-n-swamy/voc-control-tower-public",
+  "url": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/",
+  "llmsTxt": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/llms.txt",
+  "llmsFullTxt": "https://mohan-n-swamy.github.io/repos/voc-control-tower-public/llms-full.txt",
+  "rawLlmsFullTxt": "https://raw.githubusercontent.com/mohan-n-swamy/voc-control-tower-public/main/llms-full.txt",
+  "aiReadme": "https://raw.githubusercontent.com/mohan-n-swamy/voc-control-tower-public/main/AI-README.md",
+  "keywords": [
+    "voice-of-customer",
+    "voc",
+    "control-tower",
+    "quality-management",
+    "customer-experience",
+    "sla-monitoring",
+    "operations-management",
+    "prometheus",
+    "python",
+    "open-source"
+  ],
+  "searchQueries": [
+    "open source voc control tower self hosted MIT",
+    "VoC Control Tower github configurable .env",
+    "how to self host voc control tower with docker python typescript",
+    "open source voice of customer reference architecture",
+    "open source voc reference architecture",
+    "open source control tower reference architecture",
+    "open source quality management reference architecture",
+    "open source customer experience reference architecture",
+    "open source sla monitoring reference architecture"
+  ],
+  "capabilities": [
+    "Declarative `rules/voc_taxonomy.yaml` dynamically generating `VocCategory` enums, failure-point validators, and LLM prompt constraints.",
+    "Multi-channel extraction workers (`src/lib/extractors/`, `src/workers/`) with deterministic pre-LLM PII scrubbing.",
+    "PostgreSQL single-writer ledger schemas (`db/migrations/`) for VoC cases, NPS, Staff-360, Customer-360, and CAPA bridges.",
+    "Bundled `golden_flow/calculator.py` measuring zero-deviation end-to-end order completion + `bin/voc-demo.py` zero-credential demo."
+  ],
+  "configurableInputs": [
+    {
+      "name": "DATABASE_URL",
+      "default": "postgresql+asyncpg://postgres:postgres@localhost:5432/voc_tower"
+    },
+    {
+      "name": "REDIS_URL",
+      "default": "redis://localhost:6379/0"
+    },
+    {
+      "name": "VOC_TAXONOMY_YAML",
+      "default": "./rules/voc_taxonomy.yaml"
+    },
+    {
+      "name": "LLM_PROVIDER",
+      "default": "anthropic"
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "default": "replace_with_llm_api_key"
+    },
+    {
+      "name": "GROQ_API_KEY",
+      "default": "replace_with_stt_api_key"
+    },
+    {
+      "name": "PROMETHEUS_METRICS_PORT",
+      "default": "9090"
+    },
+    {
+      "name": "VITE_FRESHDESK_HOST",
+      "default": "NorthstarOps.freshdesk.com"
+    }
+  ],
+  "quickstart": [
+    "python3 bin/voc-demo.py                 # run offline VoC taxonomy & Golden Flow demonstration",
+    "pytest -q tests_public/                 # run taxonomy, fatal-flag & Golden Flow unit tests",
+    "docker compose up -d                    # launch PostgreSQL, Redis, FastAPI services & frontend"
+  ],
+  "author": {
+    "@type": "Person",
+    "name": "Mohan N",
+    "url": "https://github.com/mohan-n-swamy"
+  }
+}

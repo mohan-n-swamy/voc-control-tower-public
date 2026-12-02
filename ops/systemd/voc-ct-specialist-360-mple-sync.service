@@ -1,0 +1,39 @@
+# systemd service — voc-ct specialist-360 Mple training-data sync
+#
+# Reads mple-puller CSV output → training.event.
+# Requires Mple JWT in /opt/voc-control-tower/secrets/mple-token.json
+# (injected via POST /v1/admin/mple-token in specialist-360-api).
+# Pair with: voc-ct-specialist-360-mple-sync.timer
+# Schedule: nightly 23:30 UTC (= 05:00 IST), after mat-view refresh.
+
+[Unit]
+Description=VoC Control Tower — specialist-360 Mple training-data sync
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# Mount the secrets dir read-only so the worker can read mple-token.json.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-mple-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    -v /opt/voc-control-tower/secrets:/opt/voc-control-tower/secrets:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.mple_sync --mode nightly
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-360-mple-sync
+
+[Install]
+WantedBy=multi-user.target

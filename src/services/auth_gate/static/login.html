@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>VoC Control Tower — Sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<!-- Google Identity Services (popup-mode SSO). -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --font: "Montserrat", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --bg: #0B0D10;
+    --ink: #E8ECF1;
+    --ink-soft: #9aa0a7;
+    --ink-mono: #6E7682;
+    --foot: #5C6470;
+    --accent: #F7941D;
+    --good: #17A578;
+  }
+  *,*::before,*::after{ box-sizing: border-box; }
+  html,body{ margin:0; height:100%; }
+  body{
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage{
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+  }
+  /* Hero painting */
+  .hero{
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 0.95;
+    z-index: 1;
+  }
+  /* Atmospheric overlay */
+  .overlay{
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(circle at 30% 38%, rgba(247,148,29,.10) 0%, transparent 45%),
+      linear-gradient(180deg, rgba(11,13,16,0) 40%, rgba(11,13,16,.55) 100%);
+    z-index: 2;
+  }
+  /* Top brand bar */
+  .brand{
+    position: absolute; top: 0; left: 0; right: 0;
+    padding: 28px 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 4;
+  }
+  .brand-left{ display: flex; align-items: center; gap: 12px; }
+  .brand-emblem{ width: 30px; height: 30px; display: block; }
+  .brand-name{ font: 600 13px/1 var(--font); color: var(--ink); letter-spacing: .01em; }
+  .brand-domain{ font: 500 11px/1 var(--font-mono); color: var(--ink-mono); letter-spacing: .04em; }
+  /* Centred sign-in */
+  .center{
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    padding: 40px; z-index: 4;
+  }
+  .panel{
+    display: flex; flex-direction: column; align-items: center; gap: 36px;
+    max-width: 520px; text-align: center;
+  }
+  .headline{
+    font: 600 52px/1.05 var(--font);
+    letter-spacing: -0.025em;
+    margin: 0; color: #fff;
+  }
+  .headline .accent{ color: var(--accent); font-weight: 700; }
+  /* Glass sign-in button (wraps the GIS button below for layout — actual click target is the GIS iframe inside) */
+  #gsi-wrap{
+    position: relative;
+    display: inline-flex; align-items: center;
+    border-radius: 999px;
+    background: rgba(20,24,29,.6);
+    border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(12px);
+    transition: background .2s, border-color .2s;
+    padding: 6px 10px;
+    min-height: 48px;
+  }
+  #gsi-wrap:hover{
+    background: rgba(20,24,29,.78);
+    border-color: rgba(255,255,255,.22);
+  }
+  #gsi-wrap .g_id_signin{ min-width: 220px; }
+  /* Error + status */
+  .auth-error{
+    display: none;
+    max-width: 520px;
+    font: 500 13px/1.45 var(--font);
+    color: #ff9d8a;
+    background: rgba(255,90,70,.08);
+    border: 1px solid rgba(255,90,70,.25);
+    border-radius: 12px;
+    padding: 12px 16px;
+    backdrop-filter: blur(8px);
+  }
+  .auth-error.show{ display: block; }
+  .auth-status{
+    display: flex; align-items: center; gap: 10px;
+    font: 500 13px/1 var(--font);
+    color: var(--ink-soft);
+    min-height: 18px;
+  }
+  .auth-spinner{
+    display: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.18);
+    border-top-color: var(--accent);
+    animation: spin 0.9s linear infinite;
+  }
+  .auth-spinner.show{ display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* Footer */
+  .foot-left, .foot-right{
+    position: absolute; bottom: 24px;
+    font: 500 10px/1 var(--font-mono);
+    color: var(--foot); letter-spacing: .04em;
+    z-index: 5;
+  }
+  .foot-left{ left: 40px; }
+  .foot-right{ right: 40px; display: flex; gap: 6px; align-items: center; }
+  .status-dot{
+    width: 5px; height: 5px; border-radius: 999px;
+    background: var(--good);
+    box-shadow: 0 0 6px rgba(23,165,120,.7);
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <img class="hero" src="/auth/static/assets/lighthouse.png" alt="" />
+  <div class="overlay"></div>
+
+  <header class="brand">
+    <div class="brand-left">
+      <img class="brand-emblem" src="/auth/static/assets/emblem-brand.png" alt="NorthstarOps" />
+      <div class="brand-name">VoC Control Tower</div>
+    </div>
+    <div class="brand-domain">ops.example.org</div>
+  </header>
+
+  <div class="center">
+    <div class="panel">
+      <h1 class="headline">
+        Voice of customer.<br />
+        <span class="accent">Heard.</span>
+      </h1>
+
+      <!-- Google Identity Services — popup must be triggered by a true user gesture
+           on the Google-rendered iframe, so we keep it visible (wrapped in glass). -->
+      <div id="gsi-wrap" aria-label="Google sign-in button">
+        <div id="g_id_onload"
+             data-client_id="__GOOGLE_OAUTH_CLIENT_ID__"
+             data-callback="onCredentialResponse"
+             data-auto_prompt="false"
+             data-context="signin"
+             data-ux_mode="popup">
+        </div>
+        <div class="g_id_signin"
+             data-type="standard"
+             data-shape="pill"
+             data-theme="filled_black"
+             data-text="continue_with"
+             data-size="large">
+        </div>
+      </div>
+
+      <div class="auth-error" id="auth-error" role="alert" aria-live="polite">
+        <b id="auth-error-prefix"></b><span id="auth-error-msg"></span>
+      </div>
+      <div class="auth-status">
+        <div class="auth-spinner" id="auth-spinner"></div>
+        <span id="auth-status-text"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot-left">v1.0.0 · build __BUILD_ID__</div>
+  <div class="foot-right">
+    <span class="status-dot"></span>
+    all systems operational
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var errEl     = document.getElementById('auth-error');
+  var errPrefix = document.getElementById('auth-error-prefix');
+  var errMsg    = document.getElementById('auth-error-msg');
+  var spin      = document.getElementById('auth-spinner');
+  var stat      = document.getElementById('auth-status-text');
+
+  function showError(msg) {
+    errPrefix.textContent = 'Sign-in failed.';
+    errMsg.textContent = ' ' + msg;
+    errEl.classList.add('show');
+    spin.classList.remove('show');
+    stat.textContent = '';
+  }
+  function showStatus(msg) {
+    spin.classList.add('show');
+    stat.textContent = msg;
+    errEl.classList.remove('show');
+  }
+  function getNext() {
+    try { return new URLSearchParams(location.search).get('next') || '/dashboard/'; }
+    catch (_) { return '/dashboard/'; }
+  }
+
+  // GIS callback — called when the Google library finishes the popup flow.
+  window.onCredentialResponse = function (resp) {
+    if (!resp || !resp.credential) { showError('No credential returned from Google.'); return; }
+    showStatus('Verifying with server…');
+    fetch('/auth/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential: resp.credential, next: getNext() })
+    })
+    .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+    .then(function (out) {
+      if (out.status === 200 && out.body && out.body.ok) {
+        showStatus('Signed in. Redirecting…');
+        window.location.replace(out.body.next || '/dashboard/');
+      } else if (out.status === 403) {
+        showError((out.body && out.body.error) || 'Email is not on the allow-list.');
+      } else {
+        showError((out.body && out.body.error) || ('Unexpected error (HTTP ' + out.status + ').'));
+      }
+    })
+    .catch(function (e) { showError(String(e)); });
+  };
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,47 @@
+# systemd timer — voc-ct biweekly synthesis
+#
+# Schedule: every 2nd Friday at 03:30 UTC (= 09:00 IST)
+# Pair with: in.NorthstarOps.voc-ct.biweekly-synthesis.service
+#
+# Install on VPS (Linux):
+#   sudo cp ops/launchd/in.NorthstarOps.voc-ct.biweekly-synthesis.timer \
+#           /etc/systemd/system/voc-ct-biweekly-synthesis.timer
+#   sudo cp ops/launchd/in.NorthstarOps.voc-ct.biweekly-synthesis.service \
+#           /etc/systemd/system/voc-ct-biweekly-synthesis.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-biweekly-synthesis.timer
+#
+# Verify:
+#   systemctl list-timers | grep biweekly
+#
+# One-shot test fire:
+#   sudo systemctl start voc-ct-biweekly-synthesis.service
+#
+# Note: OnCalendar=Fri *-*-1..7,15..21 03:30:00 UTC fires on the 1st and 3rd Friday
+# each month — the closest practical approximation of "every 2nd Friday" in systemd
+# without external calendar math. For strict biweekly cadence (aligned to a specific
+# reference date), set OnActiveSec=1209600 (14 days) with a Persistent=true timer
+# and a manually-triggered first activation. The pattern below uses the simple
+# monthly-aligned approach which is correct for most months.
+#
+# Alternative strict-biweekly: use OnCalendar with AccuracySec + WakeSystem, and
+# anchor to a specific start date via systemd-timer --on-calendar with a script
+# that validates ISO week parity (same as the launchd macOS approach).
+
+[Unit]
+Description=VoC Control Tower — biweekly NPS synthesis report
+Documentation=https://github.com/NorthstarOps/voc-control-tower
+
+[Timer]
+# Fire every 2 weeks on Friday 03:30 UTC.
+# 1209600 = 14 days in seconds. Persistent ensures the timer fires if the
+# system was down when the trigger was due (e.g. VPS reboot mid-week).
+OnCalendar=Fri *-*-* 03:30:00 UTC
+# Biweekly: skips alternating Fridays via AccuracySec guard in service
+# (the service exits 0 silently on non-synthesis Fridays).
+Persistent=true
+# Allow up to 10 min drift (avoids exact-midnight thundering herd on VPS)
+AccuracySec=600
+
+[Install]
+WantedBy=timers.target

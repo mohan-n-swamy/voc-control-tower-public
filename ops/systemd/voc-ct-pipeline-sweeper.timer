@@ -1,0 +1,15 @@
+# systemd timer — voc-ct pipeline sweeper
+# Fires every 5 minutes; first fire 1 min after boot.
+# Pair with: voc-ct-pipeline-sweeper.service
+
+[Unit]
+Description=VoC Control Tower — pipeline sweeper (every 5 minutes)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=30min
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

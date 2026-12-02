@@ -1,0 +1,13 @@
+# systemd timer — hub_org sync (daily)
+# Pair with: voc-ct-hub-org-sync.service
+
+[Unit]
+Description=VoC Control Tower — hub_org sync (daily 03:00 IST)
+
+[Timer]
+OnCalendar=*-*-* 00:05:00 UTC
+Persistent=true
+AccuracySec=300
+
+[Install]
+WantedBy=timers.target

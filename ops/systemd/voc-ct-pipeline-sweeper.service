@@ -1,0 +1,58 @@
+# systemd service — voc-ct pipeline sweeper
+#
+# Scans nps.callback_queue for rows stuck in pre-terminal states and
+# dispatches the appropriate next-stage worker per row:
+#   completed_call      → cdr_import
+#   recording_received  → stt_worker        (Whisper)
+#   transcribed         → llm_extract_worker (Claude Sonnet 4.6 + extended thinking)
+#   extracted           → voc_sheet_sync
+#
+# The sweeper is the canonical batch entry point for these per-row workers —
+# stt_worker and llm_extract_worker both take a required --queue-id and
+# transcribe/extract a single row; the sweeper is what walks the queue.
+#
+# Pair with: voc-ct-pipeline-sweeper.timer
+# Schedule: every 5 minutes (high-frequency to keep STT + LLM latency low
+# once the upstream TelephonyProvider dialer goes live).
+#
+# Capacity gate: sweeper skips if host CPU > 70% (passes --capacity-threshold-cpu 70).
+# Max rows per run: 50 (default), bounded to prevent any single run from
+# storming the LLM API.
+
+[Unit]
+Description=VoC Control Tower — pipeline sweeper (callback_queue → STT → LLM extract)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-pipeline-sweeper \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PYTHONPATH=/app \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_DB=voc_control_tower \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    -e GWS_WORK_HOME=/home/voc/.gws/work \
+    -e GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file \
+    -v /opt/voc-control-tower/.gws/work:/home/voc/.gws/work:rw \
+    voc-ct-voc-orchestrator:latest \
+    python3 -m src.workers.voc_pipeline_sweeper \
+    --max-rows 50 \
+    --capacity-threshold-cpu 70
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-pipeline-sweeper
+
+[Install]
+WantedBy=multi-user.target

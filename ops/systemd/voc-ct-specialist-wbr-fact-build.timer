@@ -1,0 +1,13 @@
+# systemd timer — spec 217 S1b: nightly 23:20 UTC (04:50 IST), after the 22:40/22:45 UTC syncs.
+# Pair with: voc-ct-specialist-wbr-fact-build.service
+
+[Unit]
+Description=VoC Control Tower — specialist_wbr fact build (nightly)
+
+[Timer]
+OnCalendar=*-*-* 23:20:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

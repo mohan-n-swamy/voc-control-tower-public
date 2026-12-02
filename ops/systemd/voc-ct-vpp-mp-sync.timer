@@ -1,0 +1,14 @@
+# systemd timer — voc-ct vpp-mp-sync (M5 cross-link bridge).
+# Schedule: daily 04:45 UTC.
+# Pair with: voc-ct-vpp-mp-sync.service
+
+[Unit]
+Description=VoC Control Tower — VPP & MP tracker sheet ingest (daily 04:45 UTC)
+
+[Timer]
+OnCalendar=*-*-* 04:45:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

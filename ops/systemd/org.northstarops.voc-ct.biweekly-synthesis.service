@@ -1,0 +1,62 @@
+# systemd service — voc-ct biweekly synthesis
+#
+# Runs the biweekly_synthesis worker inside the voc-orchestrator Docker image.
+# Docker run pattern mirrors pipeline-sweeper (voc_pipeline_sweeper.py).
+#
+# Requires:
+#   - Docker image: voc-ct-voc-orchestrator:latest (built by ops/deploy.sh)
+#   - Secrets: /opt/app-secrets/.env (DATABASE_URL, ANTHROPIC_API_KEY)
+#   - Service-account: /opt/app-secrets/service-account.json (DWD-enabled for gmail.send)
+#   - State volume: /var/lib/voc-ct-backfill (mounted as /tmp inside container)
+#   - Reports dir: /opt/voc-control-tower/docs/synthesis-reports (bind-mounted)
+#
+# Biweekly gate: ISO-week parity check inside the worker (--biweekly-gate, default ON).
+# Even ISO weeks fire; odd weeks exit 0 silently. Anchor: 2026-05-15 = ISO week 20.
+# Override for manual/test fire: append --no-biweekly-gate to ExecStart args.
+#
+# Email path: Gmail API + service-account JWT-bearer with DWD impersonation
+# (see src/lib/google_oauth.py). NO gws subprocess in container.
+
+[Unit]
+Description=VoC Control Tower — biweekly NPS comment synthesis worker
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Run as root (matches other Docker-based services on this VPS)
+User=root
+
+# Docker run pattern:
+#   - uses voc-ct-voc-orchestrator image (same as orchestrator service)
+#   - env file: secrets (DATABASE_URL, ANTHROPIC_API_KEY)
+#   - state mount: /var/lib/voc-ct-backfill → /tmp (idempotency markers)
+#   - reports mount: /opt/voc-control-tower/docs → /app/docs (report write path)
+#   - SA mount: /opt/app-secrets/service-account.json (read-only) for Gmail API
+#   - GOOGLE_SA_PATH env points the worker at the mounted SA file
+#   - NPS_COMMENT_MAX_NPS=10 (full scope per Phase 5)
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-biweekly-synthesis \
+    --env-file /opt/app-secrets/.env \
+    -e NPS_COMMENT_MAX_NPS=10 \
+    -e GOOGLE_SA_PATH=/opt/app-secrets/service-account.json \
+    -e BACKFILL_STATE_DIR=/tmp \
+    -v /var/lib/voc-ct-backfill:/tmp \
+    -v /opt/voc-control-tower/docs:/app/docs \
+    -v /opt/app-secrets/service-account.json:/opt/app-secrets/service-account.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.biweekly_synthesis --days 14
+
+# Retry policy: do not auto-restart (one-shot; failure is logged + alerted)
+Restart=no
+
+# Timeout: allow up to 10 min for Sonnet call + email send
+TimeoutStartSec=600
+
+# Log to journald (accessible via: journalctl -u voc-ct-biweekly-synthesis.service)
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-biweekly-synthesis
+
+[Install]
+WantedBy=multi-user.target

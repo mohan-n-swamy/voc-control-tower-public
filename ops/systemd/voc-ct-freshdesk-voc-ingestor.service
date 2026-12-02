@@ -1,0 +1,51 @@
+# systemd service — M6 freshdesk_voc_ingestor (every 15 min).
+#
+# Drains webhook.event WHERE source='freshdesk' AND processing_status='pending'
+# AND event_type IN ('ticket_created','ticket_updated') into the
+# freshdesk_voc.ticket spine; appends idempotent ticket_event audit rows;
+# runs best-effort customer_360 + request_journey enrichment; flips
+# webhook.event.processing_status to 'processed'.
+#
+# Closes M16 Phase 1a `freshdesk_webhook` deferral — once this runs, M16
+# refresh picks up the same rows as voc_complaints.case entries.
+#
+# Single-writer: voc_freshdesk_voc (mig 083 §GRANT).
+# Advisory lock: 821 (distinct from M16 family 816-819 → concurrent-safe).
+# Pair with: voc-ct-freshdesk-voc-ingestor.timer (every 15 min at :13/:28/:43/:58 UTC).
+# Spec: docs/plans/m6-freshdesk-voc-tickets-stage1.md
+
+[Unit]
+Description=VoC Control Tower — freshdesk_voc_ingestor (M6, every 15 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# Hardcode env defaults inside the unit (NO shell ${VAR:-default} expansion —
+# live-caught lesson 2026-05-15 commit f235f4e: systemd doesn't expand bash
+# parameter syntax; the literal string ends up in the container).
+Environment=FRESHDESK_VOC_GROUP_NAMES=
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-freshdesk-voc-ingestor \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_freshdesk_voc \
+    -e PG_USER_FRESHDESK_VOC=voc_freshdesk_voc \
+    -e PG_PASSWORD=${VOC_PG_FRESHDESK_VOC_PASSWORD} \
+    -e VOC_PG_FRESHDESK_VOC_PASSWORD=${VOC_PG_FRESHDESK_VOC_PASSWORD} \
+    -e FRESHDESK_VOC_GROUP_NAMES=${FRESHDESK_VOC_GROUP_NAMES} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.freshdesk_voc_ingestor process-pending
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-freshdesk-voc-ingestor
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+# systemd service — pull CDR via TelephonyProvider API (2/min-paced in lib), then feed cdr_import.
+#
+# Requires TelephonyProvider_API_KEY in /opt/voc-control-tower/.env. The worker no-ops
+# while VOC_CT_CDR_PULL_ENABLED=0.
+#
+# Pair with: voc-ct-cdr-api-pull.timer
+
+[Unit]
+Description=VoC Control Tower — TelephonyProvider CDR API pull
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-cdr-api-pull \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e DATABASE_URL=postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.cdr_api_pull --also-yesterday
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-cdr-api-pull
+
+[Install]
+WantedBy=multi-user.target

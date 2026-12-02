@@ -1,0 +1,46 @@
+# systemd service — voc_category_classify: classify voc_complaints.case rows.
+#
+# Reads cases with summary IS NOT NULL AND voc_category IS NULL, sends to
+# Claude Sonnet 4.6 in batches of 50 (Lever 3), writes voc_category +
+# voc_subcategory + confidence back. Prompt cached (Lever 1). Tool schema
+# has enum (Lever 2). < 100 rows → Batch API skipped (Lever 4 N/A).
+#
+# Cadence: every 30 min (timer pairs at *:00/30 UTC).
+# Cost gate: VOC_CATEGORY_CLASSIFY_DAILY_BUDGET_USD (default $1.00/day —
+#   generous; classify is cheap ~$0.02/50-case run).
+# Advisory lock: none needed (UPDATE WHERE voc_category IS NULL is idempotent).
+#
+# Install:
+#   sudo cp ops/systemd/voc-ct-voc-category-classify.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-voc-category-classify.timer
+#
+# Pair with: voc-ct-voc-category-classify.timer
+
+[Unit]
+Description=VoC Control Tower — voc_category_classify classify-batch (every 30 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-category-classify \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_category_classify --batch-size 20
+
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-category-classify
+
+[Install]
+WantedBy=multi-user.target

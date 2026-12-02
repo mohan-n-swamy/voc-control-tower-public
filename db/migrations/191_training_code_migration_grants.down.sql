@@ -1,0 +1,9 @@
+-- 191_training_code_migration_grants.down.sql
+
+BEGIN;
+
+REVOKE UPDATE ON TrainingAcademy.learner_photo           FROM voc_training;
+REVOKE UPDATE ON TrainingAcademy.learner_course_snapshot FROM voc_training;
+REVOKE UPDATE ON TrainingAcademy.learner_exclusion_list  FROM voc_training;
+
+COMMIT;

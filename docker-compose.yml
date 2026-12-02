@@ -1,0 +1,762 @@
+name: voc-ct
+
+networks:
+  voc-ct-net:
+    driver: bridge
+  # External shared bridge that nginx-proxy lives on. Containers that need to be
+  # reachable from the public internet (via app.example.org / app.example.org /
+  # etc) must join this network so nginx-proxy can resolve them by container name.
+  # Per ~/.claude/rules/gotchas-docker-vps.md §ops_host-vps-nginx: new containers
+  # MUST join proxy-net + a FULL `docker restart nginx-proxy` is required after
+  # adding (nginx caches DNS at startup, reload won't pick it up).
+  proxy-net:
+    external: true
+
+volumes:
+  voc-ct-db-data:
+  voc-ct-redis-data:
+  prometheus-data:
+  voc-ct-quality-signal-data:
+  academy-photo-data:
+  people-photo-data:
+  specialist-photo-data:
+  people-badge-graphic-data:
+
+x-service-base: &service-base
+  build:
+    context: .
+    dockerfile: Dockerfile
+    target: runtime
+    args:
+      # Stamped into the image (ENV GIT_SHA) → served by /healthz (spec 059 T-1.4).
+      # ops/ship-backend.sh exports GIT_SHA=$(git rev-parse HEAD) before build.
+      GIT_SHA: ${GIT_SHA:-unknown}
+      # Build ID (spec 075 C7) — format: <commit>-<branch>-<timestamp>.
+      # ops/ship-backend.sh computes and exports this at shell-expansion time.
+      BUILD_ID: ${BUILD_ID:-unknown}
+  env_file: [.env]
+  restart: unless-stopped
+  networks: [voc-ct-net, proxy-net]
+
+services:
+  voc-ct-redis:
+    image: redis:7-alpine
+    container_name: voc-ct-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - voc-ct-redis-data:/data
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2m
+      timeout: 3s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+        reservations:
+          memory: 32M
+    networks: [voc-ct-net]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: voc-ct-prometheus
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/prometheus-rules.yml:/etc/prometheus/prometheus-rules.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=30d"
+      - "--web.enable-lifecycle"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--tries=1", "-O-", "http://localhost:9090/-/healthy"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 256M
+    networks: [voc-ct-net]
+    restart: unless-stopped
+    depends_on:
+      voc-ct-redis:
+        condition: service_healthy
+
+  voc-ct-db:
+    image: pgvector/pgvector:pg16
+    container_name: voc-ct-db
+    environment:
+      POSTGRES_DB: voc_control_tower
+      POSTGRES_USER: voc_ct_admin
+      POSTGRES_PASSWORD: ${VOC_PG_ADMIN_PASSWORD}
+    # D1 2026-05-16: 1.5G. Re-tuned 2026-06-14: 512MB to free ~1G for chatwoot co-tenancy (12 active conns, OS cache covers 12G DB).
+    # VPS has 7.2GB RAM; DB is ~5GB. 1.5GB shared_buffers = ~21% of RAM
+    # (Postgres rec: 15–25%). effective_cache_size advisory only (no allocation).
+    # work_mem 32MB lifts sort/hash from 4MB default — fixes scorecard spill-to-disk.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=2048MB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=128MB
+    ports:
+      - "127.0.0.1:5434:5432"
+    # 2026-08-09: Docker defaults /dev/shm to 64MB. Parallel query workers allocate
+    # 16MB segments each and blew past it, so REFRESH MATERIALIZED VIEW and any
+    # parallel scan died with "could not resize shared memory segment ... No space
+    # left on device". That silently killed the nightly specialist-360 mat-view refresh
+    # and the hourly freshdesk-recent refresh. This is a CAP on a tmpfs, not an
+    # allocation, so it costs nothing until actually used.
+    shm_size: 1gb
+    volumes:
+      - voc-ct-db-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voc_ct_admin -d voc_control_tower"]
+      interval: 2m
+      timeout: 5s
+      retries: 5
+    networks: [voc-ct-net]
+    restart: unless-stopped
+
+  freshdesk-webhook:
+    <<: *service-base
+    container_name: voc-ct-freshdesk-webhook
+    command: uvicorn src.services.freshdesk_webhook.main:app --host 0.0.0.0 --port 8001
+    environment:
+      SERVICE_NAME: freshdesk-webhook
+      DATABASE_URL: postgresql://voc_freshdesk_webhook:${VOC_PG_FRESHDESK_WEBHOOK_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+      - "127.0.0.1:8001:8001"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8001/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+        reservations:
+          memory: 120M
+
+  voc-orchestrator:
+    <<: *service-base
+    container_name: voc-ct-voc-orchestrator
+    command: uvicorn src.services.voc_orchestrator.main:app --host 0.0.0.0 --port 8002 --workers 2
+    environment:
+      SERVICE_NAME: voc-orchestrator
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      OLLAMA_BGE_M3_URL: ${OLLAMA_BGE_M3_URL:-http://127.0.0.1:11434}
+      VOC_CT_SA_PATH: /run/secrets/voc-dashboard-sa.json
+    volumes:
+      - /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro
+    ports:
+      - "127.0.0.1:8002:8002"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8002/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 512M
+
+  email-dispatch:
+    <<: *service-base
+    container_name: voc-ct-email-dispatch
+    command: uvicorn src.services.email_dispatch.main:app --host 0.0.0.0 --port 8003
+    environment:
+      SERVICE_NAME: email-dispatch
+      DATABASE_URL: postgresql://voc_email_dispatch:${VOC_PG_EMAIL_DISPATCH_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      STAGE: "1"
+      HOME: /home/voc
+      GWS_WORK_HOME: /home/voc/.gws/work
+      GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND: file
+    volumes:
+      - /opt/.gws/work:/home/voc/.gws/work
+    ports:
+      - "127.0.0.1:8003:8003"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8003/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 100M
+    networks: [voc-ct-net]
+
+  case-summary-api:
+    <<: *service-base
+    container_name: voc-ct-case-summary
+    command: uvicorn src.services.case_summary_api.main:app --host 0.0.0.0 --port 8004
+    environment:
+      SERVICE_NAME: case-summary-api
+      DATABASE_URL: postgresql://voc_case_summary:${VOC_PG_CASE_SUMMARY_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+      - "127.0.0.1:8004:8004"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8004/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 320M
+        reservations:
+          memory: 180M
+
+  auth-gate:
+    <<: *service-base
+    # Override build: auth-gate uses Dockerfile.auth-gate (shared runtime + the
+    # in-image React/Vite bundle). `base` = the shared runtime image built from
+    # ./Dockerfile — referenced via the orchestrator service so there is ZERO
+    # runtime-layer duplication. Isolates the node build to auth-gate only
+    # (adversary H2, wf_268e715c-06b, 2026-07-22). This `build:` block REPLACES
+    # the *service-base build (YAML merge does not deep-merge nested maps).
+    build:
+      context: .
+      dockerfile: Dockerfile.auth-gate
+      target: runtime
+      additional_contexts:
+        base: service:voc-orchestrator
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+        # V2-specialist record flag — reaches the in-image vite build (Dockerfile.auth-gate
+        # ARG). Default 0 keeps binary rollback: E2Profile renders when unset.
+        VITE_V2_SPECIALIST_RECORD: "${VITE_V2_SPECIALIST_RECORD:-0}"
+        VITE_FRESHDESK_HOST: "${VITE_FRESHDESK_HOST:-NorthstarOps.freshdesk.com}"
+    container_name: voc-ct-auth-gate
+    command: uvicorn src.services.auth_gate.main:app --host 0.0.0.0 --port 8005 --workers 2
+    environment:
+      SERVICE_NAME: auth-gate
+      DATABASE_URL: postgresql://voc_rbac:${VOC_PG_RBAC_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      VOC_CT_BUILD_ID: ${VOC_CT_BUILD_ID:-}
+      # Quality Signal uploads live on a volume so they survive image rebuilds
+      # (routes_quality_signal.py seeds it from baked editions at startup).
+      QUALITY_SIGNAL_DATA_DIR: /data/quality-signal/newsletters
+      VITE_FRESHDESK_HOST: "${VITE_FRESHDESK_HOST:-NorthstarOps.freshdesk.com}"
+    volumes:
+      - voc-ct-quality-signal-data:/data/quality-signal
+    ports:
+      - "127.0.0.1:8005:8005"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8005/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+        reservations:
+          memory: 100M
+
+  specialist-360-api:
+    <<: *service-base
+    container_name: voc-ct-specialist-360
+    command: uvicorn src.services.specialist_360_api.main:app --host 0.0.0.0 --port 8006 --workers 2
+    environment:
+      SERVICE_NAME: specialist-360-api
+      DATABASE_URL: postgresql://voc_specialist_360:${VOC_PG_SPECIALIST_360_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      SPECIALIST_360_PORT: "8006"
+      SPECIALIST_PHOTO_DIR: /var/lib/specialist/photos
+      REDIS_URL: redis://voc-ct-redis:6379/0
+      ACADEMY_API_URL: http://academy-api:8024
+      # R49 LOCKED (spec 217): V2-EXIT ships built and merged but every
+      # /exit-evidence route returns 423 until HR signs off. Flip to "1" only
+      # after sign-off, never to "test the screen" where real employees can reach it.
+      EXIT_EVIDENCE_HR_SIGNED_OFF: "1"  # R49 lifted 2026-08-31 per Mohan — internal perf-mgmt tool, no HR sign-off gate
+      # V2-LOG write wave enabled (Mohan 2026-08-31 "wire it"). Writes still require
+      # a TrainingAcademy.trainer_registry row with the caller's email (403 otherwise).
+      V2_LOG_WRITES: "1"
+    volumes:
+      - specialist-photo-data:/var/lib/specialist/photos:ro
+    ports:
+      - "127.0.0.1:8006:8006"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+      voc-ct-redis:
+        condition: service_healthy
+      academy-api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8006/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+        reservations:
+          memory: 100M
+
+  hub-org-api:
+    <<: *service-base
+    container_name: voc-ct-hub-org
+    command: uvicorn src.services.hub_org_api.main:app --host 0.0.0.0 --port 8008
+    environment:
+      SERVICE_NAME: hub-org-api
+      DATABASE_URL: postgresql://voc_hub_org:${VOC_PG_HUB_ORG_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+      - "127.0.0.1:8008:8008"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8008/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+
+  nps-api:
+    <<: *service-base
+    container_name: voc-ct-nps
+    # Adopted into compose 2026-07-21 — ran as a hand-managed `docker run`
+    # container since 2026-05-19, which bypassed ops/deploy-voc-service.sh /
+    # ship-backend.sh. Conn role comes from src/lib/fastapi_db (voc_orchestrator),
+    # so no DATABASE_URL override here — parity with the hand-run config.
+    command: uvicorn src.services.nps_api.main:app --host 0.0.0.0 --port 8012
+    environment:
+      SERVICE_NAME: nps-api
+    ports:
+      - "127.0.0.1:8012:8012"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8012/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+
+  request-journey-api:
+    <<: *service-base
+    container_name: voc-ct-request-journey
+    command: uvicorn src.services.request_journey_api.main:app --host 0.0.0.0 --port 8009 --workers 2
+    environment:
+      SERVICE_NAME: request-journey-api
+      DATABASE_URL: postgresql://voc_request_journey:${VOC_PG_REQUEST_JOURNEY_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+      - "127.0.0.1:8009:8009"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8009/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 220M
+        reservations:
+          memory: 100M
+
+  penalty-api:
+    <<: *service-base
+    container_name: voc-ct-penalty
+    command: uvicorn src.services.penalty_api.main:app --host 0.0.0.0 --port 8010
+    environment:
+      SERVICE_NAME: penalty-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+      - "127.0.0.1:8010:8010"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8010/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+
+  freshdesk-recent-api:
+    <<: *service-base
+    container_name: voc-ct-freshdesk-recent
+    command: uvicorn src.services.freshdesk_recent_api.main:app --host 0.0.0.0 --port 8016
+    environment:
+      SERVICE_NAME: freshdesk-recent-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      WORKER_DATABASE_URL: postgresql://voc_freshdesk_recent:${VOC_PG_FRESHDESK_RECENT_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      VOC_CT_SA_PATH: /run/secrets/voc-dashboard-sa.json
+    volumes:
+      - /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro
+    ports:
+      - "127.0.0.1:8016:8016"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8016/healthz"]
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+
+  adhoc-api:
+    <<: *service-base
+    container_name: voc-ct-adhoc
+    command: uvicorn src.services.adhoc_api.main:app --host 0.0.0.0 --port 8018
+    environment:
+      SERVICE_NAME: adhoc-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      WORKER_DATABASE_URL: postgresql://voc_adhoc:${VOC_PG_ADHOC_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      EXECUTE_M15_LLM: ${EXECUTE_M15_LLM:-0}
+      M15_LLM_MAX_BUDGET_USD_PER_DAY: ${M15_LLM_MAX_BUDGET_USD_PER_DAY:-5}
+      M15_ALLOWED_IMAGE_DOMAINS: ${M15_ALLOWED_IMAGE_DOMAINS:-s3.amazonaws.com,r2.cloudflarestorage.com,files.slack.com,scontent.whatsapp.net}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
+      VOC_CT_SA_PATH: /run/secrets/voc-dashboard-sa.json
+    volumes:
+      - /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro
+    ports:
+      - "127.0.0.1:8018:8018"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8018/readyz"]
+      interval: 2m
+      timeout: 8s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 220M
+        reservations:
+          memory: 100M
+
+  voc-complaints-api:
+    <<: *service-base
+    container_name: voc-ct-voc-complaints
+    command: uvicorn src.services.voc_complaints_api.main:app --host 0.0.0.0 --port 8019 --workers 2
+    environment:
+      SERVICE_NAME: voc-complaints-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      CAPA_BRIDGE_ENABLED: ${CAPA_BRIDGE_ENABLED:-0}
+      CAPA_BRIDGE_SYNC_STALE_SECONDS: ${CAPA_BRIDGE_SYNC_STALE_SECONDS:-60}
+      VOC_CT_SA_PATH: /run/secrets/voc-dashboard-sa.json
+      GWS_WORK_HOME: /opt/app-secrets/gws-work
+      GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND: file
+    volumes:
+      - /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro
+      - /opt/app-secrets/gws-work:/opt/app-secrets/gws-work
+    ports:
+      - "127.0.0.1:8019:8019"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8019/healthz"]
+      interval: 2m
+      timeout: 8s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+
+  # ── TrainingAcademy training module (spec 068 / C26) ─────────────────────────────
+  # Port 8024 (architecture.md §3). Login DSN = voc_orchestrator (C10
+  # voc_academy_reader registry; C1 voc_academy is NOLOGIN).
+  # AUTH (real, supersedes lld.md §10 Bearer sketch): module-to-module
+  # calls use X-Internal-Key header validated against VOC_CT_INTERNAL_API_KEY
+  # (src/shared/middleware.py require_internal_key; arrives via env_file
+  # [.env] from *service-base). INTERNAL_ACADEMY_KEY is architecture.md
+  # §3/§8 named env only — NOT the runtime auth validator.
+  academy-api:
+    <<: *service-base
+    container_name: voc-ct-academy-api
+    command: uvicorn src.services.academy_api.main:app --host 0.0.0.0 --port 8024 --workers 2
+    environment:
+      SERVICE_NAME: academy-api
+      # Runtime DSN (fastapi_db reads DATABASE_URL first — C10 registry).
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      # Architecture-named DSN alias (architecture.md §3/§8). Same login
+      # user as DATABASE_URL — do NOT use voc_academy (NOLOGIN) and do NOT
+      # invent VOC_PG_ACADEMY_PASSWORD (C1 forbids it).
+      ACADEMY_DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      INTERNAL_ACADEMY_KEY: ${INTERNAL_ACADEMY_KEY:-}
+      ACADEMY_DIGEST_SCHEDULE_CRON: ${ACADEMY_DIGEST_SCHEDULE_CRON:-30 3 * * SUN}
+      ACADEMY_SLACK_WEBHOOK_URL: ${ACADEMY_SLACK_WEBHOOK_URL:-}
+      ACADEMY_DIGEST_CSV_URL: ${ACADEMY_DIGEST_CSV_URL:-https://app.example.org/dashboard/v2/#TrainingAcademy/followups}
+      ACADEMY_API_BASE_URL: http://localhost:8024
+      ACADEMY_API_ALLOWED_HOSTS: localhost:8024,127.0.0.1:8024
+      ACADEMY_PHOTO_DIR: /var/lib/TrainingAcademy/photos
+    volumes:
+      - academy-photo-data:/var/lib/TrainingAcademy/photos
+    ports:
+      - "127.0.0.1:8024:8024"
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8024/healthz"]
+      interval: 2m
+      timeout: 8s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+
+  coc-catalog-api:
+    build: &id001
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    env_file: &id002
+    - .env
+    restart: unless-stopped
+    networks: &id003
+    - voc-ct-net
+    - proxy-net
+    container_name: voc-ct-coc-catalog
+    command: uvicorn src.services.coc_catalog_api.main:app --host 0.0.0.0 --port 8007
+    environment:
+      SERVICE_NAME: coc-catalog-api
+      DATABASE_URL: postgresql://voc_coc_catalog:${VOC_PG_COC_CATALOG_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+    - 127.0.0.1:8007:8007
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8007/healthz
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+  roster-api:
+    build: *id001
+    env_file: *id002
+    restart: unless-stopped
+    networks: *id003
+    container_name: voc-ct-roster
+    command: uvicorn src.services.roster_api.main:app --host 0.0.0.0 --port 8011
+    environment:
+      SERVICE_NAME: roster-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+    - 127.0.0.1:8011:8011
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8011/healthz
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+        reservations:
+          memory: 80M
+  customer-360-api:
+    build: *id001
+    env_file: *id002
+    restart: unless-stopped
+    networks: *id003
+    container_name: voc-ct-customer-360
+    command: uvicorn src.services.customer_360_api.main:app --host 0.0.0.0 --port 8013 --workers 2
+    environment:
+      SERVICE_NAME: customer-360-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+    - 127.0.0.1:8013:8013
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8013/healthz
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+        reservations:
+          memory: 100M
+  telephony-provider-api:
+    build: *id001
+    env_file: *id002
+    restart: unless-stopped
+    networks: *id003
+    container_name: voc-ct-telephony
+    command: uvicorn src.services.ozonetel_api.main:app --host 0.0.0.0 --port 8014
+    environment:
+      SERVICE_NAME: telephony-provider-api
+      DATABASE_URL: postgresql://voc_telephony:${VOC_PG_TELEPHONY_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+    - 127.0.0.1:8014:8014
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8014/healthz
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+        reservations:
+          memory: 80M
+  audit-api:
+    build: *id001
+    env_file: *id002
+    restart: unless-stopped
+    networks: *id003
+    container_name: voc-ct-audit
+    command: uvicorn src.services.audit_api.main:app --host 0.0.0.0 --port 8015
+    environment:
+      SERVICE_NAME: audit-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+    ports:
+    - 127.0.0.1:8015:8015
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8015/healthz
+      interval: 2m
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M
+  social-media-api:
+    build: *id001
+    env_file: *id002
+    restart: unless-stopped
+    networks: *id003
+    container_name: voc-ct-social-media
+    command: uvicorn src.services.social_media_api.main:app --host 0.0.0.0 --port 8017
+    environment:
+      SERVICE_NAME: social-media-api
+      DATABASE_URL: postgresql://voc_orchestrator:${VOC_PG_ORCHESTRATOR_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      WORKER_DATABASE_URL: postgresql://voc_social_ingest:${VOC_PG_SOCIAL_INGEST_PASSWORD}@voc-ct-db:5432/voc_control_tower
+      EXECUTE_M14_LINK: ${EXECUTE_M14_LINK:-0}
+      VOC_CT_SA_PATH: /run/secrets/voc-dashboard-sa.json
+    volumes:
+    - /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro
+    ports:
+    - 127.0.0.1:8017:8017
+    depends_on:
+      voc-ct-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - curl
+      - -fsS
+      - http://localhost:8017/healthz
+      interval: 2m
+      timeout: 8s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 180M
+        reservations:
+          memory: 80M

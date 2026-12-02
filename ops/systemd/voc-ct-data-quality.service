@@ -1,0 +1,64 @@
+# systemd service — voc-ct data-quality check (G-guard)
+#
+# Runs ops/data-quality-check.sh — ~18 invariants over the production DB.
+# Output appended to /var/log/voc-ct/data-quality.log (with timestamp banner).
+# Exits non-zero if any invariant FAILs — systemd marks service `failed`
+# so an admin's `systemctl --failed` surfaces it (no Slack creds yet).
+#
+# Pair with: voc-ct-data-quality.timer
+# Schedule: daily at 06:00 UTC (after all sync timers settle).
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-data-quality.{service,timer} /etc/systemd/system/
+#   sudo mkdir -p /var/log/voc-ct && sudo chown root:root /var/log/voc-ct
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-data-quality.timer
+
+[Unit]
+Description=VoC Control Tower — nightly data-quality check (~18 invariants)
+After=docker.service network.target
+Requires=docker.service
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+
+# psql invocation for the host-run check. The script otherwise auto-picks
+# DATABASE_URL from the env, which resolves to the Docker-internal hostname
+# `voc-ct-db` — UNRESOLVABLE on the host, so EVERY check errored and the whole
+# guard was blindly red for weeks (it masked the scorecard-staleness outage,
+# 2026-06-19). Pin to a host-reachable invocation: psql inside the db container
+# (where the hostname resolves and psql is present). Highest-priority var so it
+# beats the broken DATABASE_URL fallback.
+# NOTE: value MUST be quoted — systemd splits Environment= on whitespace, so an
+# unquoted multi-word command becomes just `docker` and the script's psql flags
+# get eaten ("unknown shorthand flag: 'A'"). Quotes keep it one value.
+Environment="DQ_BASELINE_FILE=/var/lib/voc-ct/dq-baseline.txt"
+Environment="DATA_QUALITY_PSQL_CMD=docker exec voc-ct-db psql -U voc_ct_admin -d voc_control_tower"
+
+# Append a timestamped banner, then the check output. The shell `>>` is the
+# log appender; pipefail propagates the check's exit code.
+ExecStart=/bin/bash -c '\
+    set -o pipefail; \
+    mkdir -p /var/log/voc-ct; \
+    { echo "=== $(date -u +%%Y-%%m-%%dT%%H:%%M:%%SZ) data-quality-check ==="; \
+      bash /opt/voc-control-tower/ops/data-quality-check.sh; } \
+    >> /var/log/voc-ct/data-quality.log 2>&1'
+
+# 2026-08-09 exit-code contract (see ops/data-quality-check.sh):
+#   0 all pass | 1 only baseline failures | 2 NEW failure | 3 blind
+# SuccessExitStatus=1 keeps the unit GREEN on the accepted baseline, so a red
+# unit means something CHANGED (2) or the check could not run at all (3).
+# Before this the unit was permanently red, and red carried no information -
+# which is how a parsing bug blinded all 150 guards for three days unnoticed.
+SuccessExitStatus=1
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-data-quality
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,43 @@
+# systemd template service — voc-ct delayed retry
+#
+# Re-runs a failed unit. Armed by voc-ct-retry@.timer, which is itself armed by
+# OnFailure= in the triggering unit. Never invoke this directly — starting it by
+# hand retries immediately and skips the 4h backoff.
+#
+# %i (escaped instance) is the unit to retry, e.g. voc-ct-hub-org-sync.service.
+# Use %i, never %I: %I unescapes every "-" into "/", handing systemctl
+# "voc/ct/hub/org/sync.service". It only worked because systemctl re-escapes
+# dash-only names back; fixed to %i 2026-08-17 (the 2026-08-12 %I fix covered
+# alert@ only, not this template).
+#
+# Why a template timer instead of Restart=on-failure: every voc-ct sync unit is
+# Type=oneshot, and systemd refuses Restart= on oneshot services. The timer is the
+# only systemd-native way to get delayed retry for this unit shape.
+#
+# --no-block matters. `systemctl start` on a Type=oneshot unit blocks until the
+# job finishes; these syncs run up to 900s. Blocking would hold the retry unit
+# open for the whole run and risk a job-ordering deadlock, since the unit being
+# started can itself trigger OnFailure back into this template.
+#
+# ExecCondition skips the retry unless %i's last Result is a failure (2026-10-23).
+# Without it, a unit that failed and was then re-run by hand and succeeded is still
+# re-run 4h later: on 2026-10-23 the WBR unit would have emailed the whole team a
+# second time. Result also reads "success" while %i is mid-run (systemd resets it at
+# start) and after `systemctl reset-failed`, so both skip too. Exit 1 from `test`
+# is a clean skip (unit ends inactive, not failed). `$$` is systemd's escape for `$`.
+
+[Unit]
+Description=VoC Control Tower — delayed retry of [%i]
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+User=root
+ExecCondition=/bin/sh -c 'test "$$(/usr/bin/systemctl show -p Result --value %i)" != success'
+ExecStart=/usr/bin/systemctl --no-block start %i
+
+Restart=no
+TimeoutStartSec=60
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-retry

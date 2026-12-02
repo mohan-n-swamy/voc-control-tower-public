@@ -1,0 +1,12 @@
+# Process durable profile-link failures every 15 minutes.
+
+[Unit]
+Description=VoC Control Tower — TrainingAcademy unmatched-profile alerts (15 min)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=15min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,56 @@
+# Verified probe answers (verbatim from disk)
+
+## 1. tests/workers/test_backfill_scores.py
+
+FILE MISSING on disk: tests/workers/test_backfill_scores.py does not exist.
+test_* method count on disk = 0.
+
+Spec (specs/068-TrainingAcademy-training-module/components/C2.md §2E) defines exactly 8 test_* methods:
+1. test_vb1_all_three_keys_set
+2. test_vb2_only_score_present
+3. test_vb3_no_score_keys_skipped
+4. test_vb4_empty_string_score_is_null_safe
+5. test_vb8_helpers
+6. test_vb5_dry_run_no_writes
+7. test_vb6_invalid_batch_size
+8. test_vb7_connect_failure_exit_3
+
+STOP-5 "8 passed" cannot pass until this file is authored.
+
+## 2. src/workers/_summary.py
+
+total_line_count=753
+
+last_5_lines_verbatim:
+    rows_zero_filled: int = 0  # buckets in window with no Snowflake match — wrote 0 row
+    bucket_filter: Optional[str] = None  # ISO date when --bucket used; None otherwise
+
+    errors: list[str] = Field(default_factory=list)
+    error: Optional[str] = None  # set when status='error'
+
+M28OrdersCountSyncSummary_exists=True (class starts at line 728)
+
+M28_final_line_content (also file final line 753):
+    error: Optional[str] = None  # set when status='error'
+
+## 3. db/migrations/093_m5_mple_module_event.sql
+
+Does NOT define a score column.
+Does NOT use CHECK (score IS NULL OR ...)
+Does NOT use CHECK (score >= ...)
+
+Only CHECK in the file (sync_run.mode, not score):
+    CHECK (mode IN ('full','incremental','csv','progress_only','module_detail'));
+
+Score CHECK lives in planned mig 149 (not on disk), per C2.md:
+    ADD COLUMN IF NOT EXISTS score     INT CHECK (score >= 0 AND score <= 100),
+
+## 4. information_schema JSONB data_type
+
+Query (C2.md P2):
+  SELECT data_type FROM information_schema.columns
+  WHERE table_schema='training' AND table_name='mple_module_event'
+    AND column_name='raw_payload'
+
+Postgres returns: jsonb
+(C2.md line 903: # EXPECT: jsonb  (anything else → halt))

@@ -1,0 +1,43 @@
+# systemd service — hub_org daily Snowflake sync
+#
+# Daily UPSERT of city + hub from STAGING.PROD_DISPATCH_API.{CITIES,HUBS}.
+# New cities/hubs land automatically. HMO assignments + hub deactivation
+# propagate within 24h.
+#
+# Pair with: voc-ct-hub-org-sync.timer
+# Schedule: nightly 21:30 UTC (= 03:00 IST), before specialist_master_sync at 21:45.
+
+[Unit]
+Description=VoC Control Tower — hub_org sync (cities + hubs from Snowflake)
+After=docker.service network.target
+Requires=docker.service
+
+# Alert on failure, and retry once every 4h until it succeeds.
+# Added 2026-08-12: the DEV_CITADEL_WH quota outage failed this unit for
+# five days with no notification and no reattempt between nightly runs.
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-hub-org-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_hub_org \
+    -e PG_PASSWORD=${VOC_PG_HUB_ORG_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.hub_org_sync
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-hub-org-sync
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,165 @@
+# systemd service — FieldSpecialist VPP/MPP weekly tracker → Google Sheet + email
+#
+# Canonical weekly tracker (replaced the old Postgres modules/specialist_vpp_mpp_tracker
+# on 2026-06-23). Refreshes ALL tabs of sheet EXAMPLE_WBR_SHEET
+# from Snowflake (GOLD.LOGISTICS.SPECIALIST_SCORECARD + STAGING.REVENUE_REGISTER.
+# TRANSACTION_LOGS + PROD_DISPATCH_API.{TASKS,specialist}), then exports xlsx + emails
+# the trainer/VOC distribution. Date windows roll forward (fixed start 29 Dec 2025).
+#
+# 11 ExecStart steps (each its own container, runs in order):
+#   1 by city · 2 weekly+Monthly(channel,+city) · 3 Cohort(FieldSpecialist tenure) ·
+#   4 FieldSpecialist 30/60/90d · 5 raw problem orders · 6 trainer incentives ·
+#   7 definitions · 7b refresher-trained weekly+monthly VPP ·
+#   7c pediatric/geriatric age-segment tabs (×6) · 7d FieldSpecialist tracker ·
+#   8 export xlsx + email.
+# Full spec: docs/wbr-tracker-spec.md.
+#
+# Writes via service account (VOC_CT_SA_PATH = sheets-reader@example-project.iam.gserviceaccount.com,
+# must have Editor). Email send (step 8) uses gws-work
+# mounted from the VPS host /root/.gws/work (SA has no mailbox) — the VPS must have
+# gws-work authenticated first: `HOME=/root/.gws/work GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file gws auth ...`.
+# Pair with: voc-ct-wbr-city-sheet.timer  (Mon 02:30 UTC = 08:00 IST).
+#
+# Runs IMAGE code only — zero host code bind-mounts (spec 059 T-1.3, 2026-07-02).
+# scripts/, src/, and docs/channel-source-classification.sql are baked into
+# voc-ct-voc-orchestrator:latest at build. A WBR code fix therefore requires an
+# image rebuild on the VPS (docker compose build voc-orchestrator) — the /healthz
+# GIT_SHA stamp + ops/lint-no-src-bindmounts.sh G-guard keep this honest.
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-wbr-city-sheet.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-wbr-city-sheet.timer
+
+[Unit]
+Description=VoC Control Tower — FieldSpecialist VPP/MPP weekly tracker -> Google Sheet (16 tabs) + team email (sheet EXAMPLE_WBR_SHEET)
+After=docker.service network.target
+Requires=docker.service
+# Jul-27/Aug-3 2026 outage: expired gws token + pruned image both failed
+# SILENTLY for a week. Any failure now fires the alert template.
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+# 1) by-city tab (scripts/build_wbr_city.py)
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-city-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_city.py
+# 2) channel tabs 'weekly '+'Monthly' (scripts/build_wbr_channel.py) — layout-preserving, CF-safe
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-channel-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -e WBR_CHANNEL_LIVE=1 \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_channel.py
+# 3) Cohort tab — FieldSpecialist-tenure split (scripts/build_wbr_cohort.py). Snowflake-only.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-cohort-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_cohort.py
+# 4) per-FieldSpecialist 30/60/90d tabs (scripts/build_wbr_specialist_periods.py). Snowflake-only.
+#    Imports the canonical src/lib/wbr_queries.py baked into the image.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-specialist-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_specialist_periods.py
+# 5) raw problem orders tab (scripts/build_wbr_raw_problems.py). Snowflake-only.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-rawproblems-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_raw_problems.py
+# 6) trainer incentives tab (scripts/build_wbr_trainer_incentives.py). Snowflake-only.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-trainer-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_trainer_incentives.py
+# 7) definitions / methodology tab (scripts/build_wbr_definitions.py). No query — static.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-definitions-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_definitions.py
+# 7b) refresher-trained FieldSpecialist weekly VPP relapse-watch tab
+#     (scripts/build_refresher_tracking.py). Snowflake-only. Roster live-read
+#     from the 'hematoma&refresher trng details' tab; weeks roll from 1st ISO
+#     Monday of April 2026. Writes tab 'refresher weekly VPP'.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-refresher-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_refresher_tracking.py
+# 7c) pediatric/geriatric age-segment replica tabs (scripts/build_wbr_age_segments.py).
+#     Snowflake-only. MONTHLY grain, Jan 2026 start. Writes 6 tabs:
+#     '{pediatric,geriatric} by city' / '... channel' / '... Cohort'.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-agesegments-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_age_segments.py
+# 7d) FieldSpecialist tracker tab (scripts/build_wbr_specialist_tracker.py) — active FieldSpecialist
+#     month-start snapshot by mode/age-cohort/city, new joiners, Hematoma/1000
+#     (reads the Customer VOC sheet via the SA). MONTHLY, Jan 2026 start.
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-specialisttracker-sheet \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/build_wbr_specialist_tracker.py
+# 8) export xlsx + email the team (scripts/send_wbr_email.py).
+#    Export = SA Drive (VOC_CT_SA_PATH); send = gws-work mounted from host
+#    (~/.gws/work on the VPS host → /root/.gws/work in the container). SA has no
+#    mailbox, so the gws keyring is required for the Gmail send. Headline auto-
+#    computed from the last-complete ISO week of the 'weekly ' tab.
+#    gws-work creds staged at /opt/app-secrets/gws-work (owned uid 1001 = container
+#    'voc' user) and mounted to /home/voc/.gws/work. HOME points there so both gws
+#    and the script's expanduser('~/.gws/work') resolve to it. Mount is WRITABLE —
+#    gws must rewrite token_cache.json on token refresh (RO mount → auth fails).
+#    Verified live 2026-06-23 (msg 0000000000000000 sent from container).
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-wbr-email \
+    --env-file /opt/voc-control-tower/.env \
+    -e VOC_CT_SA_PATH=/run/secrets/voc-dashboard-sa.json \
+    -e GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file \
+    -v /opt/app-secrets/voc-dashboard-sa.json:/run/secrets/voc-dashboard-sa.json:ro \
+    -v /opt/app-secrets/gws-work:/home/voc/.gws/work \
+    voc-ct-voc-orchestrator:latest \
+    python scripts/send_wbr_email.py
+Restart=no
+# 11 sequential steps share this CUMULATIVE budget (Type=oneshot). Sized 2026-08-18:
+# steps 7c+7d alone ran ~11 min locally; every query may legally take up to its
+# 600s statement timeout, so 1800 (sized for 9 steps) risked a mid-chain SIGKILL
+# that would also skip the step-8 email.
+TimeoutStartSec=5400
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-wbr-sheet
+
+[Install]
+WantedBy=multi-user.target

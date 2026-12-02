@@ -1,0 +1,54 @@
+# systemd service — M16 voc_complaints_aggregator sheet-gap + legacy-lift chain (hourly).
+#
+# Bug D fix (Mohan 2026-05-17): the Customer VOC sheet is the only live source
+# producing real-world VOC volume right now (freshdesk webhook is dormant —
+# 5 events total in lifetime, last 2026-05-09; social/adhoc/TelephonyProvider never
+# produced any row). Without this timer the new M16 case spine starves and
+# the dashboard collapses from ~1100 cases/mo → ~76 cases/mo in April+.
+#
+# Chain: backfill-sheet-gap (sheet → voc.complaint) then backfill-legacy
+#        (voc.complaint → voc_complaints.case).
+#
+# --gap-end is omitted on purpose — the worker now defaults to today's date
+# (dynamic, rolls forward without a hardcoded edit each session).
+#
+# SA mount: /opt/app-secrets:/secrets:ro provides voc-dashboard-sa.json for
+# google.sheets API auth. Scoped to this single service so other services
+# stay sandboxed from the SA keyfile.
+#
+# Single-writer: voc_aggregator (per migs 076 §GRANT + 112 INSERT/UPDATE).
+# Pair with: voc-ct-voc-complaints-sheet-gap.timer (every hour at :17 UTC).
+# Spec: docs/plans/m16-voc-complaints-aggregator.md §sheet-gap.
+
+[Unit]
+Description=VoC Control Tower — voc_complaints sheet-gap + legacy-lift chain (M16 Phase 1c, hourly)
+After=docker.service network.target
+Requires=docker.service
+# T-25 (2026-10-22): backfill-sheet-gap exits non-zero when sheet tickets are still missing from
+# voc.complaint after a run. Without an alert that failure would be as silent as the row-number skip.
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-complaints-sheet-gap \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_aggregator \
+    -e PG_PASSWORD=${VOC_PG_AGGREGATOR_PASSWORD} \
+    -e VOC_CT_SA_PATH=/secrets/voc-dashboard-sa.json \
+    -v /opt/app-secrets:/secrets:ro \
+    voc-ct-voc-orchestrator:latest \
+    sh -c "python -m src.workers.voc_complaints_aggregator backfill-sheet-gap && python -m src.workers.voc_complaints_aggregator backfill-legacy"
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-complaints-sheet-gap
+
+[Install]
+WantedBy=multi-user.target

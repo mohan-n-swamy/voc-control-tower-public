@@ -1,0 +1,38 @@
+[project]
+name = "voc-control-tower"
+version = "0.1.0"
+description = "VOC complaint workbench + FieldSpecialist-360 orchestration for Northstar Operations"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+asyncio_mode = "auto"
+
+[tool.coverage.run]
+branch = true
+source = ["src/lib"]
+
+[tool.coverage.report]
+precision = 2
+skip_covered = false
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "S", "C901", "I"]
+ignore = ["S608"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+strict_optional = true
+warn_return_any = false
+warn_unused_configs = true
+# Scope: shared libs only. Services + workers are out of scope for now.
+files = ["src/lib", "src/shared"]

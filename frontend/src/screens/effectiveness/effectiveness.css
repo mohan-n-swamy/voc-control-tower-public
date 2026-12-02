@@ -1,0 +1,176 @@
+/* effectiveness.css — V2-EFFECT, translated from specs/217-specialist-360-v2/design/V2-EFFECT.html.
+   design-gate: ignore — implemented FROM that vendored auteur pack.
+   Tokens are the NorthstarOps design system values (design/_ds/tokens/*.css), scoped
+   under .eff-app so nothing leaks into the shell. Desktop 1440 only (R64): no
+   phone media query on this screen, by contract. Fonts never shrink below the design. */
+
+.eff-app {
+  --font-brand: "Montserrat", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --orange-500: #F7941D;
+  --green-500: #17A578;
+  --red-500: #D32F2F;
+  --radius-md: 10px;
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-capsule: 999px;
+  --shadow-md: 0 4px 12px rgba(51, 51, 51, .08);
+  --text-2xs: 9.9px;
+  --text-xs: 12.6px;
+  --text-sm: 14.2px;
+  --text-md: 16px;
+  --text-lg: 20.4px;
+  --text-xl: 25.9px;
+  --tracking-caps: 0.08em;
+  --type-h4: 600 var(--text-lg)/1.25 var(--font-brand);
+  --type-body: 400 var(--text-md)/1.5 var(--font-brand);
+  --type-body-sm: 400 var(--text-sm)/1.5 var(--font-brand);
+  --type-label: 600 var(--text-xs)/1.25 var(--font-brand);
+  --type-caption: 400 var(--text-xs)/1.5 var(--font-brand);
+  --type-overline: 600 var(--text-2xs)/1.25 var(--font-brand);
+  --hatch: repeating-linear-gradient(45deg, var(--surface-inset) 0 3px, transparent 3px 6px);
+
+  width: 1440px;
+  max-width: 100%;
+  background: var(--surface-page);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  font-family: var(--font-brand);
+  color: var(--text-body);
+}
+
+.eff-app table { border-collapse: collapse; }
+.eff-mono { font-family: var(--mono); }
+
+/* Buttons + badges: the bound DS component classes (design/_ds/components/components.css) */
+.eff-app .ui-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6.3px;
+  font: 600 var(--text-sm)/1 var(--font-brand);
+  border-radius: var(--radius-control); border: 1px solid transparent; cursor: pointer;
+  padding: 0 16.5px; height: 40px; white-space: normal; text-align: center;
+  background: transparent; color: var(--text-body);
+}
+.eff-app .ui-btn--sm { height: 32px; padding: 0 12.9px; font-size: var(--text-xs); }
+.eff-app .ui-btn--secondary { background: transparent; color: var(--text-heading); border-color: var(--border-default); }
+.eff-app .ui-btn--secondary:hover { border-color: var(--border-accent); color: var(--text-accent); }
+.eff-app .ui-btn--secondary:active { background: var(--surface-accent-soft); }
+.eff-app .ui-btn:disabled { cursor: default; }
+.eff-app .ui-badge {
+  display: inline-flex; align-items: center; gap: 4.9px; padding: 2px 10.2px;
+  border-radius: var(--radius-capsule);
+  font: 600 var(--text-2xs)/1.4 var(--font-brand);
+  letter-spacing: var(--tracking-caps); text-transform: uppercase; white-space: normal;
+}
+.eff-badge-accent { color: var(--text-accent); background: var(--surface-accent-soft); }
+.eff-badge-inset { color: var(--text-body); background: var(--surface-inset); }
+.eff-badge-wire { color: var(--text-muted); background: transparent; border: 1px dashed var(--border-strong); }
+
+/* Header: scope · wave · filters · as-of · floor controls · cohort-type tabs */
+.eff-head { padding: 12px 21px 0; border-bottom: 1px solid var(--border-default); display: flex; flex-direction: column; gap: 10px; }
+.eff-controls { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; }
+.eff-seg { display: flex; height: 30px; border: 1px solid var(--border-default); border-radius: var(--radius-control); overflow: hidden; }
+.eff-seg .ui-btn { border-radius: 0; background: transparent; color: var(--text-body); white-space: nowrap; height: 100%; }
+.eff-seg .ui-btn + .ui-btn { border-left: 1px solid var(--border-default); }
+.eff-seg .ui-btn[aria-pressed="true"] { background: var(--surface-accent-soft); color: var(--text-accent); }
+.eff-seg .ui-btn:disabled { color: var(--text-faint); }
+.eff-seg--xs { height: 26px; }
+.eff-seg--xs .ui-btn { height: 24px; font-size: var(--text-2xs); }
+.eff-caption { font: var(--type-caption); color: var(--text-body); display: inline-flex; align-items: center; gap: 8px; }
+.eff-caption .eff-faint { color: var(--text-faint); }
+.eff-floor { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.eff-asof { font: var(--type-caption); color: var(--text-muted); white-space: nowrap; }
+.eff-tabs { display: flex; gap: 0; align-items: flex-end; flex-wrap: wrap; }
+.eff-tabs [role="tab"] {
+  height: 34px; padding: 0 13px; background: transparent; border: 0;
+  border-bottom: 3px solid transparent; color: var(--text-muted);
+  font: var(--type-label); font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.eff-tabs [role="tab"][aria-selected="true"] { border-bottom-color: var(--orange-500); color: var(--text-heading); font-weight: 700; }
+
+/* Verdict block — the sentence is the largest prose on the screen */
+.eff-verdict { padding: 21px; display: flex; flex-direction: column; gap: 13px; border-bottom: 1px solid var(--border-subtle); }
+.eff-sentence { font-weight: 700; font-size: var(--text-xl); line-height: 1.25; color: var(--text-heading); margin: 0; max-width: 80ch; text-wrap: pretty; }
+.eff-lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; max-width: 96ch; }
+.eff-lines li { font-weight: 600; font-size: var(--text-lg); line-height: 1.4; color: var(--text-heading); padding-left: 16px; border-left: 3px solid var(--border-strong); text-wrap: pretty; }
+.eff-lines li.eff-line--good { border-left-color: var(--green-500); }
+.eff-lines li.eff-line--bad { border-left-color: var(--red-500); }
+.eff-body { font: var(--type-body); color: var(--text-body); margin: 0; max-width: 96ch; }
+.eff-rowlinks { display: flex; flex-wrap: wrap; gap: 6px 21px; font: var(--type-caption); }
+.eff-rowlinks .eff-faint { color: var(--text-faint); }
+.eff-rows { color: var(--text-accent); text-decoration: none; background: none; border: 0; padding: 0; font: inherit; cursor: not-allowed; }
+.eff-rows[title] { border-bottom: 1px dotted var(--border-strong); }
+
+/* Three-population block */
+.eff-block { padding: 16px 21px 21px; display: flex; flex-direction: column; gap: 13px; border-bottom: 1px solid var(--border-subtle); }
+.eff-block-head { display: flex; align-items: baseline; gap: 13px; flex-wrap: wrap; }
+.eff-h2 { font: var(--type-h4); color: var(--text-heading); margin: 0; }
+.eff-table { width: 100%; table-layout: fixed; font-size: var(--text-xs); }
+.eff-table th { padding: 8px; font: var(--type-label); color: var(--text-heading); border-bottom: 1px solid var(--border-default); text-align: right; }
+.eff-table thead tr { background: var(--surface-inset); }
+.eff-table th.eff-left { text-align: left; padding: 8px 13px; }
+.eff-table th.eff-muted { color: var(--text-muted); }
+.eff-table th.eff-sep, .eff-table td.eff-sep { border-left: 1px solid var(--border-default); }
+.eff-table tbody tr { height: 32px; }
+.eff-table td { padding: 0 8px; border-bottom: 1px solid var(--border-subtle); text-align: right; font-family: var(--mono); color: var(--text-heading); }
+.eff-table td.eff-left { text-align: left; padding: 0 13px; font-family: var(--font-brand); font-weight: 600; }
+.eff-table td.eff-left .eff-sub { font-weight: 400; color: var(--text-muted); }
+.eff-table td.eff-act { text-align: left; padding: 0 13px; font-family: var(--font-brand); color: var(--text-faint); }
+.eff-table tr.eff-last td { border-bottom-color: var(--border-default); }
+.eff-table td.eff-faint { color: var(--text-faint); }
+.eff-table td.eff-change { font-weight: 600; }
+.eff-band--flat, .eff-band--suppressed { background: var(--surface-inset); color: var(--text-muted); }
+.eff-band--improved { background: var(--surface-success-soft); color: var(--text-success); }
+.eff-band--worsened { background: var(--surface-danger-soft); color: var(--text-danger); }
+.eff-band--none { color: var(--text-faint); font-weight: 400; }
+.eff-table td.eff-hatch { text-align: center; padding: 3px 8px; background: var(--hatch); font-family: var(--mono); color: var(--text-body); }
+.eff-table td.eff-stack { vertical-align: top; padding: 8px 13px; }
+.eff-table td.eff-stack .eff-stack-in { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.eff-dotted { border-bottom: 1px dotted var(--border-strong); white-space: nowrap; }
+.eff-lines-sm { display: flex; flex-direction: column; gap: 5px; font: var(--type-body-sm); color: var(--text-body); }
+.eff-note { margin: 0; padding: 8px 13px; border-left: 3px solid var(--border-strong); background: var(--surface-inset); font: var(--type-caption); color: var(--text-body); }
+.eff-cap { font: var(--type-caption); color: var(--text-body); margin: 0; }
+.eff-cap--muted { color: var(--text-muted); }
+.eff-cap--faint { color: var(--text-faint); }
+.eff-cap a { color: var(--text-accent); text-decoration: none; }
+.eff-nom1 { height: 24px; font-size: var(--text-2xs); padding: 0 8px; }
+
+/* Below the fold: wave-over-wave + HMO ranked cards */
+.eff-below { padding: 21px; display: grid; grid-template-columns: 1fr 1fr; gap: 21px; background: var(--surface-sunken); border-bottom: 1px solid var(--border-subtle); }
+.eff-card { background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-card); padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.eff-card .eff-table { table-layout: auto; }
+.eff-card .eff-table th { padding: 6px 10px; text-align: left; border-bottom: 0; }
+.eff-card .eff-table th.eff-right { text-align: right; padding: 6px 8px; }
+.eff-card .eff-table tbody tr { height: 30px; }
+.eff-card .eff-table td { padding: 0 8px; }
+.eff-card .eff-table td.eff-left { padding: 0 10px; font-weight: 400; color: var(--text-body); }
+.eff-card .eff-table td.eff-wave2 { text-align: right; padding: 0 10px; background: var(--hatch); color: var(--text-body); }
+.eff-card .eff-table td.eff-gap { padding: 0 10px; }
+.eff-card details { border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.eff-card summary { cursor: pointer; font: var(--type-label); color: var(--text-heading); }
+.eff-card details p { font: var(--type-caption); color: var(--text-body); margin: 8px 0 0; }
+.eff-card .eff-table td.eff-change--success { color: var(--text-success); }
+.eff-card .eff-table td.eff-change--danger { color: var(--text-danger); }
+.eff-card .eff-table td.eff-change--muted { color: var(--text-muted); }
+
+/* Induction grid */
+.eff-induction { padding: 21px; display: flex; flex-direction: column; gap: 10px; }
+.eff-induction .eff-right-ctl { margin-left: auto; }
+.eff-table td .eff-n { color: var(--text-faint); font-size: var(--text-2xs); }
+.eff-table td.eff-cell--provisional { background: var(--surface-accent-soft); }
+.eff-table td.eff-cell--notyet { background: var(--hatch); }
+.eff-table td.eff-note-cell { text-align: left; padding: 0 13px; font-family: var(--font-brand); }
+
+/* No closed wave — a real empty state, not a sentence made of em dashes.
+   Reuses .eff-sentence / .eff-body so the type scale is the artboard's; only
+   the spacing between the three lines is new. */
+.eff-empty-wave { display: flex; flex-direction: column; gap: 10px; }
+.eff-link { color: var(--accent, #F7941D); font-weight: 600; text-decoration: underline; }
+.eff-link:hover { text-decoration: none; }
+
+/* Empty / blocked states — say what is missing and who fixes it */
+.eff-empty { padding: 24px 21px; display: flex; flex-direction: column; gap: 8px; font: var(--type-body); color: var(--text-body); }
+.eff-empty strong { color: var(--text-heading); font-weight: 600; }
+.eff-member-list { margin: 6px 0 0; padding: 0; list-style: none; font: var(--type-caption); color: var(--text-body); display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 13px; }
+.eff-member-list li .eff-mono { color: var(--text-heading); }

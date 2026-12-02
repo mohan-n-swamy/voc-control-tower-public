@@ -1,0 +1,222 @@
+-- voc-control-tower — Postgres schema
+-- Conventions: snake_case, jsonb for flex payloads, partial indexes for hot filters,
+-- generated_at for any derived row, immutable event log via specialist_event.
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+-- Note: pgvector activation deferred to Phase 4 (transcript embeddings).
+
+-- ── FieldSpecialist master ────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS specialist_master (
+    specialist_id           BIGINT PRIMARY KEY,
+    emp_id              TEXT,
+    name_canonical      TEXT NOT NULL,
+    name_variants       TEXT[] DEFAULT '{}',
+    mobile_number       TEXT,
+    photo_url           TEXT,
+    dob                 DATE,
+    doj                 DATE,
+    sub_function        TEXT,            -- 'At Home - FieldSpecialist' / 'ServiceHub - FieldSpecialist' / 'B2C FieldSpecialist' / 'E Clinic'
+    hub_id              BIGINT,
+    hub_name            TEXT,
+    city_code           TEXT,            -- BLR / MUM / HYD / NOI / GGN
+    is_pte              BOOLEAN,
+    is_off              BOOLEAN,
+    is_deleted          BOOLEAN DEFAULT FALSE,
+    manager_emp_id      TEXT,
+    status              TEXT,            -- active / probation / abscond / leaver / derostered
+    leaver_date         DATE,
+    snowflake_synced_at TIMESTAMPTZ,
+    extra               JSONB DEFAULT '{}'::jsonb,
+    created_at          TIMESTAMPTZ DEFAULT NOW(),
+    updated_at          TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_specialist_master_emp_id     ON specialist_master(emp_id);
+CREATE INDEX IF NOT EXISTS idx_specialist_master_hub        ON specialist_master(hub_name);
+CREATE INDEX IF NOT EXISTS idx_specialist_master_city       ON specialist_master(city_code);
+CREATE INDEX IF NOT EXISTS idx_specialist_master_status     ON specialist_master(status);
+CREATE INDEX IF NOT EXISTS idx_specialist_master_name_trgm  ON specialist_master USING gin (name_canonical gin_trgm_ops);
+CREATE INDEX IF NOT EXISTS idx_specialist_master_variants   ON specialist_master USING gin (name_variants);
+
+-- ── FieldSpecialist event log (training, certs, penalties, OTP, samples, grooming, abscond, deroster) ─
+CREATE TABLE IF NOT EXISTS specialist_event (
+    event_id      BIGSERIAL PRIMARY KEY,
+    specialist_id     BIGINT NOT NULL REFERENCES specialist_master(specialist_id) ON DELETE CASCADE,
+    event_type    TEXT NOT NULL,        -- training / certification / recert_due / penalty / abscond / deroster / grooming_violation / sample_reject / less_sample / otp_breach / hub_change / status_change
+    event_date    DATE NOT NULL,
+    payload       JSONB DEFAULT '{}'::jsonb,
+    source        TEXT,                  -- 'snowflake' / 'mple' / 'darwinbox' / 'sheets' / 'manual'
+    source_id     TEXT,
+    inserted_at   TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_specialist_event_specialist   ON specialist_event(specialist_id, event_date DESC);
+CREATE INDEX IF NOT EXISTS idx_specialist_event_type     ON specialist_event(event_type, event_date DESC);
+CREATE INDEX IF NOT EXISTS idx_specialist_event_payload  ON specialist_event USING gin (payload);
+CREATE UNIQUE INDEX IF NOT EXISTS uniq_specialist_event_natural ON specialist_event(specialist_id, event_type, event_date, source_id);
+
+-- ── voc_complaints (lifted from voc-dashboard SQLite) ─────────────
+CREATE TABLE IF NOT EXISTS voc_complaints (
+    id                  BIGSERIAL PRIMARY KEY,
+    request_id          TEXT,
+    ticket_id           TEXT UNIQUE,
+    date                DATE,
+    channel             TEXT,
+    category            TEXT,
+    subcategory         TEXT,
+    city                TEXT,
+    source              TEXT,
+    test_identifier     TEXT,
+    sheet_source        TEXT,
+    sheet_row_num       INTEGER,
+    complaint_summary   TEXT,
+    complaint_details   TEXT,
+    issue_identified    TEXT,
+    ticket_closure_date DATE,
+    error_flag          TEXT,
+    fatal               TEXT,
+    corrective_action   TEXT,
+    status              TEXT,
+    rca_categories      TEXT,
+    specialist_id           BIGINT REFERENCES specialist_master(specialist_id),
+    created_at          TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(sheet_source, sheet_row_num)
+);
+CREATE INDEX IF NOT EXISTS idx_voc_complaints_request   ON voc_complaints(request_id);
+CREATE INDEX IF NOT EXISTS idx_voc_complaints_date      ON voc_complaints(date);
+CREATE INDEX IF NOT EXISTS idx_voc_complaints_specialist    ON voc_complaints(specialist_id);
+CREATE INDEX IF NOT EXISTS idx_voc_complaints_category  ON voc_complaints(category);
+
+-- ── NPS callback queue ──────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS nps_callback_queue (
+    id                  BIGSERIAL PRIMARY KEY,
+    request_id          TEXT NOT NULL,
+    feedback_uuid       TEXT,
+    specialist_id           BIGINT REFERENCES specialist_master(specialist_id),
+    specialist_emp_id       TEXT,
+    specialist_name_raw     TEXT,
+    customer_phone      TEXT,
+    customer_name       TEXT,
+    nps                 INT,
+    needle_prick        TEXT,
+    is_vpp              BOOLEAN,
+    feedback_comments   TEXT,
+    hub_name            TEXT,
+    city_code           TEXT,
+    scheduled_at        TIMESTAMPTZ,
+    completed_at        TIMESTAMPTZ,
+    dedupe_key          TEXT NOT NULL,
+    dedupe_match_ticket TEXT,
+    status              TEXT NOT NULL DEFAULT 'pending',  -- pending / queued / dialed / completed / skipped_dup / failed
+    skip_reason         TEXT,
+    queued_at           TIMESTAMPTZ,
+    dialed_at           TIMESTAMPTZ,
+    inserted_at         TIMESTAMPTZ DEFAULT NOW(),
+    UNIQUE(dedupe_key)
+);
+CREATE INDEX IF NOT EXISTS idx_nps_q_status   ON nps_callback_queue(status);
+CREATE INDEX IF NOT EXISTS idx_nps_q_specialist   ON nps_callback_queue(specialist_id);
+CREATE INDEX IF NOT EXISTS idx_nps_q_request  ON nps_callback_queue(request_id);
+
+-- ── Recordings + transcripts + LLM extractions ─────────────────
+CREATE TABLE IF NOT EXISTS nps_callback_recording (
+    id              BIGSERIAL PRIMARY KEY,
+    queue_id        BIGINT NOT NULL REFERENCES nps_callback_queue(id) ON DELETE CASCADE,
+    file_path       TEXT NOT NULL,
+    duration_s      INT,
+    TelephonyProvider_call_id TEXT,
+    fetched_at      TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_recording_queue ON nps_callback_recording(queue_id);
+
+CREATE TABLE IF NOT EXISTS nps_callback_transcript (
+    id              BIGSERIAL PRIMARY KEY,
+    queue_id        BIGINT NOT NULL REFERENCES nps_callback_queue(id) ON DELETE CASCADE,
+    raw_text        TEXT NOT NULL,
+    language        TEXT,
+    confidence      REAL,
+    stt_model       TEXT,
+    transcribed_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS nps_callback_extraction (
+    id                BIGSERIAL PRIMARY KEY,
+    queue_id          BIGINT NOT NULL REFERENCES nps_callback_queue(id) ON DELETE CASCADE,
+    failure_points    JSONB DEFAULT '[]'::jsonb,
+    category          TEXT,            -- pain / behaviour / lateness / hygiene / sample / navigation / billing / other
+    severity          TEXT,            -- low / medium / high / critical
+    summary           TEXT,
+    action_required   TEXT,
+    raw_llm_response  JSONB,
+    llm_model         TEXT,
+    extracted_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── osTicket creation log ───────────────────────────────────────
+CREATE TABLE IF NOT EXISTS osticket_log (
+    id                BIGSERIAL PRIMARY KEY,
+    queue_id          BIGINT REFERENCES nps_callback_queue(id) ON DELETE SET NULL,
+    osticket_number   TEXT,
+    help_topic        TEXT,
+    payload           JSONB,
+    response_body     TEXT,
+    status            TEXT,
+    created_at        TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── Email dispatch log ──────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS email_log (
+    id                BIGSERIAL PRIMARY KEY,
+    queue_id          BIGINT REFERENCES nps_callback_queue(id) ON DELETE SET NULL,
+    rule_id           TEXT,
+    to_addrs          TEXT[],
+    cc_addrs          TEXT[],
+    subject           TEXT,
+    body              TEXT,
+    sent              BOOLEAN DEFAULT FALSE,
+    sent_at           TIMESTAMPTZ,
+    error             TEXT,
+    created_at        TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- ── Name-resolver manual-review queue ───────────────────────────
+CREATE TABLE IF NOT EXISTS name_resolver_unresolved (
+    id              BIGSERIAL PRIMARY KEY,
+    raw_name        TEXT NOT NULL,
+    source          TEXT NOT NULL,
+    occurrences     INT DEFAULT 1,
+    first_seen_at   TIMESTAMPTZ DEFAULT NOW(),
+    last_seen_at    TIMESTAMPTZ DEFAULT NOW(),
+    resolved_specialist_id BIGINT REFERENCES specialist_master(specialist_id),
+    resolved_at     TIMESTAMPTZ,
+    UNIQUE(raw_name, source)
+);
+
+-- ── Sync metadata (per-source heartbeat) ────────────────────────
+CREATE TABLE IF NOT EXISTS sync_meta (
+    source            TEXT PRIMARY KEY,
+    last_synced_at    TIMESTAMPTZ,
+    records_synced    INT DEFAULT 0,
+    status            TEXT DEFAULT 'ok',
+    error             TEXT
+);
+
+-- ── Convenience view: 360 — current snapshot per FieldSpecialist ─────────
+CREATE OR REPLACE VIEW v_specialist_360 AS
+SELECT
+    m.specialist_id,
+    m.emp_id,
+    m.name_canonical,
+    m.mobile_number,
+    m.hub_name,
+    m.city_code,
+    m.sub_function,
+    m.status,
+    m.doj,
+    EXTRACT(MONTH FROM AGE(NOW(), m.doj))::INT AS tenure_months,
+    (SELECT COUNT(*) FROM voc_complaints vc WHERE vc.specialist_id = m.specialist_id AND vc.date >= CURRENT_DATE - 90) AS voc_90d,
+    (SELECT COUNT(*) FROM nps_callback_queue q WHERE q.specialist_id = m.specialist_id AND q.inserted_at >= NOW() - INTERVAL '90 days') AS nps_callbacks_90d,
+    (SELECT COUNT(*) FROM specialist_event e WHERE e.specialist_id = m.specialist_id AND e.event_type = 'penalty' AND e.event_date >= CURRENT_DATE - 365) AS penalties_365d,
+    (SELECT MAX(event_date) FROM specialist_event e WHERE e.specialist_id = m.specialist_id AND e.event_type = 'training') AS last_training_at,
+    (SELECT MAX(event_date) FROM specialist_event e WHERE e.specialist_id = m.specialist_id AND e.event_type = 'certification') AS last_cert_at,
+    (SELECT MIN(event_date) FROM specialist_event e WHERE e.specialist_id = m.specialist_id AND e.event_type = 'recert_due' AND e.event_date >= CURRENT_DATE) AS next_recert_due
+FROM specialist_master m;

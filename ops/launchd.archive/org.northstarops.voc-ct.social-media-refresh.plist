@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  social-media-refresh — M14 hourly Konnect Insights poll (5 profiles).
+
+  Cadence: top of every hour at minute :30 (offset from M12 W3 refresh
+  at :00 to spread load).
+
+  Worker connects as `voc_social_ingest` (mig 070). Per-profile advisory
+  lock (pg_try_advisory_lock) prevents double-fetch on overlap.
+
+  Secrets (KI_ACCOUNT_TOKEN, KI_USER_TOKEN, KI_GROUP_ID, KI_PROFILE_IDS,
+  VOC_PG_SOCIAL_INGEST_PASSWORD) come from /opt/app-secrets/.env.
+
+  NOTE: launchd plist is the macOS dev surface; the systemd equivalent
+  at ops/systemd/voc-ct-social-media-refresh.{service,timer} runs in
+  prod on the VPS.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.social-media-refresh</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.social_media_sync</string>
+        <string>--mode</string>
+        <string>refresh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Hourly at minute :30 (offset from M12 W3 refresh at :00) -->
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict>
+            <key>Minute</key><integer>30</integer>
+        </dict>
+    </array>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/social-media-refresh.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/social-media-refresh.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>1800</integer>
+
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

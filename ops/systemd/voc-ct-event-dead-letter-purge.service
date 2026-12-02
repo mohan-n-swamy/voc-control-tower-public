@@ -1,0 +1,40 @@
+# systemd service — event_dead_letter TTL purge (daily 03:33 UTC).
+#
+# Deletes rows from request_journey.event_dead_letter older than 30 days.
+# At ~13.5K rows/day ingress, 30-day retention caps the table at ~400K rows
+# (well under the 4.18M / 794MB runaway observed on 2026-05-16).
+#
+# Single-writer: voc_orchestrator role (existing; no new grant needed).
+# Pair with: voc-ct-event-dead-letter-purge.timer (daily 03:33 UTC).
+# Spec: Axis 8 audit finding D2 — 2026-05-16.
+#
+# Timer offset: 03:33 UTC — avoids collisions with 03:00 (partition-maintainer),
+# 03:30 (two existing timers), and 04:00 onwards.
+
+[Unit]
+Description=VoC Control Tower — event_dead_letter TTL purge (30d, daily)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-event-dead-letter-purge \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.event_dead_letter_purge --retention-days 30
+
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-event-dead-letter-purge
+
+[Install]
+WantedBy=multi-user.target

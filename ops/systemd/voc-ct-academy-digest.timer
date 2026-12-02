@@ -1,0 +1,17 @@
+# systemd timer — voc-ct TrainingAcademy weekly Slack digest.
+# Default: Sunday 09:00 IST = 03:30 UTC. Override with a standard systemd
+# drop-in: clear OnCalendar=, then set the desired calendar expression.
+# SAFETY: keep disabled until ACADEMY_SLACK_WEBHOOK_URL is configured and
+# verified to target private #TrainingAcademy.
+# Pair with: voc-ct-academy-digest.service
+
+[Unit]
+Description=VoC Control Tower — TrainingAcademy weekly Slack digest (Sunday 09:00 IST)
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

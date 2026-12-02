@@ -1,0 +1,28 @@
+# systemd service — spec 217 MEA-4: nightly hematoma wire from voc.complaint.
+# Pair with: voc-ct-specialist-wbr-hematoma-wire.timer
+# Runs AFTER voc-ct-specialist-wbr-fact-build (23:20 UTC) so freshly upserted fact
+# rows get stamped the same night; the worker is change-only and self-healing
+# on ordering slips (next night catches anything missed).
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-specialist-wbr-hematoma-wire.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-specialist-wbr-hematoma-wire.timer
+
+[Unit]
+Description=VoC Control Tower — specialist_wbr hematoma wire (spec 217 MEA-4, nightly)
+After=docker.service network.target
+Requires=docker.service
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/docker run --rm --network voc-ct_voc-ct-net \
+  --env-file /opt/voc-control-tower/.env \
+  -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e WORKER_DATABASE_URL= -e DATABASE_URL= \
+  -v /opt/voc-control-tower/src:/app/src:ro \
+  voc-ct-voc-orchestrator:latest \
+  python -m src.workers.specialist_wbr_hematoma_wire --mode apply

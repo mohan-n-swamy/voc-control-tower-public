@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VoC Control Tower V2 — design canvas</title>
+<link rel="stylesheet" href="shared/tokens.css">
+<style>
+  html, body, #root { margin: 0; padding: 0; height: 100%; }
+  /* Pipeline + journey-dot keyframes used by S3 & journey stepper */
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(247,148,29,.55); }
+    70%  { box-shadow: 0 0 0 10px rgba(247,148,29,0); }
+    100% { box-shadow: 0 0 0 0 rgba(247,148,29,0); }
+  }
+  @keyframes indet {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(280%); }
+  }
+  .journey__step.is-active .journey__dot { animation: pulse 2.4s ease-out infinite; }
+
+  /* Top-level layout */
+  body { background: #F1F2F4; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<!-- Shared -->
+<script type="text/babel" src="shared/icons.jsx"></script>
+<script type="text/babel" src="shared/data.jsx"></script>
+<script type="text/babel" src="shared/dashboard-data.jsx"></script>
+<script type="text/babel" src="shared/specialist-data.jsx"></script>
+<script type="text/babel" src="shared/components.jsx"></script>
+
+<!-- Screens -->
+<script type="text/babel" src="screens/s0-login.jsx"></script>
+<script type="text/babel" src="screens/s1-kanban.jsx"></script>
+<script type="text/babel" src="screens/s2-case.jsx"></script>
+<script type="text/babel" src="screens/s3-paste.jsx"></script>
+<script type="text/babel" src="screens/s4-investigation.jsx"></script>
+<script type="text/babel" src="screens/s5-resolve.jsx"></script>
+<script type="text/babel" src="screens/s6-s7-promise-capa.jsx"></script>
+<script type="text/babel" src="screens/s8-s11.jsx"></script>
+<script type="text/babel" src="screens/s9-dashboard.jsx"></script>
+<script type="text/babel" src="screens/e1-search.jsx"></script>
+<script type="text/babel" src="screens/e2-profile.jsx"></script>
+<script type="text/babel" src="screens/e3-e4-draw-fallback.jsx"></script>
+
+<!-- Canvas + tweaks -->
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="tweaks.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+function App() {
+  // Subscribe to live tweak changes
+  const [tw, setTw] = useState(window.__vocTweaks || { tier: "agent", journey: "pre-call", confidence: "high" });
+  useEffect(() => {
+    const onChange = (e) => setTw(e.detail);
+    window.addEventListener("voc:tweak", onChange);
+    return () => window.removeEventListener("voc:tweak", onChange);
+  }, []);
+
+  const liveTier = tw.tier === "viewer" ? "org_viewer" : "voc_agent";
+  const liveJourney = ({ "new": "new", "pre-call": "pre_call", "call": "call", "investigate": "investigate", "resolve": "resolve" })[tw.journey] || "pre_call";
+
+  return (
+    <>
+      <DesignCanvas title="VoC Control Tower v2" subtitle="Refined ORG brand · 12 screens · drive the journey end-to-end">
+
+        {/* ── 1. Sign in ────────────────────────────────────────────── */}
+        <DCSection id="signin" title="01 · Sign in" subtitle="Cinematic dark hero. The only dark surface in the app.">
+          <DCArtboard id="s0" label="S0 · Login" width={1440} height={900}>
+            <S0Login />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 2. Triage ─────────────────────────────────────────────── */}
+        <DCSection id="triage" title="02 · Triage queue" subtitle="6 lanes = state machine. Cards group by lane, then sort red → amber → green. Try dragging between lanes.">
+          <DCArtboard id="s1-live" label={`S1 · Kanban · ${liveTier === "voc_agent" ? "agent" : "viewer (PII masked)"}`} width={1440} height={920}>
+            <S1Kanban tier={liveTier} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 3. Case page — the spine ───────────────────────────────── */}
+        <DCSection id="case" title="03 · Case page" subtitle="Two-column workbench: worksheet left, context rail right. Journey stepper pins the top so 'where am I' is unambiguous.">
+          <DCArtboard id="s2-twocol" label="S2 · Case page · two-column workbench" width={1280} height={1480}>
+            <S2CasePage variant="twocol" journeyAt={liveJourney} tier={liveTier} />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 4. During & after the call ────────────────────────────── */}
+        <DCSection id="duringcall" title="04 · During & after the call" subtitle="S3 = paste pipeline (auto-animates). S4 = LLM-assisted investigation, shown at three confidence levels so the colour-gated trust gradient is visible.">
+          <DCArtboard id="s3-paste" label="S3 · TelephonyProvider paste · pipeline animates" width={1280} height={820}>
+            <S3Paste stage="fetching" autoPlay />
+          </DCArtboard>
+          <DCArtboard id="s4-high" label="S4a · Investigation · HIGH confidence (≥0.70)" width={1280} height={1560}>
+            <S4Investigation confidence="high" />
+          </DCArtboard>
+          <DCArtboard id="s4-medium" label="S4b · Investigation · MEDIUM confidence" width={1280} height={1560}>
+            <S4Investigation confidence="medium" />
+          </DCArtboard>
+          <DCArtboard id="s4-low" label="S4c · Investigation · LOW confidence (review)" width={1280} height={1560}>
+            <S4Investigation confidence="low" />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 5. Verdict & handoff ──────────────────────────────────── */}
+        <DCSection id="verdict" title="05 · Verdict & handoff" subtitle="Dark hero card terminates the worksheet. The promise list and CAPA dispatch are the only things after.">
+          <DCArtboard id="s5-resolve" label="S5 · Resolve & close · terminal verdict" width={1280} height={1000}>
+            <S5Resolve />
+          </DCArtboard>
+          <DCArtboard id="s6-promise" label="S6 · Customer promise · input only (v1)" width={1280} height={620}>
+            <S6Promise />
+          </DCArtboard>
+          <DCArtboard id="s7-capa" label="S7 · Launch CAPA · modal" width={1280} height={720}>
+            <S7CapaModal />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 6. Supporting surfaces ────────────────────────────────── */}
+        <DCSection id="support" title="06 · Supporting surfaces" subtitle="Global search · admin routing · similar-cases cluster.">
+          <DCArtboard id="s8-search" label="S8 · Global search overlay · ⌘K" width={1440} height={820}>
+            <S8Search />
+          </DCArtboard>
+          <DCArtboard id="s10-admin" label="S10 · Admin · routing rules" width={1440} height={760}>
+            <S10Admin />
+          </DCArtboard>
+          <DCArtboard id="s11-cluster" label="S11 · Similar cases · cluster" width={1440} height={870}>
+            <S11Similar />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 7. Metrics dashboard (S9) ────────────────────────────── */}
+        <DCSection id="dashboard" title="07 · Metrics dashboard" subtitle="5 tabs · VOC WBR (Mon-AM canonical view) · Training WBR · MBR (end-of-month) · CAPA · VPP. Click tab buttons to switch.">
+          <DCArtboard id="s9-voc" label="S9a · VOC WBR · 9 paired 6w/12m cards + DPMO matrix + heatmap" width={1440} height={3300}>
+            <S9Dashboard initialTab="voc" />
+          </DCArtboard>
+          <DCArtboard id="s9-mbr" label="S9b · MBR · filter strip + KPI row + DPMO row + chart wall" width={1440} height={1620}>
+            <S9Dashboard initialTab="mbr" />
+          </DCArtboard>
+          <DCArtboard id="s9-training" label="S9c · Training WBR · same 6w/12m grammar" width={1440} height={1600}>
+            <S9Dashboard initialTab="training" />
+          </DCArtboard>
+          <DCArtboard id="s9-capa" label="S9d · CAPA · validation flags + Kaizen metrics + overdue table" width={1440} height={1420}>
+            <S9Dashboard initialTab="capa" />
+          </DCArtboard>
+          <DCArtboard id="s9-vpp" label="S9e · VPP Breakdown · per-FieldSpecialist prick entries" width={1440} height={920}>
+            <S9Dashboard initialTab="vpp" />
+          </DCArtboard>
+        </DCSection>
+
+        {/* ── 8. FieldSpecialist 360 ─────────────────────────────────────────── */}
+        <DCSection id="specialist" title="08 · FieldSpecialist 360" subtitle="Sister product · read-only 360° per phlebotomist. 4 screens — search + leaderboard, profile, draw drill-down, error states.">
+          <DCArtboard id="e1-landing" label="E1 · Search + Best/Worst leaderboard · idle" width={1280} height={1180}>
+            <E1Search />
+          </DCArtboard>
+          <DCArtboard id="e1-results" label="E1 · Search active · results replace leaderboard" width={1280} height={680}>
+            <E1Search initialQuery="rajesh" showResults />
+          </DCArtboard>
+          <DCArtboard id="e2-profile" label="E2 · Profile detail · sticky identity sidebar + 4 sections" width={1280} height={1380}>
+            <E2Profile />
+          </DCArtboard>
+          <DCArtboard id="e2-sparse" label="E2 · Profile · sparse data state (< 10 draws / 90d)" width={1280} height={760}>
+            <E2Profile sparse />
+          </DCArtboard>
+          <DCArtboard id="e3-draw" label="E3 · Draw drill-down · NPS + VPP + linked VoC case" width={1280} height={700}>
+            <E3Draw />
+          </DCArtboard>
+          <DCArtboard id="e4-noresolve" label="E4a · emp_id no-resolve · falls back to search" width={1280} height={700}>
+            <E4Fallback kind="no_resolve" />
+          </DCArtboard>
+          <DCArtboard id="e4-sparse" label="E4b · Leaderboard sparse · honest empty" width={1280} height={620}>
+            <E4Fallback kind="sparse_leaderboard" />
+          </DCArtboard>
+          <DCArtboard id="e4-404" label="E4c · 404 · FieldSpecialist not found" width={1280} height={520}>
+            <E4Fallback kind="not_found" />
+          </DCArtboard>
+        </DCSection>
+
+      </DesignCanvas>
+      <CTTweaks />
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

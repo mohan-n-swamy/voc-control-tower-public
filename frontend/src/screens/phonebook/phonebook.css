@@ -1,0 +1,786 @@
+/* ================================================================
+   phonebook.css — Phone Book (spec 210) S1 port.
+
+   Source of truth: specs/210-phone-book/design/S1-profile.html <style>
+   block, ported 1:1 onto the app's --brand-* tokens (ui-flow.md §Theme
+   anchor; PORT-SPEC precedent, specs/075-TrainingAcademy-lms-v3). The mock's
+   class vocabulary (badge/band/pill/tree/tl/edu/fields/legend …) is
+   kept verbatim for diffable fidelity review — do not rename classes.
+
+   Scoping: every rule sits under the `.pb` wrapper because this file is
+   bundled globally alongside tokens.css and academy-design.css, both of
+   which style the same generic class names (.topbar/.card/.chip/
+   .avatar/.legend/.rail…). Rules here explicitly reset the colliding
+   properties, and the dark-mode re-assertions below outrank TrainingAcademy's
+   global html[data-theme="dark"] selectors — those are (0,2,1)
+   specificity and would beat a plain (0,2,0) .pb rule.
+
+   Var map (mock → token):
+     --orange→--brand-orange · --green→--brand-green · --grey→--brand-grey ·
+     --faint #878888→--brand-grey-50 · --tint #FFF4E6→--brand-orange-15 ·
+     --tint-green #E5F7F1→--brand-green-15 · --line→--brand-border ·
+     --bg #F5F5F5→--brand-bg-soft · --surface #FFFFFF→--brand-bg ·
+     --surface-2 #FAFAFA→--brand-bg-softer · --text→--brand-text ·
+     #B96A00 (tag.oh)→--brand-orange-deep.
+   The golden-ratio spacing/type steps (--s1..--s6 / --f-xs..--f-xl)
+   have no --brand-* equivalent (tokens.css runs a 4px scale) and stay
+   pb-local. Dark values are the mock's own html[data-theme="dark"]
+   block verbatim — the app has no dark tokens.
+   ================================================================ */
+.pb{
+  --pb-bg:var(--brand-bg-soft);
+  --pb-surface:var(--brand-bg);
+  --pb-surface-2:var(--brand-bg-softer);
+  --pb-line:var(--brand-border);
+  --pb-text:var(--brand-text);
+  --pb-muted:var(--brand-grey);
+  --pb-faint:var(--brand-grey-50);
+  --pb-tint:var(--brand-orange-15);
+  --pb-tint-green:var(--brand-green-15);
+  --pb-shadow:0 1px 2px rgba(51,51,51,.06),0 12px 28px rgba(51,51,51,.07);
+  --pb-s1:5px;--pb-s2:8px;--pb-s3:13px;--pb-s4:21px;--pb-s5:34px;--pb-s6:55px;
+  --pb-f-xs:11px;--pb-f-sm:13px;--pb-f-md:15px;--pb-f-lg:21px;--pb-f-xl:29px;
+  /* Tenure tiers (spec 213, design/pack/README.md §1). Green/gold/red are NOT a
+     second and third accent: they are the tenure semantic scale and appear only
+     where tenure is expressed (badge border, band, body tint, footer, club chip,
+     and the printed key beside them). */
+  --pb-tier-green:#17A578;
+  --pb-tier-gold:#F7941D;
+  --pb-tier-red:#D32F2F;
+  --pb-band-green:linear-gradient(to right,#4DC9A1,#17A578 55%,#0E7D5A);
+  --pb-band-gold:linear-gradient(to right,#FFB653,#F7941D 55%,#E07C00);
+  --pb-band-red:linear-gradient(to right,#E86A6A,#D32F2F 55%,#9E2020);
+  --pb-body-green:linear-gradient(180deg,var(--pb-tint-green) 0,var(--pb-surface) 190px);
+  --pb-body-gold:linear-gradient(180deg,var(--pb-tint) 0,var(--pb-surface) 190px);
+  --pb-body-red:linear-gradient(180deg,#FDEAEA 0,var(--pb-surface) 190px);
+  --pb-perf-green:#B2E8D7;
+  --pb-perf-gold:#FFDFB5;
+  --pb-perf-red:#F4C7C7;
+  --pb-club-fg:#8A5200;--pb-club-bg:#FFDFB5;
+  --pb-club-fg-green:#0B6A4C;--pb-club-bg-green:#B2E8D7;
+  --pb-club-fg-red:#8E1F1F;--pb-club-bg-red:#F4C7C7;
+  --pb-badge-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 -1px 0 rgba(51,51,51,.06) inset,0 2px 4px rgba(51,51,51,.08),0 10px 20px rgba(51,51,51,.10),0 26px 50px rgba(51,51,51,.12);
+  --pb-sheen:linear-gradient(112deg,rgba(255,255,255,.55) 0,rgba(255,255,255,.14) 26%,transparent 42%,transparent 62%,rgba(255,255,255,.20) 84%,transparent 100%);
+  --pb-slot:var(--pb-bg);
+  --pb-grain-bg:#F3F3F2;
+  --pb-grain-1:rgba(51,51,51,.055);
+  --pb-grain-2:rgba(51,51,51,.03);
+  --pb-toast-bg:#333333;
+  --pb-toast-fg:#FFFFFF;
+  --pb-fade-out:rgba(255,255,255,0);
+  flex:1;
+  min-height:100vh;
+  background:var(--pb-bg);
+  color:var(--pb-text);
+  font-family:var(--font);
+  font-size:var(--pb-f-md);
+  line-height:1.5;
+}
+html[data-theme="dark"] .pb{
+  --pb-bg:#1B1C1D;--pb-surface:#242628;--pb-surface-2:#2B2D2F;--pb-line:#3A3D3F;
+  --pb-text:#F2F2F2;--pb-muted:#B4B7B8;--pb-faint:#878888;
+  --pb-tint:#3A2E1D;--pb-tint-green:#1E3A31;
+  --pb-shadow:0 1px 2px rgba(0,0,0,.4),0 12px 28px rgba(0,0,0,.35);
+  /* spec 213 dark counterparts. Every themed value added above has one here:
+     a class that looks right in light and wrong in dark is invisible unless
+     someone toggles (risks.md R25). */
+  --pb-body-red:linear-gradient(180deg,#3A2222 0,var(--pb-surface) 190px);
+  --pb-club-fg:#FFDFB5;--pb-club-bg:#5A4526;
+  --pb-club-fg-green:#B2E8D7;--pb-club-bg-green:#1E4A3C;
+  --pb-club-fg-red:#F4C7C7;--pb-club-bg-red:#4E2222;
+  --pb-perf-green:#2C5A4B;--pb-perf-gold:#5A4526;--pb-perf-red:#4E2222;
+  --pb-badge-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 6px rgba(0,0,0,.5),0 22px 46px rgba(0,0,0,.5);
+  --pb-sheen:linear-gradient(112deg,rgba(255,255,255,.18) 0,transparent 40%,transparent 66%,rgba(255,255,255,.10) 88%,transparent 100%);
+  --pb-slot:rgba(255,255,255,.18);
+  --pb-grain-bg:#151617;
+  --pb-grain-1:rgba(255,255,255,.07);
+  --pb-grain-2:rgba(255,255,255,.035);
+  --pb-toast-bg:#F2F2F2;
+  --pb-toast-fg:#1B1C1D;
+  --pb-fade-out:rgba(36,38,40,0);
+}
+.pb a{color:var(--brand-green);text-decoration:none}
+.pb a:hover{color:var(--brand-orange)}
+.pb button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.pb p{margin:0}
+.pb h1,.pb h2,.pb h3{line-height:1.2;margin:0;text-wrap:pretty}
+.pb .wrap{max-width:1320px;margin:0 auto;padding:0 var(--pb-s4)}
+/* top bar (resets tokens.css .topbar: flex / 56px / padding) */
+.pb .topbar{display:block;height:auto;padding:0;gap:0;position:sticky;top:0;z-index:50;overflow:visible;background:var(--pb-surface);border-bottom:1px solid var(--pb-line)}
+.pb .topbar .stripe{height:3px;background:linear-gradient(to right,var(--brand-orange) 0 65%,var(--brand-green) 65% 100%)}
+.pb .topbar .row{display:grid;grid-template-columns:auto minmax(240px,1fr) auto;align-items:center;gap:var(--pb-s4);height:64px}
+.pb .home{display:block;line-height:0}
+.pb .logo{height:26px;display:block}
+.pb .logo-w{display:none}
+html[data-theme="dark"] .pb .logo-c{display:none}
+html[data-theme="dark"] .pb .logo-w{display:block}
+.pb .search{position:relative;max-width:520px;width:100%;justify-self:center}
+.pb .search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--pb-line);border-radius:999px;background:var(--pb-surface-2);color:var(--pb-text);font-size:var(--pb-f-sm)}
+.pb .search input::placeholder{color:var(--pb-faint)}
+.pb .search input:focus{outline:2px solid var(--brand-orange);outline-offset:1px;background:var(--pb-surface)}
+.pb .search>svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);stroke:var(--pb-faint)}
+/* search results dropdown — not in the mock's markup; ui-flow.md: the
+   TrainingAcademy LearnerSearchControl pattern styled with S1 vocabulary */
+.pb .sres{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:16px;box-shadow:var(--pb-shadow);max-height:420px;overflow-y:auto;z-index:80;padding:6px}
+.pb .search.open .sres{display:block}
+.pb .sres a{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:9px 11px;border-radius:10px;color:var(--pb-text);font-size:var(--pb-f-sm)}
+.pb .sres a:hover{background:var(--pb-tint);color:var(--pb-text)}
+.pb .sres .srmain{display:flex;align-items:baseline;gap:6px;min-width:0}
+.pb .sres .srmain b{font-weight:600;overflow-wrap:anywhere}
+.pb .sres .srmain em{font-style:normal;color:var(--pb-faint);font-size:var(--pb-f-xs);font-weight:600}
+.pb .sres .srsub{flex-basis:100%;padding-left:36px;color:var(--pb-muted);font-size:var(--pb-f-xs)}
+.pb .sres .none{padding:12px;color:var(--pb-muted);font-size:var(--pb-f-sm)}
+.pb .me{display:flex;align-items:center;gap:var(--pb-s3)}
+.pb .me .name{font-size:var(--pb-f-sm);font-weight:600;white-space:nowrap}
+/* avatar (resets tokens.css .avatar: green bg, 26/20/36px scale) */
+.pb .avatar{border-radius:50%;background:var(--pb-tint);color:var(--brand-orange);display:grid;place-items:center;font-weight:700;flex:none;overflow:hidden;box-shadow:none;width:auto;height:auto}
+.pb img.avatar{object-fit:cover;background:var(--pb-surface-2)}
+.pb .avatar.sm{width:34px;height:34px;font-size:var(--pb-f-sm)}
+.pb .avatar.xs{width:26px;height:26px;font-size:10px}
+.pb .tgl{display:flex;align-items:center;gap:6px;border:1px solid var(--pb-line);border-radius:999px;padding:6px 12px;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted)}
+.pb .tgl:hover{border-color:var(--brand-orange);color:var(--brand-orange)}
+/* layout */
+.pb .grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:var(--pb-s5);align-items:start;padding:var(--pb-s5) 0 var(--pb-s6)}
+.pb .grid.single{grid-template-columns:minmax(0,720px);justify-content:center}
+/* rail (resets academy-design.css aside.rail chrome in both themes) */
+.pb .rail{position:sticky;top:88px;display:flex;flex-direction:column;gap:var(--pb-s4);min-width:0;background:transparent;border:0;padding:0;width:auto;overflow:visible;height:auto;max-height:none;flex:none}
+/* height:auto is LOAD-BEARING, not tidiness. academy-design.css:39 ships a global
+   `.rail{...height:100vh;overflow-y:auto}` for its own sidebar. This reset already
+   overrode position/display/gap/background/border/padding/width/overflow but NOT
+   height, so the phone-book rail was pinned to exactly one viewport. Being a flex
+   column, its children then shrank to fit, and .badge{overflow:hidden} silently
+   clipped whatever did not: on a profile with a photo the perforation, both contact
+   rows and the ISO certification footer simply vanished. Scales with content, which
+   is why it looked intermittent. risks.md R25 named this file as the collision
+   source. */
+.pb .rail>*{flex:none}
+html[data-theme="dark"] .pb .rail{background:transparent;border:0}
+.pb .main{display:flex;flex-direction:column;gap:var(--pb-s4);min-width:0}
+/* card (resets tokens.css .card radius/shadow) */
+.pb .card{background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:16px;box-shadow:var(--pb-shadow);padding:0}
+.pb .card .pad{padding:var(--pb-s4)}
+.pb .card .pad.tight{padding-top:var(--pb-s3)}
+.pb .card h2{font-size:var(--pb-f-lg);font-weight:700}
+.pb .sec-head{display:flex;align-items:center;justify-content:space-between;gap:var(--pb-s3);flex-wrap:wrap;padding:var(--pb-s4) var(--pb-s4) 0}
+.pb .sec-head .h-sm{font-size:var(--pb-f-md)}
+.pb .sec-sub{font-size:var(--pb-f-xs);color:var(--pb-faint);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.pb .chips-label{margin-bottom:var(--pb-s2)}
+.pb .ghost{border:1px solid var(--pb-line);border-radius:999px;padding:5px 12px;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted);white-space:nowrap;background:none}
+.pb .ghost:hover{border-color:var(--brand-orange);color:var(--brand-orange);background:var(--pb-tint)}
+/* ID badge */
+.pb .badge{background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:20px;box-shadow:var(--pb-shadow);overflow:hidden}
+.pb .badge .band{height:8px;background:linear-gradient(to right,var(--brand-orange) 0 65%,var(--brand-green) 65% 100%)}
+.pb .badge .top{display:flex;align-items:center;justify-content:space-between;padding:var(--pb-s3) var(--pb-s4) 0}
+.pb .badge .top img{height:20px}
+.pb .badge .eid{font-size:10px;font-weight:700;letter-spacing:.1em;color:var(--pb-faint)}
+.pb .badge .photo{margin:var(--pb-s3) auto 0;width:150px;height:170px;border-radius:14px;overflow:hidden;background:var(--pb-tint);display:grid;place-items:center}
+.pb .badge .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.pb .badge .photo .pin{font-size:42px;font-weight:700;color:var(--brand-orange);letter-spacing:.02em}
+.pb .badge .who{text-align:center;padding:var(--pb-s3) var(--pb-s4) 0}
+.pb .badge .who h1{font-size:var(--pb-f-lg);font-weight:700}
+.pb .badge .who p{font-size:var(--pb-f-sm);color:var(--pb-muted);margin-top:2px}
+.pb .badge .who .team{display:inline-block;margin-top:var(--pb-s2);font-size:var(--pb-f-xs);font-weight:600;color:var(--brand-green);background:var(--pb-tint-green);border-radius:999px;padding:4px 10px}
+.pb .badge .contact{margin-top:var(--pb-s4);border-top:1px dashed var(--pb-line);padding:var(--pb-s3) var(--pb-s4);display:grid;gap:6px}
+.pb .badge .contact div{display:flex;gap:var(--pb-s2);font-size:var(--pb-f-sm);align-items:baseline}
+.pb .badge .contact span{color:var(--pb-faint);font-size:var(--pb-f-xs);font-weight:600;width:44px;flex:none}
+.pb .badge .contact b{font-weight:600;overflow-wrap:break-word;word-break:break-word;min-width:0}
+.pb .badge .foot{background:var(--pb-surface-2);border-top:1px solid var(--pb-line);padding:8px var(--pb-s4);font-size:9px;letter-spacing:.09em;color:var(--pb-faint);font-weight:600;text-align:center}
+.pb .badge .photo-edit{display:block;margin:var(--pb-s2) auto 0}
+/* chips (resets tokens.css .chip 22px pill AND TrainingAcademy .chip 6px-radius
+   button, incl. TrainingAcademy's html[data-theme="dark"] .chip re-paint) */
+.pb .chips{display:flex;flex-wrap:wrap;gap:var(--pb-s2)}
+.pb .chip,.pb .chip:hover{display:inline-block;height:auto;min-width:0;max-width:100%;border:1px solid var(--pb-line);background:var(--pb-surface-2);border-radius:999px;padding:5px 11px;font:600 var(--pb-f-xs)/1.4 var(--font);color:var(--pb-muted);cursor:default;white-space:normal}
+html[data-theme="dark"] .pb .chip{border-color:var(--pb-line);background:var(--pb-surface-2);color:var(--pb-muted)}
+.pb .dates{display:grid;gap:var(--pb-s3);margin-top:var(--pb-s4)}
+.pb .dates div{display:flex;align-items:baseline;justify-content:space-between;gap:var(--pb-s3);font-size:var(--pb-f-sm)}
+.pb .dates span{color:var(--pb-faint);font-size:var(--pb-f-xs);font-weight:600}
+.pb .selfnote{margin-top:var(--pb-s3);font-size:var(--pb-f-xs);color:var(--pb-faint)}
+/* info card fields */
+.pb .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--pb-s4) var(--pb-s4);padding:var(--pb-s4)}
+.pb .field{min-width:0}
+.pb .field .k{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-faint);letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.pb .field .v{font-size:var(--pb-f-md);margin-top:3px;overflow-wrap:anywhere}
+.pb .lock{width:12px;height:12px;stroke:var(--pb-faint);flex:none}
+.pb .editable{border:1px dashed var(--pb-line);border-radius:10px;padding:var(--pb-s2) var(--pb-s3);background:var(--pb-surface-2)}
+.pb .editable:hover{border-color:var(--brand-orange)}
+.pb .field .v.masked{display:flex;align-items:center;gap:10px}
+.pb .field .v.masked>span{letter-spacing:.18em;color:var(--pb-faint)}
+.pb .split{display:grid;grid-template-columns:1fr;border-top:1px solid var(--pb-line)}
+/* legend (resets TrainingAcademy .legend rail-column chrome) */
+.pb .legend{display:flex;flex-direction:row;gap:var(--pb-s4);flex-wrap:wrap;font-size:var(--pb-f-xs);color:var(--pb-muted);margin:0;border-top:0;padding:0 var(--pb-s4) var(--pb-s4)}
+.pb .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pb .legend i.lk{background:var(--pb-faint)}
+.pb .legend i.sf{border:1px dashed var(--brand-orange);background:var(--pb-surface-2)}
+/* org line diagram. The nested-tree markup this was written for is gone:
+   specs/213 C15 replaced it with the deep column frame further down this file
+   (.dg / .lvl / .wires). Kept because the legacy classes still style the
+   indented fallback rows. */
+.pb .org{padding:var(--pb-s4);display:flex;flex-direction:column;gap:var(--pb-s3);min-width:0}
+.pb .tree,.pb .tree ul{list-style:none;display:flex;flex-direction:column;margin:0;padding:0}
+.pb .tree ul{margin-left:19px;padding-left:19px;border-left:1px solid var(--pb-line)}
+.pb .tree li{position:relative;padding:3px 0}
+.pb .tree ul>li::before{content:"";position:absolute;left:-19px;top:19px;width:19px;height:1px;background:var(--pb-line)}
+.pb .tree ul>li:last-child::after{content:"";position:absolute;left:-20px;top:20px;bottom:-6px;width:3px;background:var(--pb-surface)}
+.pb .nrow{display:flex;align-items:center;gap:var(--pb-s2);flex-wrap:wrap;min-width:0}
+.pb .pill{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--pb-line);background:var(--pb-surface);border-radius:999px;padding:5px 13px 5px 7px;font-size:var(--pb-f-sm);font-weight:400;letter-spacing:normal;text-transform:none;color:var(--pb-text);box-shadow:0 1px 2px rgba(51,51,51,.05);min-width:0}
+.pb .pill:hover{border-color:var(--brand-orange);background:var(--pb-tint);color:var(--pb-text)}
+.pb .pill b{font-weight:600;overflow-wrap:anywhere}
+.pb .pill em{font-style:normal;color:var(--pb-faint);font-size:var(--pb-f-xs);font-weight:600}
+.pb .pill.self{border-color:var(--brand-orange);border-width:2px;background:var(--pb-tint)}
+.pb .pill.self b{font-weight:700}
+.pb .pill.mgr{border-color:var(--brand-green)}
+.pb .pill .count{font-size:10px;font-weight:700;color:var(--pb-faint)}
+.pb .role{font-size:var(--pb-f-xs);color:var(--pb-muted);overflow-wrap:anywhere}
+.pb .caret{width:20px;height:20px;border:1px solid var(--pb-line);border-radius:50%;display:grid;place-items:center;font-size:10px;line-height:1;color:var(--pb-muted);background:var(--pb-surface);flex:none}
+.pb .caret:hover{border-color:var(--brand-orange);color:var(--brand-orange);background:var(--pb-tint)}
+.pb .n-count{font-size:var(--pb-f-xs);color:var(--pb-faint);font-weight:600;white-space:nowrap}
+.pb .rowlabel{font-size:var(--pb-f-xs);font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--pb-faint)}
+.pb .expand{align-self:flex-start;display:flex;align-items:center;gap:8px;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted);border:1px solid var(--pb-line);border-radius:999px;padding:5px 12px}
+.pb .expand:hover{border-color:var(--brand-green);color:var(--brand-green)}
+.pb .hidden{display:none}
+.pb .subtree{display:flex;flex-direction:column;align-items:center;width:100%}
+/* timeline */
+.pb .tl{padding:var(--pb-s4);display:flex;flex-direction:column;gap:0}
+.pb .tl-item{display:grid;grid-template-columns:120px 24px minmax(0,1fr);gap:var(--pb-s3);padding-bottom:var(--pb-s4)}
+.pb .tl-item:last-child{padding-bottom:0}
+.pb .tl-when{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-faint);padding-top:3px;text-align:right}
+.pb .tl-mark{position:relative}
+.pb .tl-mark i{position:absolute;top:6px;left:50%;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:var(--pb-surface);border:2px solid var(--pb-faint)}
+.pb .tl-mark::after{content:"";position:absolute;top:20px;bottom:-16px;left:50%;width:1px;background:var(--pb-line)}
+.pb .tl-item:last-child .tl-mark::after{display:none}
+.pb .tl-item.oh .tl-mark i{border-color:var(--brand-orange);background:var(--brand-orange)}
+.pb .tl-body h3{font-size:var(--pb-f-md);font-weight:700}
+.pb .tl-body .org-name{font-size:var(--pb-f-sm);color:var(--pb-muted);margin-top:1px}
+.pb .tl-body .meta{font-size:var(--pb-f-xs);color:var(--pb-faint);margin-top:6px;display:flex;flex-wrap:wrap;gap:4px var(--pb-s3)}
+.pb .tl-item.oh .tl-body{border-left:3px solid var(--brand-orange);padding-left:var(--pb-s3);margin-left:-3px}
+.pb .tl-item.ext .tl-body{border-left:3px solid var(--pb-line);padding-left:var(--pb-s3);margin-left:-3px}
+.pb .tag{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:4px;padding:2px 6px}
+.pb .tag.oh{background:var(--pb-tint);color:var(--brand-orange-deep)}
+html[data-theme="dark"] .pb .tag.oh{color:var(--brand-orange)}
+.pb .tag.ext{background:var(--pb-surface-2);color:var(--pb-faint);border:1px solid var(--pb-line)}
+/* education */
+.pb .edu{padding:var(--pb-s4);display:grid;gap:var(--pb-s3);margin:0;list-style:none}
+.pb .edu li{list-style:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pb-s3);align-items:baseline;border-bottom:1px solid var(--pb-line);padding-bottom:var(--pb-s3)}
+.pb .edu li:last-child{border-bottom:0;padding-bottom:0}
+.pb .edu .deg{font-weight:600;font-size:var(--pb-f-sm)}
+.pb .edu .inst{font-size:var(--pb-f-sm);color:var(--pb-muted)}
+.pb .edu .yr{font-size:var(--pb-f-xs);color:var(--pb-faint);font-weight:600;white-space:nowrap}
+/* definitions */
+.pb details.defs{background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:16px}
+.pb details.defs summary{padding:var(--pb-s3) var(--pb-s4);font-size:var(--pb-f-sm);font-weight:600;cursor:pointer;color:var(--pb-muted);list-style:none}
+.pb details.defs summary::-webkit-details-marker{display:none}
+.pb details.defs summary::before{content:"+ ";color:var(--brand-orange);font-weight:700}
+.pb details.defs[open] summary::before{content:"– "}
+.pb details.defs .body{padding:0 var(--pb-s4) var(--pb-s4);font-size:var(--pb-f-xs);color:var(--pb-muted);display:grid;gap:var(--pb-s2);max-width:70ch}
+/* loading / empty / error states (derive from the card vocabulary) */
+.pb .pb-state{padding:var(--pb-s4);display:grid;gap:var(--pb-s3);justify-items:start}
+.pb .pb-empty{color:var(--pb-muted);font-size:var(--pb-f-sm)}
+.pb .pb-err{color:#D32F2F;font-size:var(--pb-f-xs);margin-top:4px}
+html[data-theme="dark"] .pb .pb-err{color:#F07070}
+.pb .skl{display:grid;gap:12px;padding:var(--pb-s4)}
+@media (max-width:1000px){
+  .pb .grid{grid-template-columns:1fr}
+  .pb .grid.single{grid-template-columns:1fr}
+  .pb .rail{position:static}
+  .pb .topbar .row{grid-template-columns:auto 1fr;height:auto;padding:var(--pb-s3) 0;row-gap:var(--pb-s3)}
+  .pb .search{grid-column:1/-1;max-width:none;justify-self:stretch}
+}
+
+/* C10 — org tree additions.
+   1) A reports <ul> with 12+ people wraps into a grid instead of one endless
+      column; the per-row connector ticks are column artefacts, so hide them
+      (the ul's left border stays as the group line).
+   2) Disabled state for the "Expand one level up" pill (Top of the org /
+      depth cap / in-flight). */
+.tree ul.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:21px}
+.tree ul.many>li::before,.tree ul.many>li:last-child::after{display:none}
+.expand:disabled{opacity:.55;cursor:default}
+.expand:disabled:hover{border-color:var(--line, #E4E4E4);color:inherit}
+
+/* C11 — edit modals + photo upload (spec 210).
+   Dialog chrome derives from the S1 card vocabulary; every color rides the
+   --pb-* vars so C9's dark-theme re-assertions cover these rules too. */
+.pb .modal-ovl{position:fixed;inset:0;z-index:40;background:rgba(27,28,29,.45);backdrop-filter:blur(2px);display:grid;place-items:center;padding:var(--pb-s4)}
+.pb .modal{background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:16px;box-shadow:var(--pb-shadow);width:100%;max-width:560px;max-height:min(84vh,760px);display:flex;flex-direction:column}
+.pb .modal .m-head{display:flex;align-items:center;justify-content:space-between;gap:var(--pb-s3);padding:var(--pb-s4) var(--pb-s4) 0}
+.pb .modal .m-head h2{font-size:var(--pb-f-md)}
+.pb .modal .m-body{padding:var(--pb-s4);display:grid;gap:var(--pb-s3);overflow-y:auto;align-content:start}
+.pb .modal .m-err{margin:0 var(--pb-s4) var(--pb-s2)}
+.pb .modal .m-foot{display:flex;justify-content:flex-end;gap:var(--pb-s2);padding:0 var(--pb-s4) var(--pb-s4)}
+.pb .modal input[type="text"],.pb .modal input[type="email"],.pb .modal input[type="tel"],.pb .modal input[type="month"]{width:100%;padding:8px 11px;border:1px solid var(--pb-line);border-radius:10px;background:var(--pb-surface-2);color:var(--pb-text);font:400 var(--pb-f-sm)/1.4 var(--font)}
+.pb .modal input:focus{outline:2px solid var(--brand-orange);outline-offset:1px;background:var(--pb-surface)}
+.pb .modal .f-block{display:grid;gap:5px;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-faint)}
+.pb .modal .f-check{display:flex;align-items:center;gap:8px;font-size:var(--pb-f-sm);color:var(--pb-text)}
+/* align-items:start — when only one column carries a .hint (start/end month),
+   the default stretch makes the hint-less column's input grow to the taller
+   row height, so the two boxes no longer line up. */
+.pb .modal .f-2col{display:grid;grid-template-columns:1fr 1fr;gap:var(--pb-s3);align-items:start}
+/* Every phonebook .hint is a sentence, never the 13px help-icon circle that
+   the shared .hint rule (academy-design.css) paints. That rule sets
+   display:inline-grid + width/height:13px + border-radius:50% + flex:none;
+   overriding only font/colour here left the geometry in force, so the helper
+   text wrapped one word per line and overflowed onto the next field's label.
+   Same trap academy-design.css already documented at .cardhint — reset the
+   geometry explicitly, scoped to .pb so the icon rule stands elsewhere. */
+.pb .hint{display:block;width:auto;height:auto;border:0;border-radius:0;margin-left:0;place-items:normal;cursor:default;font:400 var(--pb-f-xs)/1.45 var(--font);color:var(--pb-faint);text-wrap:pretty}
+.pb .modal .addrow{display:flex;gap:var(--pb-s2);align-items:center}
+.pb .modal .addrow input{flex:1}
+.pb .chip.chip-x{display:inline-flex;align-items:center;gap:6px}
+.pb .chip .x{border:0;background:none;color:var(--pb-faint);font-size:13px;line-height:1;padding:0;cursor:pointer}
+.pb .chip .x:hover{color:#D32F2F}
+.pb .rowlist{list-style:none;margin:0;padding:0;display:grid;gap:var(--pb-s2)}
+.pb .rowlist li{display:flex;align-items:center;justify-content:space-between;gap:var(--pb-s3);border:1px solid var(--pb-line);border-radius:10px;padding:var(--pb-s2) var(--pb-s3);background:var(--pb-surface-2)}
+.pb .rowlist .r-main{display:grid;gap:2px;min-width:0}
+.pb .rowlist .r-main b{font-size:var(--pb-f-sm);font-weight:600;overflow-wrap:anywhere}
+.pb .rowlist .r-sub{font-size:var(--pb-f-xs);color:var(--pb-muted)}
+.pb .rowlist .r-acts{display:flex;gap:var(--pb-s2);flex:none}
+.pb .ghost.danger:hover{border-color:#D32F2F;color:#D32F2F;background:transparent}
+.pb .btn-save{border:1px solid var(--brand-orange);background:var(--brand-orange);color:#FFFFFF;border-radius:999px;padding:6px 16px;font-size:var(--pb-f-xs);font-weight:700}
+.pb .btn-save:hover{filter:brightness(.95)}
+.pb .btn-save:disabled{opacity:.55;cursor:default;filter:none}
+.pb .photo-preview{width:150px;height:170px;border-radius:14px;overflow:hidden;background:var(--pb-tint);justify-self:start}
+.pb .photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* ================================================================
+   spec 213: phone book fidelity (C10).
+
+   Source of truth:
+     specs/213-phonebook-fidelity/design/pack/Phone Book Profile.html
+       (tokens, badge chrome, copy tag, plates, edit bar, grain)
+     specs/213-phonebook-fidelity/design/pack-reporting-line/reporting-line.css
+       (the deep three-column reporting line, design pass 2026-08-09)
+
+   Ported into this same scoped cascade. One CSS system, not two: every
+   colour rides a --pb-* token declared in the block at the top of this
+   file, and the pack's class vocabulary is kept verbatim so a fidelity
+   review is a diff.
+
+   SPECIFICITY HAZARD, read before adding a rule here. academy-design.css
+   ships html[data-theme="dark"] selectors at (0,2,1), which outrank a
+   plain (0,2,0) `.pb .x` rule and re-paint shared class names
+   (.chip / aside.rail / .hint / .legend). So: every themed class added
+   below ships its `html[data-theme="dark"] .pb .x` counterpart in the
+   same commit, and shared-token values live in the two token blocks
+   rather than in the rules. A class that is right in light and wrong in
+   dark is the most common defect on this surface (risks.md R25) and it
+   is invisible unless someone toggles the theme.
+   ================================================================ */
+
+/* ---- page grain + overflow discipline (pack README §Radius, shadow,
+   texture and §Interactions). Two dot layers, fixed attachment.
+   `clip` not `hidden`: hidden on the scroll container would make the
+   sticky rail (top:88px) stop sticking. */
+.pb{
+  overflow-x:clip;
+  background-color:var(--pb-grain-bg);
+  background-image:radial-gradient(var(--pb-grain-1) .5px,transparent .5px),radial-gradient(var(--pb-grain-2) .5px,transparent .5px);
+  background-size:5px 5px,5px 5px;
+  background-position:0 0,2.5px 2.5px;
+  background-attachment:fixed;
+}
+
+/* ---- ID badge: physical card chrome ---------------------------- */
+/* One class on .badge drives border, band, body tint, perforation,
+   footer and club chip. That cascade is why the tier is a class and not
+   five props (architecture.md §1). */
+.pb .badge{position:relative;overflow:hidden;border-radius:22px;box-shadow:var(--pb-badge-shadow)}
+/* Lanyard slot: 58 by 8 pill in the page colour, inset, above content. */
+.pb .badge::before{content:"";position:absolute;top:19px;left:50%;transform:translateX(-50%);width:58px;height:8px;border-radius:999px;background:var(--pb-slot);box-shadow:0 1px 2px rgba(51,51,51,.45) inset,0 1px 0 rgba(255,255,255,.6);z-index:4}
+/* Diagonal sheen. Decorative, so it never eats a pointer event. */
+.pb .badge::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:22px;background:var(--pb-sheen);mix-blend-mode:soft-light;z-index:3}
+.pb .badge .top{padding-top:var(--pb-s5)}
+.pb .badge .band{height:9px;box-shadow:0 1px 3px rgba(51,51,51,.25) inset,0 -1px 0 rgba(255,255,255,.35) inset}
+.pb .badge.green{border:2px solid var(--pb-tier-green);background-image:var(--pb-body-green)}
+.pb .badge.gold{border:2px solid var(--pb-tier-gold);background-image:var(--pb-body-gold)}
+.pb .badge.red{border:2px solid var(--pb-tier-red);background-image:var(--pb-body-red)}
+.pb .badge.green .band{background:var(--pb-band-green)}
+.pb .badge.gold .band{background:var(--pb-band-gold)}
+.pb .badge.red .band{background:var(--pb-band-red)}
+.pb .badge.green .foot{background:var(--pb-tier-green);color:#FFFFFF;border-top:0}
+.pb .badge.gold .foot{background:var(--pb-tier-gold);color:#FFFFFF;border-top:0}
+.pb .badge.red .foot{background:var(--pb-tier-red);color:#FFFFFF;border-top:0}
+/* The perforation is its own element in the rebuilt badge (C16 `.perf`),
+   so the contact block no longer draws the dashed line itself. */
+.pb .badge .perf{margin-top:var(--pb-s4);border-top:1px dashed var(--pb-line)}
+.pb .badge.green .perf{border-top-color:var(--pb-perf-green)}
+.pb .badge.gold .perf{border-top-color:var(--pb-perf-gold)}
+.pb .badge.red .perf{border-top-color:var(--pb-perf-red)}
+.pb .badge .perf+.contact{margin-top:0;border-top:0}
+.pb .badge .who h1{text-shadow:0 1px 0 rgba(255,255,255,.7)}
+html[data-theme="dark"] .pb .badge .who h1{text-shadow:0 1px 0 rgba(0,0,0,.5)}
+/* Site chip: green tint, same shape the department chip used. */
+.pb .badge .who .site{display:inline-block;margin-top:var(--pb-s2);font-size:var(--pb-f-xs);font-weight:600;color:var(--brand-green);background:var(--pb-tint-green);border-radius:999px;padding:4px 10px}
+/* Club chip: the tenure statement in words, so the colour never carries
+   the meaning alone. Tinted per tier. */
+.pb .badge .who .club{display:inline-flex;align-items:center;gap:6px;margin-top:var(--pb-s2);margin-left:6px;font-size:10px;font-weight:700;letter-spacing:.09em;color:var(--pb-club-fg);background:var(--pb-club-bg);border-radius:999px;padding:4px 10px;box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 1px 3px rgba(51,51,51,.16)}
+.pb .badge.green .who .club{color:var(--pb-club-fg-green);background:var(--pb-club-bg-green)}
+.pb .badge.red .who .club{color:var(--pb-club-fg-red);background:var(--pb-club-bg-red)}
+html[data-theme="dark"] .pb .badge .who .club{box-shadow:none}
+/* Contact rows are a 44px label column plus the value, so a long email
+   wraps inside its own column instead of pushing the label. */
+.pb .badge .contact div{display:grid;grid-template-columns:44px minmax(0,1fr);gap:var(--pb-s2);align-items:baseline}
+.pb .badge .contact span{width:auto}
+.pb .badge .contact .copy{border:0;padding:0;background:none;font-size:var(--pb-f-sm);gap:8px;width:100%}
+.pb .badge .contact .copy:hover{background:none;border:0;color:var(--brand-orange)}
+
+/* ---- tenure key (pack §2). Three swatches, each with its label
+   printed beside it. Colour never carries meaning alone. */
+.pb .tenurekey{display:flex;flex-wrap:wrap;gap:var(--pb-s2) var(--pb-s3);font-size:var(--pb-f-xs);color:var(--pb-muted);margin-top:var(--pb-s3)}
+.pb .tenurekey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.pb .tenurekey i.t-green{background:var(--pb-tier-green)}
+.pb .tenurekey i.t-gold{background:var(--pb-tier-gold)}
+.pb .tenurekey i.t-red{background:var(--pb-tier-red)}
+
+/* ---- copy primitive (pack §Interactions). The tag flips to COPIED in
+   green for 1.6s. Inside the badge contact rows the tag is hidden until
+   hover, because those values are the card's own typography. */
+.pb .copy{display:inline-flex;align-items:center;gap:6px;border:1px dashed var(--pb-line);border-radius:8px;padding:1px 7px;font:inherit;color:inherit;cursor:copy;max-width:100%;overflow-wrap:anywhere;text-align:left;background:none}
+.pb .copy:hover{border-color:var(--brand-orange);border-style:solid;background:var(--pb-tint)}
+.pb .copy .tag{font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--pb-faint);white-space:nowrap;background:none;border:0;border-radius:0;padding:0;text-transform:none}
+.pb .copy:hover .tag{color:var(--brand-orange)}
+.pb .copy.copied{border-color:var(--brand-green);border-style:solid;background:var(--pb-tint-green)}
+.pb .copy.copied .tag{color:var(--brand-green)}
+.pb .copy:focus-visible{outline:2px solid var(--brand-orange);outline-offset:2px}
+html[data-theme="dark"] .pb .copy{border-color:var(--pb-line)}
+html[data-theme="dark"] .pb .copy .tag{color:var(--pb-faint)}
+.pb .badge .contact .copy .tag{opacity:0}
+.pb .badge .contact .copy:hover .tag,.pb .badge .contact .copy.copied .tag{opacity:1}
+
+/* ---- vehicles (pack §3) ---------------------------------------- */
+.pb .field.vehicles{grid-column:1/-1}
+.pb .field .cap{font-size:var(--pb-f-xs);color:var(--pb-faint);margin-top:2px;text-wrap:pretty}
+.pb .plates{display:flex;flex-wrap:wrap;gap:var(--pb-s2);align-items:center;margin-top:var(--pb-s2)}
+.pb .plate{font-weight:600;letter-spacing:.04em;border-style:solid;border-radius:8px;background:var(--pb-surface);padding:4px 9px;font-size:var(--pb-f-sm)}
+/* The type label sits after a 1px divider, inside the same button. */
+.pb .plate .ic{border-left:1px solid var(--pb-line);padding-left:7px;font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--pb-faint);white-space:nowrap}
+.pb .plate:hover .ic{color:var(--brand-orange)}
+html[data-theme="dark"] .pb .plate{background:var(--pb-surface);border-color:var(--pb-line)}
+html[data-theme="dark"] .pb .plate .ic{border-left-color:var(--pb-line)}
+
+/* ---- toast (pack §Interactions). Bottom centre, dark pill, 11px 600.
+   Mounted only while a message exists, so the resting state here is the
+   visible one and the motion is the entrance. */
+.pb .pb-toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,0);background:var(--pb-toast-bg);color:var(--pb-toast-fg);font-size:var(--pb-f-xs);font-weight:600;padding:9px 16px;border-radius:999px;z-index:60;pointer-events:none;box-shadow:0 10px 26px rgba(51,51,51,.28)}
+html[data-theme="dark"] .pb .pb-toast{box-shadow:0 10px 26px rgba(0,0,0,.5)}
+
+/* ---- view note row + whole-page edit bar (pack §Edit mode) ------ */
+.pb .viewnote{display:flex;align-items:center;justify-content:space-between;gap:var(--pb-s3);flex-wrap:wrap;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted);padding:0 2px}
+.pb .editbar{position:sticky;top:70px;z-index:15;display:flex;align-items:center;gap:var(--pb-s3);flex-wrap:wrap;justify-content:space-between;background:var(--pb-tint);border:1px solid var(--brand-orange);border-radius:12px;padding:10px var(--pb-s4);box-shadow:0 8px 20px rgba(247,148,29,.18)}
+.pb .editbar .ebtitle{font-size:var(--pb-f-sm);font-weight:700;color:#8A5200}
+html[data-theme="dark"] .pb .editbar{box-shadow:0 8px 20px rgba(247,148,29,.10)}
+html[data-theme="dark"] .pb .editbar .ebtitle{color:var(--brand-orange)}
+.pb .editbar .ebact{display:flex;align-items:center;gap:var(--pb-s2);flex-wrap:wrap}
+.pb .editbar .ebnote{font-size:var(--pb-f-xs);color:var(--pb-muted);text-wrap:pretty}
+.pb .ghost.primary{border-color:var(--brand-orange);color:#FFFFFF;background:var(--brand-orange)}
+.pb .ghost.primary:hover{background:#E07C00;color:#FFFFFF;border-color:#E07C00}
+.pb.editing .sec-head h2,.pb .editing .sec-head h2{color:var(--brand-orange)}
+/* Interest chips gain the pack's hover (pack §2). The base rule further up
+   this file deliberately neutralised :hover to beat tokens.css and TrainingAcademy's
+   .chip; restore the intended state here, with its dark counterpart, because
+   TrainingAcademy ships html[data-theme="dark"] .chip at the same specificity. */
+.pb .chip:hover{border-color:var(--brand-orange);color:var(--brand-orange);background:var(--pb-tint)}
+html[data-theme="dark"] .pb .chip:hover{border-color:var(--brand-orange);color:var(--brand-orange);background:var(--pb-tint)}
+
+/* ================================================================
+   Reporting line, deep navigation.
+   Ported from design/pack-reporting-line/reporting-line.css, class
+   vocabulary unchanged: rl-head / crumbs / framewrap / frame / fade /
+   sentinel / dg / wires / lvl / node / pill / p-go / p-copy / p-open /
+   pmeta / morebtn / captile / rl-foot.
+   ================================================================ */
+.pb .rl-head{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--pb-s3);flex-wrap:wrap;padding:var(--pb-s4) var(--pb-s4) 0}
+.pb .rl-title{display:flex;flex-direction:column;gap:3px}
+.pb .rl-title h2{font-size:var(--pb-f-lg);font-weight:700;line-height:1.2}
+.pb .rl-title .sec-sub{font-size:9px;letter-spacing:.1em}
+.pb .rl-tools{display:flex;align-items:center;gap:var(--pb-s3);flex-wrap:wrap}
+.pb .rl-count{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted)}
+.pb .rl-foot{font-size:var(--pb-f-xs);color:var(--pb-faint);padding:0 var(--pb-s4) var(--pb-s4);text-wrap:pretty}
+/* Breadcrumb, which is also the expand-up control (pack §5). */
+.pb .crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:5px var(--pb-s2);padding:var(--pb-s3) var(--pb-s4) 0;font-size:var(--pb-f-xs);color:var(--pb-muted)}
+.pb .crumb-lead{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pb-faint);margin-right:var(--pb-s1)}
+.pb .crumbs .sep{color:var(--pb-line)}
+.pb .crumb{display:inline-flex;align-items:center;gap:6px;font:600 var(--pb-f-xs)/1.4 var(--font);color:var(--pb-muted);background:none;border:1px solid transparent;border-radius:999px;padding:2px 8px;cursor:pointer}
+.pb .crumb .dot{width:6px;height:6px;border-radius:50%;border:1px solid var(--pb-faint);flex:none}
+.pb .crumb.shown{color:var(--pb-text);border-color:var(--pb-line);background:var(--pb-surface-2)}
+.pb .crumb.shown .dot{background:var(--brand-orange);border-color:var(--brand-orange)}
+.pb .crumb:hover:not(:disabled){color:var(--brand-orange);border-color:var(--brand-orange);background:var(--pb-tint)}
+.pb .crumb:disabled{opacity:.45;cursor:default}
+.pb .crumb.more{border-color:var(--pb-line);background:var(--pb-surface-2)}
+.pb .crumb.now{font-weight:700;color:var(--pb-text);padding:2px 0;border:0;background:none}
+html[data-theme="dark"] .pb .crumb.shown,html[data-theme="dark"] .pb .crumb.more{border-color:var(--pb-line);background:var(--pb-surface-2);color:var(--pb-text)}
+/* Scrolling frame and its edge signal. This frame is the ONLY element on
+   the page that scrolls sideways. */
+.pb .framewrap{position:relative;margin-top:var(--pb-s3)}
+.pb .frame{overflow-x:auto;overflow-y:hidden;padding:var(--pb-s2) var(--pb-s4) var(--pb-s4);scrollbar-width:thin}
+.pb .frame:focus-visible{outline:2px solid var(--brand-orange);outline-offset:-2px}
+.pb .fade{position:absolute;top:0;bottom:0;width:44px;pointer-events:none;opacity:0}
+.pb .fade.on{opacity:1}
+.pb .fade-l{left:0;background:linear-gradient(to right,var(--pb-surface),var(--pb-fade-out))}
+.pb .fade-r{right:0;background:linear-gradient(to left,var(--pb-surface),var(--pb-fade-out))}
+.pb .sentinel{width:1px;flex:none;align-self:stretch}
+/* Diagram and wires. */
+.pb .dg{position:relative;display:flex;align-items:flex-start;gap:38px;min-width:max-content}
+.pb .wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
+.pb .wires path{fill:none;stroke:var(--pb-line);stroke-width:1}
+/* Columns. */
+.pb .lvl{position:relative;z-index:1;display:flex;flex-direction:column;min-width:0;flex:none}
+.pb .lvl-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--pb-s2);padding-bottom:var(--pb-s2)}
+.pb .lvl-h .lv{font-size:9px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--pb-faint)}
+.pb .lvl-h .ct{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted)}
+.pb .lvl-h .rel{flex-basis:100%;font-size:var(--pb-f-xs);color:var(--pb-faint);max-width:240px;text-wrap:pretty}
+.pb .lvl-b{display:flex;flex-direction:column;gap:10px;width:max-content}
+.pb .lvl-empty{font-size:var(--pb-f-xs);color:var(--pb-faint);max-width:220px;text-wrap:pretty;padding:var(--pb-s2) 0}
+.pb .morebtn{align-self:flex-start;font:600 var(--pb-f-xs)/1.4 var(--font);border:1px dashed var(--pb-line);border-radius:999px;padding:5px 12px;color:var(--pb-muted);background:none;cursor:pointer}
+.pb .morebtn:hover{border-style:solid;border-color:var(--brand-orange);color:var(--brand-orange);background:var(--pb-tint)}
+html[data-theme="dark"] .pb .morebtn{border-color:var(--pb-line);color:var(--pb-muted)}
+/* Nodes. The pill is a non-interactive group holding three sibling
+   controls, so nothing is nested inside anything clickable. */
+.pb .node{display:flex;flex-direction:column;gap:2px;min-width:0}
+/* No overflow:hidden here. The three controls carry their own end radii,
+   and clipping the group would cut off a child's focus ring. */
+.pb .pill{display:inline-flex;align-self:flex-start;align-items:stretch;gap:0;padding:0;border:1px solid var(--pb-line);border-radius:999px;background:var(--pb-surface);white-space:nowrap;font-size:var(--pb-f-sm);box-shadow:none}
+.pb .pill:hover{border-color:var(--brand-orange);background:var(--pb-surface)}
+.pb .pill.self{border-color:var(--brand-orange);border-width:2px;background:var(--pb-tint)}
+.pb .pill.open{border-color:var(--brand-orange)}
+.pb .lvl[data-kind="up"] .pill{border-color:var(--brand-green)}
+html[data-theme="dark"] .pb .pill{background:var(--pb-surface);border-color:var(--pb-line)}
+html[data-theme="dark"] .pb .pill.self{background:var(--pb-tint);border-color:var(--brand-orange)}
+.pb .p-go{display:inline-flex;align-items:center;gap:7px;padding:4px 10px 4px 4px;border-radius:999px 0 0 999px;color:var(--pb-text);text-decoration:none}
+.pb .p-go:hover{color:var(--pb-text);background:var(--pb-tint)}
+.pb .p-go b{font-weight:600;font-size:var(--pb-f-sm)}
+.pb .pill.self .p-go b{font-weight:700}
+.pb .vtag{font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--brand-orange);border:1px solid var(--brand-orange);border-radius:999px;padding:1px 6px}
+.pb .p-copy{display:inline-flex;align-items:center;font:600 var(--pb-f-xs)/1.4 var(--font);padding:4px 9px;color:var(--pb-faint);background:none;border:0;border-left:1px solid var(--pb-line);cursor:copy;text-decoration:underline dotted;text-underline-offset:3px}
+.pb .p-copy:hover{color:var(--brand-orange);background:var(--pb-tint)}
+.pb .p-open{display:inline-flex;align-items:center;font:700 10px/1.4 var(--font);padding:4px 11px;color:var(--pb-muted);background:var(--pb-surface-2);border:0;border-left:1px solid var(--pb-line);border-radius:0 999px 999px 0;cursor:pointer}
+.pb .p-open:hover{color:var(--brand-orange);background:var(--pb-tint)}
+.pb .p-open.static{color:var(--pb-faint);cursor:default;background:var(--pb-surface-2)}
+.pb .pill.open .p-open{color:var(--brand-orange);background:var(--pb-tint)}
+.pb .pill.self .p-open{background:transparent}
+html[data-theme="dark"] .pb .p-copy,html[data-theme="dark"] .pb .p-open{border-left-color:var(--pb-line)}
+html[data-theme="dark"] .pb .p-open{background:var(--pb-surface-2);color:var(--pb-muted)}
+.pb .pmeta{font-size:var(--pb-f-xs);color:var(--pb-faint);padding-left:12px;text-wrap:pretty;max-width:240px}
+/* Cap tiles at ten levels up and ten levels down. */
+.pb .captile{border:1px dashed var(--pb-line);border-radius:12px;background:var(--pb-surface-2);padding:var(--pb-s3);max-width:220px}
+.pb .cap-t{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pb-faint)}
+.pb .cap-b{font-size:var(--pb-f-xs);color:var(--pb-muted);text-wrap:pretty;margin-top:4px}
+.pb .cap-a{font-weight:600;color:var(--brand-orange);text-decoration:none}
+.pb .cap-a:hover{text-decoration:underline;color:var(--brand-orange)}
+html[data-theme="dark"] .pb .captile{background:var(--pb-surface-2);border-color:var(--pb-line)}
+/* Focus is instant and never shifts the layout. */
+.pb .p-go:focus-visible,.pb .p-copy:focus-visible,.pb .p-open:focus-visible,.pb .crumb:focus-visible,.pb .morebtn:focus-visible,.pb .ghost:focus-visible,.pb .cap-a:focus-visible{outline:2px solid var(--brand-orange);outline-offset:2px;border-radius:999px;transition:none}
+
+/* ================================================================
+   Motion. Everything that moves lives inside this query, and nothing
+   here carries layout: with reduced motion the page is byte-identical,
+   only still. Properties are listed one by one, never `all`.
+   Connectors render at their final stroke-dashoffset outside the query.
+   ================================================================ */
+@media (prefers-reduced-motion:no-preference){
+  .pb .card,.pb .badge,.pb details.defs{animation:pbRise .5s cubic-bezier(.2,.7,.3,1) both}
+  .pb .main>*:nth-child(2){animation-delay:.05s}
+  .pb .main>*:nth-child(3){animation-delay:.1s}
+  .pb .main>*:nth-child(4){animation-delay:.15s}
+  .pb .main>*:nth-child(5){animation-delay:.2s}
+  .pb .card,.pb .badge{transition:box-shadow .3s ease,transform .3s ease}
+  .pb .card:hover{box-shadow:0 1px 2px rgba(51,51,51,.06),0 18px 38px rgba(51,51,51,.10)}
+  .pb .badge:hover{transform:translateY(-3px) rotate(-.25deg)}
+  .pb .pill,.pb .chip,.pb .ghost,.pb .crumb,.pb .copy{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease}
+  .pb .pill:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(247,148,29,.18)}
+  .pb .chip:hover{transform:translateY(-1px)}
+  .pb .copy .tag{transition:opacity .15s linear,color .18s linear}
+  .pb .fade{transition:opacity .2s linear}
+  .pb .pb-toast{animation:pbToastIn .2s cubic-bezier(.2,.7,.3,1) both}
+  .pb .wires path{stroke-dasharray:var(--pb-wire-len,2000);stroke-dashoffset:var(--pb-wire-len,2000);animation:pbDraw .7s ease forwards}
+  /* A column that appears because the user expanded travels in from the
+     side it grew on, and its nodes settle after it in a short stagger. */
+  .pb .enter-right{animation:pbInR .26s cubic-bezier(.2,.7,.3,1) both}
+  .pb .enter-left{animation:pbInL .26s cubic-bezier(.2,.7,.3,1) both}
+  .pb .enter-right .node,.pb .enter-left .node,.pb .enter-right .captile,.pb .enter-left .captile{animation:pbNode .3s cubic-bezier(.2,.7,.3,1) both}
+  .pb .enter-right .node:nth-child(1),.pb .enter-left .node:nth-child(1){animation-delay:.06s}
+  .pb .enter-right .node:nth-child(2),.pb .enter-left .node:nth-child(2){animation-delay:.1s}
+  .pb .enter-right .node:nth-child(3),.pb .enter-left .node:nth-child(3){animation-delay:.14s}
+  .pb .enter-right .node:nth-child(4),.pb .enter-left .node:nth-child(4){animation-delay:.18s}
+  .pb .enter-right .node:nth-child(5),.pb .enter-left .node:nth-child(5){animation-delay:.22s}
+  .pb .enter-right .node:nth-child(n+6),.pb .enter-left .node:nth-child(n+6){animation-delay:.26s}
+}
+@keyframes pbRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pbDraw{to{stroke-dashoffset:0}}
+@keyframes pbToastIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pbInR{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes pbInL{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
+@keyframes pbNode{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
+
+/* --------------------------------------------------------------------------
+   Page-level edit mode rows (specs/213 C19).
+   design/pack/Phone Book Profile.html, the edit-mode form block.
+
+   These exist because the pre-2026-08-05 surface edited through a modal, so
+   every input rule in this file was scoped `.pb .modal ...` and none of it
+   reaches page mode. EditMode.tsx emits the pack's class names; without this
+   block the whole edit surface renders as unstyled browser inputs.
+
+   Input borders stay 1px across default / hover / focus so nothing shifts on
+   focus, and the ring is an outline rather than a thicker border, per the
+   taste brief.
+   -------------------------------------------------------------------------- */
+.pb .eform{display:grid;gap:var(--pb-s3);padding:var(--pb-s4)}
+.pb .rowset{display:grid;gap:var(--pb-s3)}
+.pb .erow{display:grid;gap:4px}
+.pb .erow .k{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-faint)}
+.pb .rhint{font-size:var(--pb-f-xs);color:var(--pb-faint);align-self:center}
+.pb .rblock{display:grid;gap:var(--pb-s2);padding:var(--pb-s3);border:1px dashed var(--pb-line);border-radius:10px;background:var(--pb-surface-2)}
+.pb .vrows{display:grid;gap:var(--pb-s2)}
+.pb .vrow{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:var(--pb-s2);align-items:center}
+.pb .addmore{justify-self:start;margin-top:var(--pb-s2);border-style:dashed}
+.pb .addmore:hover{border-style:solid}
+
+.pb .erow input,
+.pb .rblock select,
+.pb .vrow input,
+.pb .vrow select,
+.pb .mgrother{
+  font:inherit;font-size:var(--pb-f-sm);color:var(--pb-text);
+  background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:9px;
+  padding:8px 10px;width:100%;min-width:0;
+}
+.pb .erow input:hover,
+.pb .rblock select:hover,
+.pb .vrow input:hover,
+.pb .vrow select:hover,
+.pb .mgrother:hover{border-color:var(--pb-faint)}
+.pb .erow input:focus-visible,
+.pb .rblock select:focus-visible,
+.pb .vrow input:focus-visible,
+.pb .vrow select:focus-visible,
+.pb .mgrother:focus-visible{outline:2px solid var(--brand-orange);outline-offset:1px}
+.pb .erow input:disabled,
+.pb .rblock select:disabled,
+.pb .vrow input:disabled,
+.pb .vrow select:disabled,
+.pb .mgrother:disabled{opacity:.55;cursor:not-allowed}
+
+@media (max-width:640px){
+  .pb .vrow{grid-template-columns:minmax(0,1fr)}
+}
+
+html[data-theme="dark"] .pb .rblock{border-color:var(--pb-line);background:var(--pb-surface-2)}
+html[data-theme="dark"] .pb .erow input,
+html[data-theme="dark"] .pb .rblock select,
+html[data-theme="dark"] .pb .vrow input,
+html[data-theme="dark"] .pb .vrow select,
+html[data-theme="dark"] .pb .mgrother{background:var(--pb-surface);border-color:var(--pb-line);color:var(--pb-text)}
+
+/* ---- achievements rack + request + admin (spec 214) -------------- */
+.pb .rackhead{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pb .rackacts{display:flex;flex-wrap:wrap;gap:var(--pb-s2)}
+.pb .pins{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:var(--pb-s4) var(--pb-s3);padding:var(--pb-s4) var(--pb-s4) 0}
+.pb .pin{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.pb .pinart{display:block;width:120px;height:120px;filter:drop-shadow(0 2px 3px rgba(51,51,51,.22)) drop-shadow(0 8px 14px rgba(51,51,51,.16))}
+html[data-theme="dark"] .pb .pinart{filter:drop-shadow(0 2px 4px rgba(0,0,0,.55)) drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+/* MERIT JPEGs are already a circular medal on cream, and they are not square.
+   cover + 50% was shearing the gold ring and the banner. Contain keeps the
+   whole stamp. Uploaded marks (square 512) still crop to a circle. */
+.pb .pinart .medal{display:block;width:100%;height:100%;object-fit:contain;border-radius:0}
+.pb .pinart .medal.cut{border-radius:50%;object-fit:cover}
+.pb .pin figcaption{display:flex;flex-direction:column;align-items:center;gap:1px;text-align:center;max-width:112px}
+.pb .pin figcaption b{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-text);text-wrap:pretty}
+.pb .pin figcaption span{font-size:10px;font-weight:600;letter-spacing:.06em;color:var(--pb-faint)}
+.pb #rackCard.card,.pb #rackCard,.pb #rackCard .pins,.pb #rackCard .pin{overflow:visible}
+.pb .pintip{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translate(-50%,6px);background:#333;color:#fff;font-size:10px;font-weight:600;padding:6px 10px;border-radius:8px;white-space:normal;width:max-content;max-width:180px;text-align:center;text-wrap:pretty;line-height:1.35;opacity:0;pointer-events:none;z-index:6;box-shadow:0 8px 18px rgba(51,51,51,.28)}
+html[data-theme="dark"] .pb .pintip{background:#F2F2F2;color:#1B1C1D}
+.pb .pin:hover .pintip,.pb .pin:focus-within .pintip{opacity:1;transform:translate(-50%,0)}
+.pb .pin:first-child .pintip{left:0;transform:translate(0,6px)}
+.pb .pin:first-child:hover .pintip,.pb .pin:first-child:focus-within .pintip{transform:translate(0,0)}
+.pb .rackmore{padding:var(--pb-s4) var(--pb-s4) 0}
+.pb .rackmore .ghost{border-style:dashed}
+.pb .rackmore .ghost:hover{border-style:solid}
+.pb .rackempty{padding:var(--pb-s4);font-size:var(--pb-f-sm);font-weight:600;color:var(--pb-muted)}
+.pb .rackfoot{padding:var(--pb-s4);font-size:var(--pb-f-xs);color:var(--pb-faint);text-wrap:pretty}
+.pb .page{display:flex;flex-direction:column;gap:var(--pb-s4);padding:var(--pb-s5) 0 var(--pb-s6);max-width:980px}
+.pb .crumbline{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted)}
+.pb .crumbline .sep{color:var(--pb-faint)}
+.pb .lead{padding:0 var(--pb-s4);font-size:var(--pb-f-sm);color:var(--pb-muted);text-wrap:pretty}
+.pb .frm{display:grid;gap:var(--pb-s4);padding:var(--pb-s4)}
+.pb .frm .k,.pb .frow>.k{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-faint)}
+.pb .frow{display:grid;gap:5px;min-width:0}
+.pb .frow .hint,.pb .fact-line{font-size:var(--pb-f-xs);color:var(--pb-faint);text-wrap:pretty}
+.pb .frm input[type=text],.pb .frm select,.pb .frm textarea{font:inherit;font-size:var(--pb-f-sm);color:var(--pb-text);background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:9px;padding:9px 11px;width:100%}
+.pb .frm textarea{min-height:82px;resize:vertical;line-height:1.6}
+.pb .frm input:focus,.pb .frm select:focus,.pb .frm textarea:focus{outline:2px solid var(--brand-orange);outline-offset:1px}
+.pb .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:var(--pb-s3)}
+.pb .seg{display:flex;flex-wrap:wrap;gap:var(--pb-s2)}
+.pb .seg label{display:inline-flex;align-items:center;white-space:nowrap;gap:7px;border:1px solid var(--pb-line);border-radius:999px;padding:7px 13px;font-size:var(--pb-f-sm);font-weight:600;color:var(--pb-muted);cursor:pointer;background:var(--pb-surface)}
+.pb .seg label:hover{border-color:var(--brand-orange);color:var(--brand-orange)}
+.pb .seg input{accent-color:var(--brand-orange);margin:0}
+.pb .fset{border:1px dashed var(--pb-line);border-radius:12px;background:var(--pb-surface-2);padding:var(--pb-s3);display:grid;gap:var(--pb-s3)}
+.pb .fset .sub{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pb-faint)}
+.pb .upload{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--pb-s3);align-items:start}
+.pb .drop{border:1px dashed var(--pb-line);border-radius:12px;background:var(--pb-surface);padding:var(--pb-s3);display:flex;align-items:center;gap:var(--pb-s3);min-width:0}
+.pb .drop .ring{width:56px;height:56px;border-radius:50%;border:1px dashed var(--pb-line);display:grid;place-items:center;font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--pb-faint);text-align:center;flex:none;background:var(--pb-surface-2);background-size:cover;background-position:center}
+.pb .spec{border:1px solid var(--pb-line);border-radius:12px;background:var(--pb-surface);padding:var(--pb-s3);display:grid;gap:4px}
+.pb .spec .st{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pb-faint)}
+.pb .spec ul{display:grid;gap:3px}
+.pb .spec li{list-style:none;font-size:var(--pb-f-xs);color:var(--pb-muted);display:flex;gap:7px}
+.pb .spec li::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--brand-orange);flex:none;margin-top:6px}
+.pb .period{max-width:260px}
+.pb .rcp{display:flex;flex-wrap:wrap;gap:var(--pb-s2);align-items:center}
+.pb .rcp .tagx{display:inline-flex;align-items:baseline;gap:7px;border:1px solid var(--pb-line);background:var(--pb-surface-2);border-radius:999px;padding:4px 11px;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted);max-width:100%;overflow-wrap:anywhere}
+.pb .rcp .tagx.ok{border-color:#B2E8D7;background:var(--pb-tint-green);color:#0B6A4C}
+.pb .rcp .tagx.bad{border-color:#F4C7C7;background:#FDEAEA;color:#8E1F1F}
+html[data-theme="dark"] .pb .rcp .tagx.ok{color:#B2E8D7;background:#1E4A3C}
+html[data-theme="dark"] .pb .rcp .tagx.bad{color:#F4C7C7;background:#4E2222}
+.pb .rcp .tagx em{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.pb .tally{font-size:var(--pb-f-xs);color:var(--pb-muted);font-weight:600}
+.pb .prev{display:flex;align-items:center;gap:var(--pb-s4);border:1px solid var(--pb-line);border-radius:12px;background:var(--pb-surface-2);padding:var(--pb-s3);flex-wrap:wrap}
+.pb .prev .pinart{width:84px;height:84px}
+.pb .prev .pt{display:grid;gap:2px;min-width:0}
+.pb .prev .pt b{font-size:var(--pb-f-md);font-weight:700}
+.pb .prev .pt span{font-size:var(--pb-f-xs);color:var(--pb-muted);text-wrap:pretty}
+.pb .receipt{border:1px solid var(--brand-orange);background:var(--pb-tint);border-radius:12px;padding:var(--pb-s3);display:grid;gap:var(--pb-s2)}
+.pb .receipt .rt{font-size:var(--pb-f-sm);font-weight:700;color:#8A5200}
+html[data-theme="dark"] .pb .receipt .rt{color:var(--brand-orange)}
+.pb .ghost.primary{border-color:var(--brand-orange);color:#fff;background:var(--brand-orange)}
+.pb .ghost.primary:hover{background:#E07C00;color:#fff;border-color:#E07C00}
+.pb .ghost.big{padding:9px 16px;font-size:var(--pb-f-sm)}
+.pb .adminnote{display:flex;align-items:center;gap:var(--pb-s2);flex-wrap:wrap;font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-muted);padding:0 2px}
+.pb .adminnote .who{border:1px solid var(--pb-line);border-radius:999px;padding:4px 11px;background:var(--pb-surface)}
+.pb .pendwrap{display:grid;gap:var(--pb-s2);padding:var(--pb-s4) var(--pb-s4) 0}
+.pb .pend{border:1px solid var(--brand-orange);background:var(--pb-tint);border-radius:12px;padding:var(--pb-s3);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--pb-s3);align-items:center}
+.pb .pend .pl{display:grid;gap:2px;min-width:0}
+.pb .pend .pl b{font-size:var(--pb-f-sm);font-weight:700}
+.pb .pend .pl span{font-size:var(--pb-f-xs);color:var(--pb-muted);overflow-wrap:anywhere}
+.pb .pend .pa{display:flex;gap:var(--pb-s2);flex-wrap:wrap}
+.pb .pend .ghost.yes{border-color:var(--brand-green);color:var(--brand-green);background:var(--pb-tint-green)}
+.pb .pend .ghost.yes:hover{background:var(--brand-green);color:#fff}
+.pb .pend .ghost.no:hover{border-color:#D32F2F;color:#D32F2F;background:#FDEAEA}
+.pb .pendnone{padding:var(--pb-s4);font-size:var(--pb-f-xs);color:var(--pb-faint)}
+.pb .adm{display:grid;grid-template-columns:296px minmax(0,1fr);gap:var(--pb-s4);padding:var(--pb-s4);align-items:start}
+.pb .tlist{display:grid;gap:6px;min-width:0}
+.pb .tbtn{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--pb-line);border-radius:12px;background:var(--pb-surface);padding:8px 11px;text-align:left;width:100%}
+.pb .tbtn:hover{border-color:var(--brand-orange);background:var(--pb-tint)}
+.pb .tbtn.on{border-color:var(--brand-orange);border-width:2px;background:var(--pb-tint);padding:7px 10px}
+.pb .tbtn .mini{width:36px;height:36px;border-radius:50%;overflow:hidden}
+.pb .tbtn .mini .medal{width:100%;height:100%;display:block;object-fit:cover}
+.pb .tbtn .tt{display:grid;gap:1px;min-width:0}
+.pb .tbtn .tt b{font-size:var(--pb-f-sm);font-weight:600;text-wrap:pretty}
+.pb .tbtn .tt span{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pb-faint)}
+.pb .tbtn .n{font-size:10px;font-weight:700;color:var(--pb-muted);background:var(--pb-surface-2);border:1px solid var(--pb-line);border-radius:999px;padding:2px 8px}
+.pb .panel{border:1px solid var(--pb-line);border-radius:12px;background:var(--pb-surface-2);padding:var(--pb-s3);display:grid;gap:var(--pb-s3);min-width:0}
+.pb .hold{display:grid;gap:6px}
+.pb .hrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--pb-s3);align-items:center;border:1px solid var(--pb-line);border-radius:10px;background:var(--pb-surface);padding:7px 11px}
+.pb .hrow .em{font-size:var(--pb-f-sm);overflow-wrap:anywhere}
+.pb .hrow .pd{font-size:var(--pb-f-xs);font-weight:600;color:var(--pb-faint);white-space:nowrap}
+.pb .holdnone{font-size:var(--pb-f-xs);color:var(--pb-faint)}
+.pb .add-holders{padding:0}
+.pb .addrow{display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:var(--pb-s2);align-items:start}
+.pb .addrow textarea,.pb .addrow input{font:inherit;font-size:var(--pb-f-sm);color:var(--pb-text);background:var(--pb-surface);border:1px solid var(--pb-line);border-radius:9px;padding:9px 11px;width:100%}
+.pb .addrow textarea{min-height:56px;resize:vertical}
+@media (max-width:900px){.pb .adm{grid-template-columns:1fr}}
+@media (max-width:760px){.pb .upload{grid-template-columns:1fr}}
+@media (max-width:640px){.pb .addrow{grid-template-columns:1fr}.pb .hrow{grid-template-columns:minmax(0,1fr) auto}}
+@media (prefers-reduced-motion:no-preference){
+  .pb .pinart{transition:transform .22s cubic-bezier(.2,.7,.3,1)}
+  .pb .pin:hover .pinart{transform:translateY(-3px) rotate(-2deg)}
+  .pb .pintip{transition:opacity .18s linear,transform .18s cubic-bezier(.2,.7,.3,1)}
+}

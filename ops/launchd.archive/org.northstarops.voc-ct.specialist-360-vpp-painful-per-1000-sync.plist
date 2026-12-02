@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-360-vpp-painful-per-1000-sync — VPP safety metric (painful pricks per 1000 orders)
+  Schedule: 04:10 IST = 22:40 UTC, between orders-sync (04:00) and mat-view refresh (04:35).
+  RAM budget: 80 MiB peak.
+
+  This plist runs the 90d window only (matches the historical default + keeps the
+  launchd "one program per plist" constraint clean). The VPS runs both windows
+  sequentially via the paired systemd .service unit. To exercise the lifetime
+  window locally for ad-hoc testing, run the worker by hand:
+    python -m src.workers.vpp_painful_per_1000_sync --mode nightly --window lifetime
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux
+  with systemd (see ops/systemd/voc-ct-specialist-360-vpp-painful-per-1000-sync.{service,timer}).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-360-vpp-painful-per-1000-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.vpp_painful_per_1000_sync</string>
+        <string>--mode</string>
+        <string>nightly</string>
+        <string>--window</string>
+        <string>90d</string>
+        <string>--exclude-tests</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 22:40 UTC = 04:10 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>40</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-360-vpp-painful-per-1000-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-360-vpp-painful-per-1000-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

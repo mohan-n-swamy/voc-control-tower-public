@@ -1,0 +1,188 @@
+/* 2026-09-01 palette conformance: every color below is the DS token the
+   V2-HEATMAP artboard renders — the previous green-tinted custom scheme
+   (var(--text-heading) text, rgba(247, 148, 29, 0.26)/rgba(247, 148, 29, 0.48) yellow bands, var(--border-strong) borders) exists on no
+   artboard. Heat bands are the artboard's alpha ramps of green/orange/red. */
+.hm-app {
+  min-width: 0;
+  background: var(--surface-sunken);
+  color: var(--text-heading);
+  min-height: 100vh;
+  padding: 24px;
+}
+.hm-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.hm-toolbar select,
+.hm-toolbar button {
+  color: var(--text-heading);
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font: 600 13px/1.2 Montserrat, system-ui, sans-serif;
+}
+.hm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.hm-main { min-width: 0; }
+.hm-main > .summary-bullets { margin-bottom: 16px; }
+@media (min-width: 1440px) {
+  .hm-layout { grid-template-columns: minmax(0, 1fr) 320px; }
+}
+.hm-sentence {
+  font: 700 24px/1.25 Montserrat, system-ui, sans-serif;
+  margin: 0 0 12px;
+  max-width: 1120px;
+}
+.hm-banner,
+.hm-degraded,
+.hm-empty {
+  border: 1px dashed var(--text-accent);
+  background: var(--surface-accent-soft);
+  padding: 10px 12px;
+  border-radius: 6px;
+  margin: 0 0 14px;
+}
+.hm-grid {
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  overflow-x: auto;
+}
+.hm-grid__head, .hm-city { min-width: 1060px; }
+.hm-grid__head,
+.hm-row {
+  display: grid;
+  grid-template-columns: 210px repeat(6, 112px) 1fr;
+  min-height: 56px;
+  align-items: stretch;
+}
+.hm-grid__head {
+  background: var(--surface-inverse);
+  color: var(--text-on-inverse);
+  font: 700 12px/1 Montserrat, system-ui, sans-serif;
+}
+.hm-grid__head span,
+.hm-row > * {
+  border-right: 1px solid var(--border-default);
+  border-bottom: 1px solid var(--border-default);
+  padding: 8px;
+}
+.hm-city__bar {
+  background: var(--surface-inset);
+  padding: 9px 12px;
+  font-weight: 800;
+}
+.hm-hub__bar {
+  display: flex;
+  gap: 12px;
+  background: var(--surface-inset);
+  padding: 8px 12px;
+}
+.hm-row--idle {
+  color: var(--text-body);
+  background: var(--surface-sunken);
+}
+.hm-row__person {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.hm-row__person span,
+.hm-row__person small {
+  display: block;
+}
+.hm-cell {
+  width: 100%;
+  height: 100%;
+  min-height: 48px;
+  border: 0;
+  background: var(--surface-inset);
+  color: var(--text-heading);
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 3px;
+  cursor: pointer;
+  font: 700 13px/1.1 Montserrat, system-ui, sans-serif;
+}
+.hm-band-h0 { background: rgba(23, 165, 120, 0.24); }
+.hm-band-h1 { background: rgba(247, 148, 29, 0.26); }
+.hm-band-h2 { background: rgba(247, 148, 29, 0.48); }
+.hm-band-h3 { background: rgba(211, 47, 47, 0.34); }
+.hm-band-h4,
+.hm-band-h5 { background: rgba(211, 47, 47, 0.62); color: #fff; }
+.hm-band-none { background: var(--surface-inset); }
+.hm-cell--wire {
+  background: var(--surface-card);
+  border: 1px dashed var(--border-strong);
+}
+.hm-cell--floor,
+.hm-cell--idle {
+  background: var(--surface-inset);
+  color: var(--text-body);
+}
+.hm-cell__tag,
+.hm-cell__n {
+  font-size: 10px;
+  font-weight: 700;
+}
+.hm-remarks {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.hm-panel,
+.hm-audit,
+.hm-strip,
+.hm-footer,
+.hm-legend {
+  border: 1px solid var(--border-default);
+  background: var(--surface-card);
+  border-radius: 6px;
+  padding: 12px;
+}
+.hm-panel {
+  position: sticky;
+  top: 12px;
+  align-self: start;
+}
+.hm-handoffs,
+.hm-drill-links,
+.hm-strip {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.hm-handoff,
+.hm-drill-links a {
+  color: var(--green-500);
+  font-weight: 700;
+}
+.hm-footer,
+.hm-legend,
+.hm-audit {
+  margin-top: 12px;
+}
+.hm-audit svg {
+  width: 100%;
+  height: 160px;
+}
+.hm-axis {
+  stroke: var(--text-faint);
+  fill: none;
+}
+.hm-curve {
+  stroke: var(--green-500);
+  stroke-width: 3;
+  fill: none;
+}
+
+/* Buttons/svg don't inherit color — UA black is on no artboard. */
+.hm-row__person, .hm-cell { color: var(--text-heading); }
+.hm-app svg { fill: currentColor; }

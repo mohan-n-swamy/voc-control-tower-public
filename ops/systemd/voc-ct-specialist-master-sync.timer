@@ -1,0 +1,14 @@
+# systemd timer — voc-ct specialist master sync
+# Schedule: daily at 04:00 UTC (low-traffic; specialist.master changes are slow).
+# Pair with: voc-ct-specialist-master-sync.service
+
+[Unit]
+Description=VoC Control Tower — specialist.master sync (daily incremental)
+
+[Timer]
+OnCalendar=*-*-* 04:00:00
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

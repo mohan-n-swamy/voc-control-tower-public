@@ -1,0 +1,47 @@
+# systemd service — voc-ct specialist-360 orders sync
+#
+# Mirrors GOLD.B2C.AT_HOME_ORDERS → local orders.b2c_demographics.
+# Pair with: voc-ct-specialist-360-orders-sync.timer
+# Schedule: nightly 22:30 UTC (= 04:00 IST).
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-specialist-360-orders-sync.{service,timer} \
+#           /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-specialist-360-orders-sync.timer
+
+[Unit]
+Description=VoC Control Tower — specialist-360 orders sync (Snowflake → orders.b2c_demographics)
+After=docker.service network.target
+Requires=docker.service
+
+# Alert on failure, and retry once every 4h until it succeeds.
+# Added 2026-08-12: the DEV_CITADEL_WH quota outage failed this unit for
+# five days with no notification and no reattempt between nightly runs.
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+# Load env so ${VOC_PG_ORCHESTRATOR_PASSWORD} expands in ExecStart below.
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-orders-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.orders_sync --mode nightly
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-360-orders-sync
+
+[Install]
+WantedBy=multi-user.target

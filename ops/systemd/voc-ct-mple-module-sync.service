@@ -1,0 +1,42 @@
+# systemd service — voc-ct M5 v1.1 mple-module-sync.
+#
+# Reads /users/user-training-detail/{userId} from Mple for every active
+# FieldSpecialist with a mple_user_id, flattens to per-module rows, UPSERTs into
+# training.mple_module_event.
+# Writer role: voc_training (VOC_PG_TRAINING_PASSWORD).
+# Pair with: voc-ct-mple-module-sync.timer
+# Schedule: daily 05:00 UTC (= 10:30 IST).
+#
+# Auth: x-api-key header from MPLE_API_KEY env (in /opt/voc-control-tower/.env).
+# Never echo MPLE_API_KEY. Never log it.
+
+[Unit]
+Description=VoC Control Tower — M5 v1.1 mple-module per-user training-detail sync
+After=docker.service network.target voc-ct-specialist-360-mple-sync.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-mple-module-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_training \
+    -e PG_PASSWORD=${VOC_PG_TRAINING_PASSWORD} \
+    -e MPLE_API_KEY=${MPLE_API_KEY} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.mple_module_sync --mode daily
+
+Restart=no
+TimeoutStartSec=3600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-mple-module-sync
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=VoC Control Tower — CAPA export outbox timer (every minute)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+Persistent=true
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

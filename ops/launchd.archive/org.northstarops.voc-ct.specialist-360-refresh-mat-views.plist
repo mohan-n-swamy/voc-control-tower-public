@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-360-refresh-mat-views — REFRESH MATERIALIZED VIEW CONCURRENTLY for all
+  specialist.* mat views in dependency order (distribution_90d → lifetime → segments → peer_percentile_30d).
+  Schedule: 04:35 IST = 23:05 UTC (previous day)
+  RAM budget: 40 MiB peak (psql client; computation in Postgres)
+  Depends on: orders-sync (04:00), penalty-sync (04:15), feedback-pick (04:20)
+  Required before: mple-sync at 05:00 IST (reads fresh 360 view).
+
+  Script: scripts/refresh_specialist_360_mat_views.sh
+  Exit codes from script:
+    0 — all 7 views refreshed
+    1 — one or more REFRESH failed (Postgres error; investigate)
+    2 — DATABASE_URL not set (config error)
+
+  G-guard: peer_percentile_30d.refreshed_at < now()-26h triggers staleness alarm.
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux.
+  On Linux: convert to systemd timer (see ops/README.md §Systemd alternative).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-360-refresh-mat-views</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/bin/env</string>
+        <string>bash</string>
+        <string>/opt/voc-control-tower/scripts/refresh_specialist_360_mat_views.sh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+        <!--
+          DATABASE_URL is loaded by the shell script from ENV_FILE.
+          If the systemd / launchd env does not source .env automatically,
+          add DATABASE_URL here explicitly as a fallback.
+          Keep this comment as a reminder — do NOT commit actual credentials.
+        -->
+    </dict>
+
+    <!-- 23:05 UTC = 04:35 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>23</integer>
+        <key>Minute</key><integer>5</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-360-refresh-mat-views.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-360-refresh-mat-views.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

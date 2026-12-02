@@ -1,0 +1,14 @@
+# systemd timer — voc-ct specialist-360 feedback pick
+# Schedule: nightly 22:50 UTC (= 04:20 IST).
+# Pair with: voc-ct-specialist-360-feedback-pick.service
+
+[Unit]
+Description=VoC Control Tower — specialist-360 feedback pick (nightly Haiku batch)
+
+[Timer]
+OnCalendar=*-*-* 22:50:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

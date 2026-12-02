@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  nps-comment-extract — nightly batch classifier for low-NPS scorecard comments.
+  Schedule: 01:45 IST = 20:15 UTC  (15 min before pipeline-sweeper @20:30; specialist-sync @21:30)
+  RAM budget: 300 MiB peak (Snowflake query + Sonnet 4.6 + extended thinking per row)
+  Cost: ~$0.60/night (50 rows × $0.012/row); $5 cap enforced via --max-cost-usd
+
+  Mode: batch --days 1 (incremental; idempotent via specialist.event UNIQUE constraint)
+  Re-extraction: pass --event-subtype v2 to preserve audit trail (Decision F2).
+
+  NOTE: launchd plist format — see specialist-sync.plist header for Linux deployment notes.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.nps-comment-extract</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.nps_comment_extract</string>
+        <string>--mode</string>
+        <string>batch</string>
+        <string>--days</string>
+        <string>1</string>
+        <string>--max-cost-usd</string>
+        <string>5</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 20:15 UTC = 01:45 IST nightly; 15 min before pipeline-sweeper (20:30 UTC) and 75 min before specialist-sync (21:30 UTC) — avoids Snowflake/Postgres contention -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>20</integer>
+        <key>Minute</key><integer>15</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/nps-comment-extract.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/nps-comment-extract.err</string>
+
+    <!-- Do not re-run on daemon load (only on schedule) -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Exit codes: 0=ok, 1=upstream-error (Snowflake/Sonnet), 2=data-error (cost cap), 3=config-error -->
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

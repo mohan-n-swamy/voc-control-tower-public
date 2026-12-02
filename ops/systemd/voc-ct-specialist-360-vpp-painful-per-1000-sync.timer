@@ -1,0 +1,15 @@
+# systemd timer — voc-ct specialist-360 VPP painful per 1000 sync
+# Schedule: nightly 22:40 UTC (= 04:10 IST). Runs after orders-sync (22:30 UTC)
+# and before mat-view refresh (23:05 UTC).
+# Pair with: voc-ct-specialist-360-vpp-painful-per-1000-sync.service
+
+[Unit]
+Description=VoC Control Tower — specialist-360 VPP painful per 1000 sync (nightly)
+
+[Timer]
+OnCalendar=*-*-* 00:15:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

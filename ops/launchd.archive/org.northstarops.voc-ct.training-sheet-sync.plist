@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  training-sheet-sync — M5 4-tab FieldSpecialist Training Tracker sheet → training.event.
+  Schedule: 04:30 UTC = 10:00 IST.
+  RAM budget: ~80 MiB peak (gws subprocess + Python dict accumulation).
+
+  Reads 4 tabs of workbook 1EXAMPLE_SHEET_ID_00000000000000000000000000:
+    - Induction Session Tracker     (course_kind=induction)
+    - Refresher Tracker             (course_kind=refresher)
+    - Recertification tracker       (course_kind=recertification)
+    - Deroster Tracker              (variable course_kind)
+
+  Mode: refresh (last 30 days). Use backfill manually via docker exec for first
+  sweep + on-demand re-sweeps.
+
+  Writer role: voc_training (env VOC_PG_TRAINING_PASSWORD).
+  Bridge: specialist_360.identity active+latest → specialist_id.
+
+  Write-guard: EXECUTE_M5_INGEST must be set to 1 in /opt/app-secrets/.env
+  to actually write. Without it, the worker still runs but in dry-run mode.
+
+  NOTE: launchd plist format (macOS dev / reference). VPS runs systemd timer
+  (see ops/systemd/voc-ct-training-sheet-sync.{service,timer}).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.training-sheet-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.training_sheet_sync</string>
+        <string>--mode</string>
+        <string>refresh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 04:30 UTC = 10:00 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>4</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/training-sheet-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/training-sheet-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

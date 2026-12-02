@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  nps-callback — hourly Snowflake → nps.callback_queue feeder
+  Schedule: every hour, on the hour
+  RAM budget: 120 MiB peak (Snowflake query result + psycopg)
+  Window: last 7 days, NPS ≤ 3 OR VPP-flagged
+
+  V-gates per LLD §2.6 — idempotent via UNIQUE(feedback_uuid)
+  G-guards: sync.state('nps_callback') watermark; stuck-row alert if > 26h stale.
+
+  VPS is Linux — this plist is the spec; deploy as systemd .timer
+  (in.NorthstarOps.voc-ct.nps-callback.timer + .service).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.nps-callback</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.nps_callback</string>
+        <string>--days</string>
+        <string>7</string>
+        <string>--nps-max</string>
+        <string>3</string>
+        <string>--include-vpp</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- Every hour, on the hour -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Minute</key><integer>0</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/nps-callback.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/nps-callback.err</string>
+
+    <!-- Do not re-run on daemon load (only on schedule) -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Exit codes: 0=ok, 1=upstream (retry-safe), 2=data, 3=config -->
+    <key>ThrottleInterval</key>
+    <integer>1800</integer>
+</dict>
+</plist>

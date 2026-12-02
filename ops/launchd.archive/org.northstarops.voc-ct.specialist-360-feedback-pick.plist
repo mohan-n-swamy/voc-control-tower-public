@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-360-feedback-pick — pick fresh feedback rows from SPECIALIST_FEEDBACK_RESPONSES
+  Schedule: 04:20 IST = 22:50 UTC (previous day)
+  RAM budget: 60 MiB peak
+  Depends on: orders-sync (04:00), penalty-sync (04:15) — feedback is joined to orders.
+  Required before: refresh-mat-views at 04:35 IST (scorecard freshness).
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux.
+  On Linux: convert to systemd timer (see ops/README.md §Systemd alternative).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-360-feedback-pick</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.feedback_pick_worker</string>
+        <string>--mode</string>
+        <string>nightly</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 22:50 UTC = 04:20 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>50</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-360-feedback-pick.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-360-feedback-pick.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

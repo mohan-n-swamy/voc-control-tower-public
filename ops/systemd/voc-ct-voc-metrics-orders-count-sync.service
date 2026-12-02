@@ -1,0 +1,48 @@
+# systemd service — M28 DPMO denominator: voc_metrics_orders_count_sync
+#
+# Pulls daily order counts from Snowflake STAGING.PROD_ORDER_DB.ORDERS (STATUS=6,
+# IST-bucketed) and UPSERTs into voc_metrics.daily_rollup metric_key='orders_count'.
+#
+# Sibling to voc-ct-m28-rollup.service (which writes dpmo_numerator + 4 other keys).
+# Both target voc_metrics.daily_rollup but distinct metric_keys + distinct
+# advisory locks (m28-rollup=824, this=825), so they MAY run concurrently.
+#
+# Steady-state: hourly @ *:30 UTC, --mode incremental (--days 3 default).
+# Cold-start (one-shot on VPS): docker run … --mode backfill --days 90
+#
+# Empty-day convention: every IST date in the worker window emits a row,
+# even on 0-orders days (sample_size=0). Downstream DPMO ratio must
+# distinguish "0 orders happened" from "data hasn't synced yet".
+#
+# Spec: docs/plans/voc_metrics-orders-count-sync-spec.md
+# Pair with: voc-ct-voc-metrics-orders-count-sync.timer
+
+[Unit]
+Description=VoC Control Tower — M28 voc_metrics orders_count sync (hourly *:30 UTC)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-metrics-orders-count-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER_METRICS_WRITER=voc_metrics_writer \
+    -e VOC_PG_METRICS_WRITER_PASSWORD=${VOC_PG_METRICS_WRITER_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_metrics_orders_count_sync --mode incremental
+
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-metrics-orders-count-sync
+
+[Install]
+WantedBy=multi-user.target

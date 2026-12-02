@@ -1,0 +1,48 @@
+# systemd service — M16-W2 bridge: voc_summary_bridge synthesize-batch.
+#
+# Composes the existing W2 case_summary_synthesizer (Claude Sonnet 4.6 + extended
+# thinking + prompt caching) with the M16 voc_complaints.case central case
+# spine. Scans for cases where summary IS NULL AND last_human_edit_at IS NULL,
+# synthesizes via Sonnet (descriptive output — caching-only, no batching),
+# then PATCHes the case via voc-complaints-api (single mutation path; M16
+# audit trail auto-emits summary_edited).
+#
+# Cadence: every 5 min (timer pairs at *:00/05 UTC).
+# Cost gate: VOC_SUMMARY_DAILY_BUDGET_USD (default $50) — worker exits clean
+# (code 0) when 24h rolling cost exceeds budget.
+# Advisory lock: 820 (M16 family 816/817/818/819/820 — concurrent runs no-op).
+#
+# Spec: docs/plans/voc-summary-m16-integration.md
+# Pair with: voc-ct-voc-summary.timer
+
+[Unit]
+Description=VoC Control Tower — voc_summary_bridge synthesize-batch (M16-W2 bridge, every 5 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-summary \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_aggregator \
+    -e PG_PASSWORD=${VOC_PG_AGGREGATOR_PASSWORD} \
+    -e ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY} \
+    -e VOC_CT_INTERNAL_API_KEY=${VOC_CT_INTERNAL_API_KEY} \
+    -e VOC_SUMMARY_DAILY_BUDGET_USD=${VOC_SUMMARY_DAILY_BUDGET_USD} \
+    -e VOC_COMPLAINTS_API_URL=http://voc-ct-voc-complaints:8019 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_summary_bridge synthesize-batch
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-summary
+
+[Install]
+WantedBy=multi-user.target

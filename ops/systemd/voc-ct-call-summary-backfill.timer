@@ -1,0 +1,15 @@
+# systemd timer — voc-ct call-summary worker (M11 W1)
+# Schedule: every 5 minutes (kept tight for fresh case-page latency).
+# Pair with: voc-ct-call-summary-backfill.service
+
+[Unit]
+Description=VoC Control Tower — call-summary synthesis (every 5 min)
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=30min
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

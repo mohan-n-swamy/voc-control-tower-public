@@ -1,0 +1,435 @@
+/* 217 v2 shell chrome — faithful translation of the vendored artboards
+   specs/217-specialist-360-v2/design/V2-SHELL.html (frame: white ui-rail, 64px
+   brand row, ui-topbar with 274px search + segmented scope + identity) and
+   V2-SHELL-RAIL-CHROME.html (collapse toggle + Back-to-VoC exit, both drawn
+   as quiet grey-bordered controls on the SAME white rail).
+   All colors come from the vendored DS tokens in app-ds-shell.css — this file
+   introduces no color literals. The previous version hand-rolled a dark green
+   rail (#193733) that exists on no artboard; that class of drift is what the
+   pixel color-gate now catches. */
+
+.v2-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  background: var(--surface-sunken);
+  color: var(--text-body);
+  font-family: var(--font-brand);
+}
+
+/* Collapsed: narrow the rail by overriding the width token. */
+.v2-shell.is-rail-collapsed {
+  --rail-width: 56px;
+}
+
+/* === Rail — .ui-rail per components.css, brand row per V2-SHELL === */
+
+.v2-rail {
+  background: var(--surface-card);
+  border-right: 1px solid var(--border-subtle);
+  color: var(--text-body);
+  padding: 0 var(--space-md) var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.is-rail-collapsed .v2-rail {
+  padding: 0 4px var(--space-lg);
+}
+
+.is-rail-collapsed .v2-rail-group h2,
+.is-rail-collapsed .v2-rail-group a span,
+.is-rail-collapsed .rc-exit span,
+.is-rail-collapsed .v2-rail-head img,
+.is-rail-collapsed .v2-rail-head .v2-rail-brandsep,
+.is-rail-collapsed .v2-rail-head strong {
+  display: none;
+}
+
+.is-rail-collapsed .v2-rail-group a,
+.is-rail-collapsed .rc-exit {
+  display: flex;
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Brand row: logo · divider · product name, 64px, hairline below (artboard). */
+.v2-rail-head {
+  height: 64px;
+  flex: 0 0 64px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 calc(-1 * var(--space-md)) var(--space-sm);
+  padding: 0 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.v2-rail-head img {
+  height: 16px;
+  width: 95px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.v2-rail-brandsep {
+  width: 1px;
+  height: 18px;
+  background: var(--border-default);
+  flex: 0 0 auto;
+}
+
+.v2-rail-head strong {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--text-xs);
+  line-height: 1.2;
+  color: var(--text-heading);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.is-rail-collapsed .v2-rail-head {
+  justify-content: center;
+  margin: 0 -4px var(--space-sm);
+}
+
+/* Collapse toggle — quiet grey-bordered control (V2-SHELL-RAIL-CHROME). */
+.rc-tog {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: var(--transition-control);
+}
+
+.rc-tog:hover {
+  background: var(--surface-inset);
+  color: var(--text-heading);
+}
+
+.is-rail-collapsed .rc-tog {
+  margin-left: 0;
+}
+
+/* The exit back to VoC — a peer of navigating (V2-SHELL-RAIL-CHROME). */
+.rc-exit {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  padding: var(--space-sm);
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-body);
+  text-decoration: none;
+  font: var(--type-body-sm);
+  transition: var(--transition-control);
+}
+
+.rc-exit:hover {
+  background: var(--surface-inset);
+  color: var(--text-heading);
+}
+
+.rc-exit svg {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+/* Groups + items — .ui-rail__group / .ui-rail__item per components.css. */
+.v2-rail-group {
+  margin-bottom: var(--space-xs);
+}
+
+.v2-rail-group h2 {
+  margin: 0;
+  padding: var(--space-md) var(--space-sm) var(--space-3xs);
+  font: var(--type-overline);
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.v2-rail-group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.v2-rail-group a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 5px var(--space-sm);
+  border-radius: var(--radius-control);
+  color: var(--text-body);
+  text-decoration: none;
+  font: var(--type-body-sm);
+  transition: var(--transition-control);
+}
+
+.v2-rail-group a:hover {
+  background: var(--surface-inset);
+  color: var(--text-heading);
+}
+
+.v2-rail-group a.active {
+  background: var(--surface-accent-soft);
+  color: var(--text-accent);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Governance sits below a hairline (artboard: border-top + breathing room). */
+.v2-rail-sep {
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  margin: var(--space-md) 0 var(--space-xs);
+}
+
+/* === Main column === */
+
+.v2-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topbar — .ui-topbar: 64px, white, hairline below. */
+.v2-topbar {
+  min-height: var(--header-height);
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: var(--space-sm) var(--space-xl);
+  flex-wrap: wrap;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+
+/* Search — .ui-input at 274px fixed (artboard). */
+.v2-search {
+  width: 274px;
+  flex: 0 0 274px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  height: 32px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-card);
+  color: var(--text-faint);
+  transition: var(--transition-control);
+}
+
+.v2-search:hover {
+  border-color: var(--border-strong);
+}
+
+.v2-search:focus-within {
+  border-color: var(--border-accent);
+  box-shadow: var(--ring-focus);
+}
+
+.v2-search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: var(--type-body-sm);
+  font-size: var(--text-xs);
+  color: var(--text-heading);
+}
+
+.v2-search input::placeholder {
+  color: var(--text-faint);
+}
+
+/* Scope — segmented control: shared border, active = soft orange (artboard). */
+.v2-scope {
+  display: inline-flex;
+  height: 32px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  flex: 0 0 auto;
+}
+
+.v2-scope button {
+  border: 0;
+  border-left: 1px solid var(--border-default);
+  border-radius: 0;
+  padding: 0 var(--space-md);
+  background: transparent;
+  color: var(--text-body);
+  font: var(--font-weight-semibold) var(--text-xs) / 1 var(--font-brand);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: var(--transition-control);
+}
+
+.v2-scope button:first-child {
+  border-left: 0;
+}
+
+.v2-scope button:disabled {
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+.v2-scope-on {
+  background: var(--surface-accent-soft) !important;
+  color: var(--text-accent) !important;
+}
+
+/* Right cluster: data-as-of caption · divider · identity (artboard). */
+.v2-asof {
+  margin-left: auto;
+  font: var(--type-caption);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.v2-topbar-sep {
+  width: 1px;
+  height: 26px;
+  background: var(--border-subtle);
+  flex: 0 0 auto;
+}
+
+.v2-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.v2-identity strong {
+  font: var(--type-caption);
+  font-weight: var(--font-weight-regular);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.v2-identity span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  padding: 2px var(--space-sm);
+  border-radius: var(--radius-capsule);
+  font: var(--font-weight-semibold) var(--text-2xs) / 1.4 var(--font-brand);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+  color: var(--text-body);
+  background: var(--surface-inset);
+}
+
+.v2-content {
+  flex: 1;
+  padding: 21px;
+}
+
+.v2-empty,
+.v2-placeholder {
+  max-width: 720px;
+  padding: 24px 0;
+  color: var(--text-body);
+  font-size: var(--text-md);
+}
+
+/* Non-blocking degraded-chrome notice. The screen still renders below it —
+   see the comment in V2Shell.tsx. Soft-orange accent family (the DS has no amber); a degraded
+   state is never a reason to shrink type. */
+.v2-shell-degraded {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-control);
+  background: var(--surface-accent-soft);
+  color: var(--text-heading);
+  font-size: var(--text-md);
+  line-height: 1.4;
+}
+
+.v2-phonebar {
+  display: none;
+}
+
+.v2-theme-toggle { flex-shrink: 0; }
+.v2-scope { max-width: 100%; }
+.v2-identity { min-width: 0; }
+.v2-content { min-width: 0; }
+
+@media (max-width: 720px) {
+  .v2-shell {
+    display: block;
+    padding-bottom: 58px;
+  }
+
+  .v2-rail {
+    display: none;
+  }
+
+  .v2-topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: var(--space-sm) var(--space-md);
+    gap: var(--space-sm);
+  }
+
+  .v2-search {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .v2-asof {
+    margin-left: 0;
+  }
+
+  /* R64 phone-primary: the three scope labels are wider than 390px. The
+     control scrolls inside itself; the PAGE never scrolls sideways
+     (2026-09-01 audit: body scrollWidth was 459px on #visit/#specialist). */
+  .v2-scope {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .v2-phonebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: var(--surface-card);
+    border-top: 1px solid var(--border-default);
+  }
+
+  .v2-phonebar a {
+    padding: 13px 6px;
+    text-align: center;
+    color: var(--text-heading);
+    text-decoration: none;
+    font: var(--font-weight-semibold) var(--text-xs) / 1.2 var(--font-brand);
+  }
+}

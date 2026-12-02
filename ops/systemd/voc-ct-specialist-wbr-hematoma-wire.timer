@@ -1,0 +1,13 @@
+# Nightly at 23:50 UTC — 30 min after voc-ct-specialist-wbr-fact-build (23:20 UTC),
+# so the wire stamps the rows that build just upserted. See the .service header.
+
+[Unit]
+Description=Nightly timer — specialist_wbr hematoma wire (spec 217 MEA-4)
+
+[Timer]
+OnCalendar=*-*-* 23:50:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

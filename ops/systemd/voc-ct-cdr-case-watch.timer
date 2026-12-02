@@ -1,0 +1,15 @@
+# systemd timer — post-dial auto fetch-calls every 5 minutes at :04/:09/…,
+# offset from the CDR API pull (:07/:37) and reflect (:08).
+#
+# Pair with: voc-ct-cdr-case-watch.service
+
+[Unit]
+Description=VoC Control Tower — CDR case watch (every 5 minutes)
+
+[Timer]
+OnCalendar=*:04/30
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

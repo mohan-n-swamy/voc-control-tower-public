@@ -1,0 +1,13 @@
+# systemd timer — daily 03:30 UTC (09:00 IST) Snowflake PAT expiry check.
+# Daily, so a missed day still leaves six more emails before expiry.
+
+[Unit]
+Description=VoC Control Tower — daily Snowflake PAT expiry check
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+Persistent=true
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target

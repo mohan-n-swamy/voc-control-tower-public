@@ -1,0 +1,414 @@
+/* ================================================================
+   VoC Control Tower V2 — design tokens (ORG brand, refined)
+   Source of truth: uploads/colors_and_type.css + 03-design-handover.html §2
+   ================================================================ */
+
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap");
+
+:root {
+  /* Brand primaries */
+  --brand-orange: #F7941D;
+  --brand-orange-130: #FF970A;
+  --brand-orange-50: #FFCB84;
+  --brand-orange-30: #FFDFB5;
+  --brand-orange-20: #FFEACE;
+  --brand-orange-15: #FFF4E6;
+  --brand-orange-deep: #B86A00;
+
+  --brand-green: #17A578;
+  --brand-green-130: #01B37A;
+  --brand-green-15: #E5F7F1;
+  --brand-green-deep: #0E7A55;
+
+  --brand-grey: #616262;
+  --brand-grey-90: #545555;
+  --brand-grey-50: #878888;
+  --brand-grey-30: #C7C8C8;
+
+  /* Surfaces */
+  --brand-bg: #FFFFFF;
+  --brand-bg-soft: #F5F5F5;
+  --brand-bg-softer: #FAFAFA;
+  --brand-border: #E5E5E5;
+  --brand-border-soft: #EFEFEF;
+
+  /* Text */
+  --brand-text: #1F1F1F;
+  --brand-text-muted: #484848;
+  --brand-text-soft: #6E6E6E;
+  --brand-text-disabled: #A4A4A4;
+
+  /* Semantic */
+  --sla-green: #17A578;
+  --sla-amber: #E58C18;
+  --sla-red:   #C0392B;
+  --conf-high: #17A578;
+  --conf-med:  #E58C18;
+  --conf-low:  #C0392B;
+
+  /* Dark surfaces (S0 hero, S5 verdict, app dark accent strip) */
+  --ink-900: #0B0D10;
+  --ink-800: #14181D;
+  --ink-700: #1C2128;
+  --ink-600: #262C34;
+  --ink-line: #2F3640;
+  --ink-text: #E8ECF1;
+  --ink-text-soft: #9AA3AE;
+
+  /* Type */
+  --font: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Spacing */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-pill: 999px;
+
+  /* Shadow */
+  --sh-1: 0 1px 2px rgba(20,24,29,.06), 0 1px 1px rgba(20,24,29,.04);
+  --sh-2: 0 6px 16px rgba(20,24,29,.08), 0 2px 6px rgba(20,24,29,.04);
+  --sh-3: 0 18px 40px rgba(20,24,29,.12), 0 6px 12px rgba(20,24,29,.06);
+  --sh-ring-orange: 0 0 0 3px rgba(247,148,29,.22);
+  --sh-ring-green: 0 0 0 3px rgba(23,165,120,.22);
+}
+
+/* ============ resets / base ============ */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+/* F-004 2026-05-19: lift font-family to :root so html/head/meta + any future
+ * non-body descendants (portals, shadow-DOM) inherit Montserrat. Previously
+ * only `body` had it set, leaving <html> on Times (browser default). */
+:root {
+  font-family: var(--font);
+}
+body {
+  font-family: var(--font);
+  color: var(--brand-text);
+  background: var(--brand-bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "tnum" 1, "ss01" 1;
+}
+button { font: inherit; cursor: pointer; }
+input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--brand-orange); outline-offset: 2px; border-radius: 4px; }
+
+/* ============ type ============ */
+.ty-display { font: 700 32px/1.10 var(--font); letter-spacing: -0.02em; }
+.ty-h1      { font: 600 24px/1.20 var(--font); letter-spacing: -0.01em; }
+.ty-h2      { font: 600 18px/1.30 var(--font); letter-spacing: -0.005em; }
+.ty-h3      { font: 600 15px/1.40 var(--font); }
+.ty-body    { font: 400 14px/1.50 var(--font); }
+.ty-caption { font: 400 12px/1.40 var(--font); color: var(--brand-text-soft); }
+.ty-micro   { font: 600 11px/1.30 var(--font); letter-spacing: .04em; text-transform: uppercase; }
+.ty-mono    { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Screen-reader-only: keep node in the a11y tree, hide from sighted users.
+ * Used by per-screen <h1> tags that don't have a visible hero title. */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0;
+  margin: -1px; overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border: 0;
+}
+
+/* Default heading reset — let .ty-h1/.ty-h2 className drive sizing instead of
+ * UA defaults. Without this, semantic <h1>/<h2> in styled-div parents inherit
+ * browser margins + bold and break tight layouts. */
+h1, h2, h3, h4, h5, h6 { margin: 0; font: inherit; }
+
+/* ============ app shell ============ */
+/* `.app` is a NAME COLLISION between two design systems: this VoC shell and the
+ * locked TrainingAcademy design (specs/075-TrainingAcademy-lms-v3), whose own `.app` is the
+ * rail+main grid. In dark mode this rule painted --brand-bg-soft (#F5F5F5, no dark
+ * variant) as a light slab across the TrainingAcademy viewport, so every token that
+ * resolves near-white (--dark: #F2F4F5) rendered white-on-white — the <h1> on
+ * three screens and every .kpi .v value went invisible.
+ *
+ * The guard is TrainingAcademy's own `html[data-theme]`, which AcademyShell now sets
+ * only while a TrainingAcademy screen is mounted. Scoping by attribute rather than by
+ * DOM shape keeps both design systems independent: VoC keeps this rule on all
+ * of its own screens, and TrainingAcademy's dark palette owns the page when it is up.
+ *
+ * (A previous attempt used `.app:not(:has(> aside.rail))` — structural rather
+ * than thematic. It fixed TrainingAcademy but left data-theme="dark" applied globally,
+ * which repainted VoC's triage queue and newsletter archive with TrainingAcademy's dark
+ * rules. Scope the ATTRIBUTE, not the selector.) */
+html:not([data-theme]) .app { background: var(--brand-bg-soft); min-height: 100%; }
+
+.topbar {
+  display: flex; align-items: center; gap: 16px;
+  height: 56px; padding: 0 20px;
+  background: var(--brand-bg);
+  border-bottom: 1px solid var(--brand-border);
+  position: sticky; top: 0; z-index: 10;
+}
+.topbar__brand { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+.topbar__logo {
+  width: 28px; height: 28px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--brand-orange) 0%, var(--brand-orange-130) 55%, var(--brand-green) 130%);
+  display: grid; place-items: center;
+  color: #fff; font-weight: 700; font-size: 13px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.topbar__title { font: 700 14px/1 var(--font); letter-spacing: -0.01em; }
+.topbar__title em { font-style: normal; font-weight: 500; color: var(--brand-text-soft); margin-left: 6px; }
+
+.topbar__nav { display: flex; align-items: center; gap: 2px; }
+.topbar__nav a {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 10px; border-radius: var(--r-sm);
+  font: 500 13px/1 var(--font); color: var(--brand-text-soft);
+  text-decoration: none;
+}
+.topbar__nav a:hover { background: var(--brand-bg-soft); color: var(--brand-text); }
+.topbar__nav a.is-active { background: var(--brand-orange-15); color: var(--brand-orange-deep); }
+
+.topbar__search {
+  flex: 1; max-width: 480px;
+  position: relative;
+}
+.topbar__search input {
+  width: 100%; height: 36px;
+  border: 1px solid var(--brand-border); border-radius: var(--r-md);
+  background: var(--brand-bg-soft);
+  padding: 0 12px 0 36px;
+  font: 400 13px/1 var(--font); color: var(--brand-text);
+}
+.topbar__search input::placeholder { color: var(--brand-text-disabled); }
+.topbar__search svg { position: absolute; left: 10px; top: 9px; color: var(--brand-text-soft); }
+.topbar__search kbd {
+  position: absolute; right: 8px; top: 8px;
+  height: 20px; padding: 0 6px;
+  display: inline-flex; align-items: center;
+  font: 500 10px/1 var(--font-mono); color: var(--brand-text-soft);
+  background: var(--brand-bg); border: 1px solid var(--brand-border); border-radius: 4px;
+}
+
+.topbar__me { display: flex; align-items: center; gap: 10px; }
+.topbar__tier {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 9px;
+  border-radius: var(--r-pill);
+  font: 600 10px/1 var(--font); letter-spacing: .04em; text-transform: uppercase;
+  background: var(--brand-orange-15); color: var(--brand-orange-deep);
+}
+.topbar__tier.is-viewer { background: var(--brand-green-15); color: var(--brand-green-deep); }
+.topbar__tier::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+
+/* ============ avatar ============ */
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-pill);
+  background: var(--brand-green); color: #fff;
+  font: 700 11px/1 var(--font); letter-spacing: 0;
+  width: 26px; height: 26px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+  flex-shrink: 0;
+}
+.avatar.sm { width: 20px; height: 20px; font-size: 9px; }
+.avatar.lg { width: 36px; height: 36px; font-size: 13px; }
+.avatar.xl { width: 48px; height: 48px; font-size: 16px; }
+.avatar--orange { background: var(--brand-orange); }
+.avatar--grey { background: var(--brand-grey); }
+.avatar--ink { background: var(--ink-700); }
+
+/* ============ buttons ============ */
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 36px; padding: 0 16px;
+  font: 600 13px/1 var(--font);
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background: var(--brand-bg-soft);
+  color: var(--brand-text);
+  transition: background .15s, color .15s, border-color .15s, transform .08s, box-shadow .15s;
+  white-space: nowrap;
+}
+.btn:hover { background: var(--brand-border-soft); }
+.btn:active { transform: scale(0.985); }
+.btn--primary { background: var(--brand-orange); color: #fff; border-color: var(--brand-orange); }
+.btn--primary:hover { background: var(--brand-orange-130); border-color: var(--brand-orange-130); }
+.btn--green { background: var(--brand-green); color: #fff; border-color: var(--brand-green); }
+.btn--green:hover { background: var(--brand-green-130); border-color: var(--brand-green-130); }
+.btn--ghost { background: transparent; color: var(--brand-text); border-color: var(--brand-border); }
+.btn--ghost:hover { background: var(--brand-bg-soft); }
+.btn--ink { background: var(--ink-800); color: #fff; border-color: var(--ink-800); }
+.btn--ink:hover { background: var(--ink-700); }
+.btn--link { background: transparent; color: var(--brand-green-deep); border: 0; padding: 0; height: auto; }
+.btn--lg { height: 44px; padding: 0 20px; font-size: 14px; }
+.btn--sm { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
+.btn--danger { color: var(--sla-red); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ============ chips / pills ============ */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 9px;
+  border-radius: var(--r-pill);
+  font: 600 11px/1 var(--font);
+  background: var(--brand-bg-soft); color: var(--brand-text-muted);
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.chip--orange { background: var(--brand-orange-15); color: var(--brand-orange-deep); }
+.chip--green  { background: var(--brand-green-15); color: var(--brand-green-deep); }
+.chip--red    { background: #FDECEA; color: var(--sla-red); }
+.chip--amber  { background: #FDF1DD; color: var(--brand-orange-deep); }
+.chip--ink    { background: var(--ink-800); color: #fff; }
+.chip--outline { background: transparent; border-color: var(--brand-border); color: var(--brand-text-muted); }
+.chip--dot::before { content: ""; width: 6px; height: 6px; border-radius: 999px; background: currentColor; opacity: .9; }
+
+/* ============ card ============ */
+.card {
+  background: var(--brand-bg);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--sh-1);
+}
+.card--flat { box-shadow: none; }
+.card--pad { padding: var(--s-5); }
+.card--accent { border-left: 3px solid var(--brand-orange); }
+.card--ink { background: var(--ink-800); color: var(--ink-text); border-color: var(--ink-line); }
+
+/* ============ field label ============ */
+.field-label {
+  font: 600 10px/1 var(--font);
+  letter-spacing: .1em; text-transform: uppercase;
+  color: var(--brand-text-soft);
+  margin-bottom: 8px;
+}
+
+/* ============ SLA dot ============ */
+.sla-dot {
+  display: inline-block;
+  width: 8px; height: 8px;
+  border-radius: 999px;
+  background: var(--sla-green);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0,0,0,.05);
+}
+.sla-dot.amber { background: var(--sla-amber); }
+.sla-dot.red   { background: var(--sla-red); }
+
+/* ============ confidence bar ============ */
+.confbar { display: flex; align-items: center; gap: 8px; }
+.confbar__track {
+  flex: 1; height: 5px;
+  background: var(--brand-bg-soft); border-radius: 999px; overflow: hidden;
+}
+.confbar__fill {
+  height: 100%; border-radius: 999px;
+  background: var(--conf-high);
+  transition: width .4s ease-out;
+}
+.confbar.med .confbar__fill { background: var(--conf-med); }
+.confbar.low .confbar__fill { background: var(--conf-low); }
+.confbar__pct {
+  font: 700 11px/1 var(--font-mono);
+  color: var(--brand-text); min-width: 36px; text-align: right;
+}
+
+/* ============ skeleton shimmer ============ */
+.skel {
+  background: linear-gradient(90deg, #EFEFEF 0%, #F7F7F7 50%, #EFEFEF 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 4px;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============ wait spinners / dots (ButtonBusy / PhaseWait) ============ */
+.wait-spin {
+  width: 12px; height: 12px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 999px;
+  animation: wait-rotate 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes wait-rotate {
+  to { transform: rotate(360deg); }
+}
+.wait-dots { display: inline-flex; gap: 4px; align-items: center; }
+.wait-dots i {
+  width: 5px; height: 5px; border-radius: 999px;
+  background: currentColor;
+  animation: wait-pulse 1.2s ease-in-out infinite;
+}
+.wait-dots i:nth-child(2) { animation-delay: 0.15s; }
+.wait-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wait-pulse {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+/* Reduced motion: pause shimmer/spinner/dots, keep all status text visible. */
+@media (prefers-reduced-motion: reduce) {
+  .skel { animation: none; background-position: 0 0; }
+  .wait-spin { animation: none; border-top-color: currentColor; opacity: 0.7; }
+  .wait-dots i { animation: none; opacity: 0.5; transform: none; }
+}
+
+/* ============ journey stepper (top of S2 and visible on S4/S5/S7) ============ */
+.journey {
+  display: flex; align-items: center; gap: 0;
+  padding: 10px 16px;
+  background: var(--brand-bg);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--r-md);
+}
+.journey__step {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1; min-width: 0;
+}
+.journey__step + .journey__step::before {
+  content: ""; flex-shrink: 0;
+  width: 14px; height: 1px;
+  background: var(--brand-border);
+  margin: 0 6px;
+}
+.journey__dot {
+  width: 22px; height: 22px;
+  border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--brand-bg-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-text-soft);
+  font: 700 11px/1 var(--font-mono);
+  flex-shrink: 0;
+}
+.journey__step.is-done .journey__dot { background: var(--brand-green); border-color: var(--brand-green); color: #fff; }
+.journey__step.is-active .journey__dot {
+  background: var(--brand-orange); border-color: var(--brand-orange); color: #fff;
+  box-shadow: 0 0 0 4px var(--brand-orange-15);
+}
+.journey__label {
+  display: flex; flex-direction: column; gap: 1px; min-width: 0;
+}
+.journey__label .ttl {
+  font: 600 12px/1.2 var(--font); color: var(--brand-text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.journey__label .sub {
+  font: 400 11px/1.2 var(--font); color: var(--brand-text-soft);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.journey__step.is-active .journey__label .ttl { color: var(--brand-orange-deep); }
+.journey__step.is-pending .journey__label .ttl { color: var(--brand-text-soft); font-weight: 500; }
+.journey__step.is-pending .journey__label .sub { color: var(--brand-text-disabled); }
+
+/* ============ utilities ============ */
+.hstack { display: flex; align-items: center; gap: var(--s-3); }
+.vstack { display: flex; flex-direction: column; gap: var(--s-3); }
+.spacer { flex: 1; }
+.divider { height: 1px; background: var(--brand-border); }
+.divider-v { width: 1px; background: var(--brand-border); align-self: stretch; }
+.tnum { font-variant-numeric: tabular-nums; }

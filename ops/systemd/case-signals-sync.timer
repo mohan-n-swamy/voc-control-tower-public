@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly trigger for case-signals milestone sync
+
+[Timer]
+OnCalendar=*:25:00
+RandomizedDelaySec=300
+Persistent=true
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

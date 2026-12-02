@@ -1,0 +1,39 @@
+# spec 064 — refresh read-only linked-CAPA snapshots.
+# HARD GATE mirrors export worker through the shared .env flag.
+[Unit]
+Description=VoC Control Tower — linked CAPA snapshot sync
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+EnvironmentFile=/opt/voc-control-tower/.env
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-capa-sync \
+    --network voc-ct_voc-ct-net \
+    --memory 192m \
+    --memory-swap 192m \
+    -e CAPA_BRIDGE_ENABLED \
+    -e CAPA_WIZARD_BASE_URL \
+    -e CAPA_WIZARD_ALLOWED_HOSTS \
+    -e CAPA_WIZARD_TIMEOUT_SECONDS \
+    -e CAPA_BRIDGE_SYNC_STALE_SECONDS \
+    -e CAPA_WIZARD_VOC_BRIDGE_TOKEN_FILE=/run/secrets/voc-capa-bridge-token \
+    -e VOC_PG_ORCHESTRATOR_PASSWORD \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_DB=voc_control_tower \
+    -v /opt/voc-control-tower/secrets/voc-capa-bridge-token:/run/secrets/voc-capa-bridge-token:ro \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_capa_sync --limit 100
+Restart=no
+TimeoutStartSec=300
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-capa-sync
+
+[Install]
+WantedBy=multi-user.target

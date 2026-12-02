@@ -1,0 +1,39 @@
+# systemd service — voc-ct specialist-360 LLM-picked feedback worker
+#
+# Haiku-picks 1 best + 1 worst NPS quote per active FieldSpecialist per day.
+# Cost: ~$18/month for 600 FieldSpecialist. All 4 LLM cost levers stacked.
+# Pair with: voc-ct-specialist-360-feedback-pick.timer
+# Schedule: nightly 22:50 UTC (= 04:20 IST), after penalty_sync.
+
+[Unit]
+Description=VoC Control Tower — specialist-360 LLM-picked NPS feedback (Haiku)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-feedback-pick \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.feedback_pick_worker --mode nightly
+
+Restart=no
+# Anthropic Batch API usually ends in 3-17 min but can take much longer
+# (SLA up to 24h); 25 Oct 2026 it was still in_progress at 30 min and
+# systemd killed the run. Allow 3h (done by ~07:20 IST).
+TimeoutStartSec=10800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-360-feedback-pick
+
+[Install]
+WantedBy=multi-user.target

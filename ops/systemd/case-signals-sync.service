@@ -1,0 +1,15 @@
+[Unit]
+Description=VOC case-signals sync — hourly milestone refresh for in-flight cases
+After=docker.service network-online.target voc-ct-voc-complaints.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 \
+    voc-ct-voc-complaints \
+    python3 -m src.workers.case_signals_sync poll
+StandardOutput=journal
+StandardError=journal
+TimeoutStartSec=20m
+Nice=10

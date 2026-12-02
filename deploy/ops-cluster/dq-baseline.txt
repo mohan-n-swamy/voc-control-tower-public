@@ -1,0 +1,15 @@
+# VoC data-quality accepted-failure baseline.
+# Seeded 2026-08-09. One guard name per line, verbatim, '#' comments allowed.
+# A guard failing that is NOT listed here exits 2 and marks the unit failed.
+# EVERY LINE IS DEBT: fix the guard or the data, then delete the line.
+# Regenerate names with: grep -P '^FAILING\t' /var/log/voc-ct/data-quality.log | cut -f2-
+hub_org hubs missing hmo_specialist_id (active)
+customer_360.customer is_shared_mobile_flag rate (%)
+TelephonyProvider.call_recording writers == {voc_orchestrator, voc_telephony}
+TrainingAcademy profile-link queue overdue
+M28-G7 voc_category distinct set ⊆ canonical 7 + 6 excluded (last 30d)
+M22-INTENT-DEBT mig 090 days-open (≤30d before M22 must ship)
+voc-case-signals-G1-monotonic-timeline
+voc_066_rca_gate_invariant
+TrainingAcademy time_spent_seconds coverage %
+people-conflict-backlog

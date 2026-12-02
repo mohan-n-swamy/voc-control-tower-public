@@ -1,0 +1,38 @@
+# systemd service — M16 voc_complaints_aggregator refresh (every 15 min).
+#
+# Pulls new rows from each enabled source (legacy_sheet, freshdesk, nps,
+# social, adhoc, TelephonyProvider) via sync_state cursor and UPSERTs into
+# voc_complaints.case. Records last_run_at + rows_seen + rows_upserted on
+# the sync_state row per source. Idempotent on (source, source_pk).
+#
+# Single-writer: voc_aggregator (mig 076 §GRANT).
+# Pair with: voc-ct-voc-complaints-refresh.timer (every 15 min at :05/:20/:35/:50 UTC).
+# Spec: docs/plans/m16-voc-complaints-aggregator.md §refresh.
+
+[Unit]
+Description=VoC Control Tower — voc_complaints_aggregator refresh (M16, every 15 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-complaints-refresh \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_aggregator \
+    -e PG_PASSWORD=${VOC_PG_AGGREGATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_complaints_aggregator refresh
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-complaints-refresh
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,24 @@
+# systemd timer — M28 DPMO denominator (voc_metrics_orders_count_sync).
+#
+# Schedule: hourly at :30 past the hour UTC.
+#   - 5 min after M16 voc_complaints refresh (*:25 timer)
+#   - 15 min after scorecard-sync (*:15)
+#   - 15 min before nps-callback (next hour :00)
+# Distributes Snowflake-warehouse load across the hour.
+#
+# Pair with: voc-ct-voc-metrics-orders-count-sync.service
+# Spec: docs/plans/voc_metrics-orders-count-sync-spec.md
+
+[Unit]
+Description=VoC Control Tower — M28 voc_metrics orders_count sync (hourly *:30 UTC)
+
+[Timer]
+OnCalendar=*-*-* *:30:00 UTC
+Persistent=true
+AccuracySec=60
+# Spread fire to reduce Snowflake-warehouse contention if other *:30
+# timers are added in future.
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

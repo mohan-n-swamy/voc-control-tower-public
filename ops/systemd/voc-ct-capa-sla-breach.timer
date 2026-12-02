@@ -1,0 +1,10 @@
+[Unit]
+Description=VoC Control Tower — capa-sla-breach timer (every 15 min)
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

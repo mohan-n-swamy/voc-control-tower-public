@@ -1,0 +1,15 @@
+# systemd timer — M14 social_media_sync own-LLM sentiment evaluator.
+# Cadence: every 30 minutes.
+# Pair with: voc-ct-social-media-evaluate-sentiment.service
+
+[Unit]
+Description=VoC Control Tower — social_media_sync own-LLM sentiment evaluator (M14, 30-min)
+
+[Timer]
+OnCalendar=*:0/30
+RandomizedDelaySec=120
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

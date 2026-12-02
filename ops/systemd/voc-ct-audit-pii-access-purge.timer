@@ -1,0 +1,22 @@
+# systemd timer — audit.pii_access TTL purge (daily 02:00 UTC).
+#
+# Staggered with other purge timers to avoid thundering-herd:
+#   02:00 UTC — audit.pii_access
+#   02:05 UTC — rbac.access_log
+#   02:10 UTC — notification_log
+#   02:15 UTC — case_action
+#   02:20 UTC — module_event
+# Off-peak window: 02:00–02:30 UTC ≈ 07:30–08:00 IST (low VOC write traffic).
+#
+# Pair with: voc-ct-audit-pii-access-purge.service
+
+[Unit]
+Description=VoC Control Tower — audit.pii_access TTL purge (30d, daily 02:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

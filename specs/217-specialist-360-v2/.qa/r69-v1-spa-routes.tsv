@@ -1,0 +1,48 @@
+# R69 baseline — every v1 SPA destination the tower serves today, and its v2 disposition.
+# Frozen 2026-08-29. Hand-classified against SCREENS-BY-JOB.md §Screen list
+# and lld.md §5.1; every row's slug/component/line is derived from the tree, not from memory.
+#
+# Sources of truth for the inventory:
+#   frontend/src/lib/hash.ts:51-75          TO_SLUG — 23 colon-form slugs (the whole ScreenId set)
+#   frontend/src/App.tsx:77,84              two `/`-separator families that BYPASS parseSlug
+#   frontend/src/App.tsx:284-322            switch (screen) — what each id actually renders
+#   frontend/src/components/AppShell.tsx:54-77   NAV_ITEMS — which are reachable from the rail
+#   frontend/src/components/AppShell.tsx:86-93   NAV_GROUPS — group minRank is a HARD floor
+#
+# disposition:
+#   KEPT       — v2 must keep it reachable. R69 applies. Gate FAILS if it goes dark.
+#   REPLACED   — SCREENS-BY-JOB names the v2 successor. Gate asserts the successor resolves.
+#   UNSTATED   — neither replaced by name nor in lld §5.1's "(kept)" row. This is the R69 hole.
+#                Treated as KEPT until product owner says otherwise; each needs a decision.
+#
+# minRank: NAV_ITEMS minRank, then the group floor in parens where the group raises it.
+# "-" = no rail entry; reached by link or deep-link only.
+#
+# slug	legacy_aliases	screen_id	renders	App.tsx	nav_id	minRank	disposition	v2_successor
+login	s0	s0	S0Login	285	-	-	UNSTATED	—
+pipeline	s1	s1	S1Kanban	286	kanban	10	KEPT	SCREENS-BY-JOB "Kept unchanged and outside this spec"; lld 5.1 (kept)
+case	s2	s2	S2CasePage	287	-	-	KEPT	V2-COMPLAINT is a new PANEL inside S2S7CaseFlow.tsx (kept); lld 5.1 (kept) `case:{id}`
+paste	s3	s3	S3Paste	288	-	-	UNSTATED	—
+investigate	s4	s4	S4Investigation	289	-	-	UNSTATED	—
+resolve	s5	s5	S5Resolve	290	-	-	UNSTATED	—
+promise	s6	s6	S6Promise	291	-	-	UNSTATED	—
+capa	s7	s7	S2CasePage or S1Kanban	294	-	-	UNSTATED	—
+search	s8	s8	S8Search	297	search	0 (group 10)	UNSTATED	— VOC case search. NOT in lld 5.1 (kept). See R69-Q1.
+metrics-min	s9m	s9m	S9Metrics	298	-	-	UNSTATED	—
+metrics	s9	s9	S9Dashboard	299	-	-	REPLACED	V2-REPORT ("rebuild of S9Dashboard.tsx"); lld 5.1 "legacy s9/metrics -> report"
+routing	s10	s10	S10Admin	302	admin	10	UNSTATED	— three tabs, App.tsx:47 S10_TABS
+similar	s11	s11	S11Similar	303	-	-	UNSTATED	—
+specialist	e1	e1	E1Search	304	specialist	0	SPLIT	search box -> V2-SHELL; leaderboard -> V2-HEATMAP. Bare `#specialist` has no v2 arm. See R69-Q2.
+specialist-profile	e2	e2	E2Profile	305	-	-	REPLACED	V2-SPECIALIST ("rebuild of E2Profile.tsx"); lld 5.1 `specialist:{id}`
+draw	e3	e3	E3Draw	306	-	-	REPLACED	V2-RAW ("absorbs E3E4Draw.tsx")
+draw-fallback	e4	e4	E4Fallback	307	-	-	REPLACED	V2-RAW (same file); no successor slug named
+specialist-concentration	e5	e5	E5VppConcentration	308	conc	10	REPLACED	V2-HEATMAP; lld 5.1 "legacy e5/specialist-concentration -> hotspots"
+users	users	users	UsersRoles	309	users	20	KEPT	V2-GOV "new + UsersRoles.tsx kept"; lld 5.1 (kept) + "governance embeds #users"
+hubs	h1	h1	HubRanking	310	(hidden, AppShell.tsx:72)	-	REPLACED	V2-VISIT tab 2 ("rebuild of HubRanking.tsx + HubDetail.tsx")
+hub	h2	h2	HubDetail	311	-	-	REPLACED	V2-VISIT tab 2, hub detail becomes an expandable row
+golden-flow	gf	gf	GoldenFlow	312	gf	0	KEPT	"Kept unchanged and outside this spec"; lld 5.1 (kept)
+root-cause-trends	root-cause-trends	root-cause-trends	RootCauseTrends	314	root-cause-trends	0	KEPT	H1 RC heatmap host; Quality nav. Tickets vs DPMO same grid.
+quality-signal	quality-signal	quality-signal	QualitySignal	313	quality-signal	0	KEPT	"Kept unchanged and outside this spec"; lld 5.1 (kept)
+TrainingAcademy	—	TrainingAcademy	TrainingAcademyApp	319	TrainingAcademy	0	KEPT	"academy/ screens" kept; lld 5.1 (kept). FAMILY: `#TrainingAcademy/...`, parseHash short-circuit App.tsx:77
+phonebook	—	phonebook	PhoneBookApp (lazy)	322	phonebook	0	KEPT	lld 5.1 (kept). FAMILY: `#phonebook/...`, parseHash short-circuit App.tsx:84. SCREENS-BY-JOB says only "Phone book stays offline" — see R69-Q3.
+/netra/review-v2/	—	—	separate app, absolute href	—	netra	0	UNSTATED	— AppShell.tsx Netra item. Not a hash route; dies if the v2 rail drops the item.

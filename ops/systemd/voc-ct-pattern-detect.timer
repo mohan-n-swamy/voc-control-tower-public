@@ -1,0 +1,9 @@
+[Unit]
+Description=VoC Control Tower — pattern-detect timer (22:30 UTC = 04:00 IST daily)
+
+[Timer]
+OnCalendar=*-*-* 22:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,40 @@
+# systemd service — M23 incident_intelligence compute-embeddings (every 5 min).
+#
+# Scans voc_complaints.case for cases with non-null summary that have no
+# matching row in incident_intelligence.case_embedding. Embeds via bge-m3
+# at OLLAMA_BGE_M3_URL (local mac mini). Cost = $0 on bge-m3 path. Falls
+# back to voyage-3 only if VOC_EMBED_ANTHROPIC_FALLBACK=1.
+#
+# Single-writer: voc_incident_intel (mig 085 §GRANT).
+# Pair with: voc-ct-m23-embed.timer (every 5 min at :02/:07/:12/... UTC).
+# Spec: docs/plans/module-rebuild-canon-2026-05-13.md row 23.
+
+[Unit]
+Description=VoC Control Tower — M23 compute-embeddings (every 5 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-m23-embed \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER_INCIDENT_INTEL=voc_incident_intel \
+    -e VOC_PG_INCIDENT_INTEL_PASSWORD=${VOC_PG_INCIDENT_INTEL_PASSWORD} \
+    -e OLLAMA_BGE_M3_URL=${OLLAMA_BGE_M3_URL} \
+    -e VOC_EMBED_ANTHROPIC_FALLBACK=0 \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.m23_embedding_worker compute-embeddings --limit 50
+
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-m23-embed
+
+[Install]
+WantedBy=multi-user.target

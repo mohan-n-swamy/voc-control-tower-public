@@ -1,0 +1,9 @@
+[Unit]
+Description=VoC Control Tower — nps-comment-extract timer (20:15 UTC = 01:45 IST daily)
+
+[Timer]
+OnCalendar=*-*-* 00:35:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

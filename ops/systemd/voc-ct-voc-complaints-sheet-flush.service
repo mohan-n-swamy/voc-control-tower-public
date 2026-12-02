@@ -1,0 +1,64 @@
+# systemd service — M16 Phase 1c flush-sheet-queue (every 15 min, DRY-RUN GATED).
+#
+# Pulls voc_complaints.sheet_write_queue rows WHERE appended_at IS NULL and
+# (when env-gate is OFF) appends a 28-col payload to the Customer VOC Google
+# Sheet via the gws CLI (work account).
+#
+# DRY-RUN GATE (Mohan 2026-05-15 09:45 IST):
+#   > "build it but not write in the sheet till we are done with qa and the
+#   > process replaces manual entry"
+#
+# The service unit ships with VOC_CT_SHEET_WRITER_DRY_RUN=1 hardcoded below.
+# Post-QA flip protocol:
+#   1. Edit this file: change `Environment=VOC_CT_SHEET_WRITER_DRY_RUN=1` → 0
+#   2. systemctl daemon-reload
+#   3. systemctl restart voc-ct-voc-complaints-sheet-flush.timer
+#   4. Verify next run logs `sheet_flush_appended` and queue rows drain
+#   5. Document the flip date + Mohan signoff in docs/deploy-m16-phase1c.md
+#
+# G-guard M16-G11 watches this Environment= line — if DRY_RUN=0 lands without
+# a corresponding ops audit entry, the next data-quality-check run flags it.
+#
+# Advisory lock: 818.
+# Pair with: voc-ct-voc-complaints-sheet-flush.timer (every 15 min at :10/:25/:40/:55 UTC).
+# Spec: docs/plans/m16-voc-complaints-stage1.md §6 (sheet writer field map).
+# Image: voc-ct-voc-orchestrator (gws CLI baked in via Dockerfile §GWS_VERSION).
+
+[Unit]
+Description=VoC Control Tower — voc_complaints sheet flush (M16 Phase 1c, DRY-RUN GATED, every 15 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# CRITICAL DRY-RUN GATE — value MUST stay '1' until Mohan signs off on QA.
+# G-guard M16-G11 cross-checks this value vs an ops audit trail.
+Environment=VOC_CT_SHEET_WRITER_DRY_RUN=1
+
+# gws work-account home — mounted from host at /opt/voc-control-tower/.gws/work
+# (only read when DRY_RUN=0; mount can be absent in pilot).
+Environment=GWS_WORK_HOME=/home/voc/.gws/work
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-complaints-sheet-flush \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_aggregator \
+    -e PG_PASSWORD=${VOC_PG_AGGREGATOR_PASSWORD} \
+    -e VOC_CT_SHEET_WRITER_DRY_RUN=${VOC_CT_SHEET_WRITER_DRY_RUN} \
+    -e GWS_WORK_HOME=/home/voc/.gws/work \
+    -v /opt/voc-control-tower/.gws/work:/home/voc/.gws/work:rw \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_complaints_aggregator flush-sheet-queue
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-complaints-sheet-flush
+
+[Install]
+WantedBy=multi-user.target

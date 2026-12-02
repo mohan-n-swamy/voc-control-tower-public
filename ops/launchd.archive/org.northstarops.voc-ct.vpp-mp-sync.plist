@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  vpp-mp-sync — M5 cross-link bridge ingest (daily 04:45 UTC).
+
+  Reads VPP & MP tracker tab from the FieldSpecialist Training Tracker workbook and
+  UPSERTs into training.vpp_mp_event. Idempotent on
+  (sheet_source, sheet_row_num).
+
+  Worker connects as `voc_training` (mig 060). Active-specialist resolution via
+  specialist_360.identity (status='active' AND is_deleted=FALSE).
+
+  Secrets (VOC_PG_TRAINING_PASSWORD + EXECUTE_M5_INGEST + GWS_WORK_HOME) come
+  from /opt/app-secrets/.env.
+
+  NOTE: launchd plist is macOS dev surface; prod uses
+  ops/systemd/voc-ct-vpp-mp-sync.{service,timer}.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.vpp-mp-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.vpp_mp_sync</string>
+        <string>--mode</string>
+        <string>refresh</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 04:45 UTC daily -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>4</integer>
+        <key>Minute</key><integer>45</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/vpp-mp-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/vpp-mp-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

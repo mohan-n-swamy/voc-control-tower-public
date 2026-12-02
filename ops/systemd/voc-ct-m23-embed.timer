@@ -1,0 +1,16 @@
+# systemd timer — M23 compute-embeddings (every 5 min, offset :02).
+#
+# Offset 2 min from the top to stagger from other 5-min timers.
+#
+# Pair with: voc-ct-m23-embed.service
+
+[Unit]
+Description=VoC Control Tower — M23 compute-embeddings (every 5 min)
+
+[Timer]
+OnCalendar=*:02/30
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target

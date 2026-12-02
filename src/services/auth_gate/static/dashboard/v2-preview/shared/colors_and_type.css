@@ -1,0 +1,243 @@
+/* ============================================================
+   Northstar Operations — Colors & Type
+   Source: Brand Guidelines (Feb 2025)
+   ============================================================ */
+
+/* ---------- Brand-supplied Montserrat (variable, weights 100-900) ---------- */
+@font-face {
+  font-family: "Montserrat";
+  src: url("fonts/Montserrat-VariableFont_wght.ttf") format("truetype-variations"),
+       url("fonts/Montserrat-VariableFont_wght.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("fonts/Montserrat-Italic-VariableFont_wght.ttf") format("truetype-variations"),
+       url("fonts/Montserrat-Italic-VariableFont_wght.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
+:root {
+  /* ---------- Primary palette ---------- */
+  --brand-orange: #F7941D;          /* Pantone P 2013 C */
+  --brand-green:  #17A578;          /* Pantone P 133-8 C */
+  --brand-grey:   #616262;          /* Pantone P 169-14 C */
+
+  /* ---------- Functional / neutrals ---------- */
+  --brand-text:        #333333;     /* body text — 12.6:1 on white */
+  --brand-text-muted:  #484848;     /* secondary text — heading-safe */
+  --brand-text-soft:   #616262;     /* small / caption */
+  --brand-text-disabled:#878888;
+  --brand-bg:          #FFFFFF;
+  --brand-bg-soft:     #F5F5F5;     /* light background fills */
+  --brand-border:      #E0E0E0;     /* table / divider borders */
+
+  /* ---------- Orange tints (logo-card extended set) ---------- */
+  --brand-orange-130: #FF970A;
+  --brand-orange-115: #FFA122;
+  --brand-orange-100: #F7941D;      /* alias for primary */
+  --brand-orange-70:  #FFB653;
+  --brand-orange-60:  #FFC06C;
+  --brand-orange-50:  #FFCB84;
+  --brand-orange-40:  #FFD59D;
+  --brand-orange-30:  #FFDFB5;
+  --brand-orange-20:  #FFEACE;
+  --brand-orange-15:  #FFF4E6;      /* callout backgrounds */
+
+  /* ---------- Green tints ---------- */
+  --brand-green-130:  #01B37A;
+  --brand-green-115:  #1ABA87;
+  --brand-green-100:  #17A578;      /* alias for primary */
+  --brand-green-90:   #33C294;
+  --brand-green-70:   #4DC9A1;
+  --brand-green-60:   #66D1AF;
+  --brand-green-50:   #80D9BC;
+  --brand-green-40:   #99E0C9;
+  --brand-green-30:   #B2E8D7;
+  --brand-green-20:   #CCEFA4;      /* note: per brand sheet */
+  --brand-green-15:   #E5F7F1;      /* info-box backgrounds */
+
+  /* ---------- Grey tints ---------- */
+  --brand-grey-120:   #484848;
+  --brand-grey-100:   #616262;
+  --brand-grey-90:    #545555;
+  --brand-grey-80:    #6E6F6F;
+  --brand-grey-70:    #7A7C7C;
+  --brand-grey-50:    #878888;
+
+  /* ---------- Semantic / status ---------- */
+  --brand-status-complete:    var(--brand-green);   /* Complete / Launched */
+  --brand-status-progress:    var(--brand-grey);    /* In progress */
+  --brand-status-not-started: var(--brand-grey-50); /* Not started */
+  --brand-status-blocked:     var(--brand-text);    /* Blocked (bold) */
+
+  /* ---------- Surfaces / callouts ---------- */
+  --brand-callout-important-bg:    var(--brand-orange-15);
+  --brand-callout-important-rule:  var(--brand-orange);
+  --brand-callout-note-bg:         var(--brand-green-15);
+  --brand-callout-note-rule:       var(--brand-green);
+
+  /* ---------- Type ---------- */
+  --brand-font: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --brand-fw-regular: 400;
+  --brand-fw-medium:  500;
+  --brand-fw-semi:    600;
+  --brand-fw-bold:    700;
+
+  /* Presentation scale (base 18pt @ 1pt = 1.333px) */
+  --brand-fs-display:  64px;   /* 48pt */
+  --brand-fs-title:    40px;   /* 30pt */
+  --brand-fs-heading:  29px;   /* 22pt */
+  --brand-fs-body:     24px;   /* 18pt */
+  --brand-fs-small:    19px;   /* 14pt */
+  --brand-fs-caption:  15px;   /* 11pt */
+
+  /* Document scale (base 11pt) */
+  --brand-doc-title:   29pt;
+  --brand-doc-h1:      22pt;
+  --brand-doc-h2:      18pt;
+  --brand-doc-h3:      14pt;
+  --brand-doc-body:    11pt;
+  --brand-doc-small:    9pt;
+
+  /* Line heights */
+  --brand-lh-display: 1.1;
+  --brand-lh-title:   1.15;
+  --brand-lh-heading: 1.2;
+  --brand-lh-body:    1.4;
+  --brand-lh-doc:     1.5;
+
+  /* ---------- Spacing / radii / shadow ---------- */
+  --brand-space-1: 4px;
+  --brand-space-2: 8px;
+  --brand-space-3: 12px;
+  --brand-space-4: 16px;
+  --brand-space-5: 24px;
+  --brand-space-6: 32px;
+  --brand-space-7: 48px;
+  --brand-space-8: 64px;
+
+  --brand-radius-sm: 4px;
+  --brand-radius-md: 8px;
+  --brand-radius-lg: 12px;
+  --brand-radius-pill: 999px;
+
+  --brand-shadow-1: 0 1px 2px rgba(51,51,51,.06), 0 1px 1px rgba(51,51,51,.04);
+  --brand-shadow-2: 0 4px 12px rgba(51,51,51,.08), 0 2px 4px rgba(51,51,51,.04);
+  --brand-shadow-3: 0 12px 32px rgba(51,51,51,.10), 0 4px 8px rgba(51,51,51,.05);
+
+  /* Brand stripe (top of every slide) */
+  --brand-stripe-height: 8px;
+  --brand-stripe-orange-w: 65%;
+}
+
+/* ============================================================
+   Semantic element defaults
+   Apply by adding `class="oh"` to a container, or by importing
+   this file and using the classes directly.
+   ============================================================ */
+.oh, .oh * { box-sizing: border-box; }
+
+.oh {
+  font-family: var(--brand-font);
+  color: var(--brand-text);
+  font-size: var(--brand-fs-body);
+  line-height: var(--brand-lh-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.oh h1, .ui-display { font: var(--brand-fw-bold) var(--brand-fs-display)/var(--brand-lh-display) var(--brand-font); color: var(--brand-text); letter-spacing: -0.01em; }
+.oh h2, .ui-title   { font: var(--brand-fw-bold) var(--brand-fs-title)/var(--brand-lh-title)     var(--brand-font); color: var(--brand-text); }
+.oh h3, .ui-heading { font: var(--brand-fw-bold) var(--brand-fs-heading)/var(--brand-lh-heading) var(--brand-font); color: var(--brand-green); }
+.oh p,  .ui-body    { font: var(--brand-fw-regular) var(--brand-fs-body)/var(--brand-lh-body)    var(--brand-font); color: var(--brand-text); }
+.ui-small           { font: var(--brand-fw-regular) var(--brand-fs-small)/var(--brand-lh-body)   var(--brand-font); color: var(--brand-text-soft); }
+.ui-caption         { font: var(--brand-fw-regular) var(--brand-fs-caption)/1.3               var(--brand-font); color: var(--brand-text-soft); }
+
+.ui-title-branded { color: var(--brand-orange); }
+.ui-link { color: var(--brand-green); text-decoration: none; border-bottom: 1px solid currentColor; }
+.ui-link:hover { color: var(--brand-green-130); }
+
+/* ---------- Surfaces ---------- */
+.ui-card {
+  background: var(--brand-bg);
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-radius-lg);
+  box-shadow: var(--brand-shadow-1);
+  padding: var(--brand-space-5);
+}
+
+.ui-callout-important {
+  background: var(--brand-callout-important-bg);
+  border-left: 4px solid var(--brand-callout-important-rule);
+  padding: var(--brand-space-4) var(--brand-space-5);
+  border-radius: 0 var(--brand-radius-md) var(--brand-radius-md) 0;
+}
+.ui-callout-note {
+  background: var(--brand-callout-note-bg);
+  border-left: 4px solid var(--brand-callout-note-rule);
+  padding: var(--brand-space-4) var(--brand-space-5);
+  border-radius: 0 var(--brand-radius-md) var(--brand-radius-md) 0;
+}
+
+/* ---------- Brand stripe (re-usable) ---------- */
+.ui-stripe {
+  display: flex;
+  height: var(--brand-stripe-height);
+  width: 100%;
+}
+.ui-stripe::before { content: ""; flex: 0 0 var(--brand-stripe-orange-w); background: var(--brand-orange); }
+.ui-stripe::after  { content: ""; flex: 1; background: var(--brand-green); }
+
+/* ---------- Buttons ---------- */
+.ui-btn {
+  font: var(--brand-fw-semi) 16px/1 var(--brand-font);
+  padding: 12px 20px;
+  border-radius: var(--brand-radius-md);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.ui-btn-primary { background: var(--brand-orange); color: #fff; }
+.ui-btn-primary:hover { background: var(--brand-orange-130); }
+.ui-btn-primary:active { background: #E37F00; }
+
+.ui-btn-secondary { background: var(--brand-green); color: #fff; }
+.ui-btn-secondary:hover { background: var(--brand-green-130); }
+
+.ui-btn-ghost { background: transparent; color: var(--brand-text); border-color: var(--brand-border); }
+.ui-btn-ghost:hover { background: var(--brand-bg-soft); }
+
+.ui-btn-link { background: transparent; color: var(--brand-green); padding: 12px 0; }
+.ui-btn-link:hover { color: var(--brand-green-130); }
+
+/* ---------- Form inputs ---------- */
+.ui-input {
+  font: var(--brand-fw-regular) 16px/1.4 var(--brand-font);
+  color: var(--brand-text);
+  background: #fff;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--brand-radius-md);
+  padding: 12px 14px;
+  width: 100%;
+}
+.ui-input:focus { outline: none; border-color: var(--brand-orange); box-shadow: 0 0 0 3px rgba(247,148,29,.18); }
+.ui-input::placeholder { color: var(--brand-text-disabled); }
+
+/* ---------- Badges / chips ---------- */
+.ui-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: var(--brand-fw-semi) 12px/1 var(--brand-font);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  padding: 6px 10px;
+  border-radius: var(--brand-radius-pill);
+}
+.ui-badge-orange { background: var(--brand-orange-15); color: #B86A00; }
+.ui-badge-green  { background: var(--brand-green-15);  color: #0E7A55; }
+.ui-badge-grey   { background: var(--brand-bg-soft);   color: var(--brand-text-muted); }

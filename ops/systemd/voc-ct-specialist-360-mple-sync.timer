@@ -1,0 +1,14 @@
+# systemd timer — voc-ct specialist-360 Mple training-data sync
+# Schedule: nightly 23:30 UTC (= 05:00 IST).
+# Pair with: voc-ct-specialist-360-mple-sync.service
+
+[Unit]
+Description=VoC Control Tower — specialist-360 Mple training-data sync (nightly)
+
+[Timer]
+OnCalendar=*-*-* 23:30:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,106 @@
+# systemd service — voc-ct specialist-360 VPP painful per 1000 sync
+#
+# Pulls per-FieldSpecialist painful_count + orders_completed from
+# GOLD.LOGISTICS.SPECIALIST_SCORECARD and upserts into FOUR tables (one nightly run):
+#   1) specialist.vpp_painful_per_1000_30d        (rolling 30d window)
+#   2) specialist.vpp_painful_per_1000_60d        (rolling 60d window)
+#   3) specialist.vpp_painful_per_1000_90d        (rolling 90d window)
+#   4) specialist.vpp_painful_per_1000_lifetime   (full scorecard scan)
+# Source of truth for the vpp_painful_per_1000_{30d,60d,90d,lifetime} fields
+# surfaced on GET /v1/specialist/{id} + the 360 concentration page (30d-vs-60d
+# worsening/improving trajectory).
+#
+# Metric definition locked Mohan 2026-05-12:
+#   painful = inverted scores 1+2+3 (HurtsWorst, HurtsWholeLot, HurtsEvenMore)
+#   denominator = TASK_STATUS=3 orders in the same window
+#   test/dummy FieldSpecialist filtered out at write-time (--exclude-tests default on)
+#   30d window dropped 2026-05-12, then REVIVED with 60d 2026-06-23 (mig 135/136)
+#   when the concentration page needed 30d-vs-60d trajectory.
+#
+# Pair with: voc-ct-specialist-360-vpp-painful-per-1000-sync.timer
+# Schedule: nightly 22:40 UTC (= 04:10 IST), between orders-sync (04:00) and
+#   mat-view refresh (04:35). FOUR ExecStart steps run sequentially under one
+#   Type=oneshot unit — all must succeed for the unit to be 'active'; any
+#   failure marks the timer run as failed (journalctl alarm path unchanged).
+#   KEEP installed unit in sync with this file: a 2-vs-4-step drift silently
+#   froze 30d/60d for 6 days (fixed 2026-06-29). Re-cp + daemon-reload on change.
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-specialist-360-vpp-painful-per-1000-sync.{service,timer} \
+#           /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-specialist-360-vpp-painful-per-1000-sync.timer
+
+[Unit]
+Description=VoC Control Tower — specialist-360 VPP painful per 1000 sync (90d + lifetime)
+After=docker.service network.target
+Requires=docker.service
+
+# Alert on failure, and retry once every 4h until it succeeds.
+# Added 2026-08-12: the DEV_CITADEL_WH quota outage failed this unit for
+# five days with no notification and no reattempt between nightly runs.
+OnFailure=voc-ct-alert@%n.service voc-ct-retry@%n.timer
+
+[Service]
+Type=oneshot
+User=root
+# Load env so ${VOC_PG_ORCHESTRATOR_PASSWORD} expands in ExecStart below.
+EnvironmentFile=/opt/voc-control-tower/.env
+
+# Step 1 — 30d window (rolling, ~2s typical). Trajectory numerator for the
+# concentration page (30d-vs-60d worsening/improving).
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-vpp-painful-per-1000-sync-30d \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.vpp_painful_per_1000_sync --mode nightly --window 30d
+
+# Step 2 — 60d window (rolling, ~2s typical).
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-vpp-painful-per-1000-sync-60d \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.vpp_painful_per_1000_sync --mode nightly --window 60d
+
+# Step 3 — 90d window (rolling, ~2s typical).
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-vpp-painful-per-1000-sync-90d \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.vpp_painful_per_1000_sync --mode nightly --window 90d
+
+# Step 4 — lifetime window (Wong-Baker era → today, ~2s typical).
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-vpp-painful-per-1000-sync-lifetime \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.vpp_painful_per_1000_sync --mode nightly --window lifetime
+
+Restart=no
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-360-vpp-painful-per-1000-sync
+
+[Install]
+WantedBy=multi-user.target

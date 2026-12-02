@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1.6
+# Extends the shared voc-orchestrator runtime image (`additional_contexts: base`)
+# with the compiled Vite v2 dashboard bundle so non-UI workers avoid Node builds.
+
+FROM node:20-slim AS frontend-builder
+WORKDIR /frontend
+COPY frontend/package*.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+ARG GIT_SHA=unknown
+ARG VITE_V2_SPECIALIST_RECORD=0
+ARG VITE_FRESHDESK_HOST=NorthstarOps.freshdesk.com
+ENV GIT_SHA=${GIT_SHA}
+ENV VITE_V2_SPECIALIST_RECORD=${VITE_V2_SPECIALIST_RECORD}
+ENV VITE_FRESHDESK_HOST=${VITE_FRESHDESK_HOST}
+RUN npm run build
+
+FROM base AS runtime
+ARG GIT_SHA=unknown
+ENV GIT_SHA=${GIT_SHA}
+COPY --from=frontend-builder --chown=voc:voc /frontend/dist/ /app/src/services/auth_gate/static/dashboard/v2/

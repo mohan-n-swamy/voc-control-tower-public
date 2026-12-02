@@ -1,0 +1,30 @@
+# systemd service — specialist_360 identity hourly sync (M4)
+# Pulls STAGING.PROD_DISPATCH_API.specialist → specialist_360.identity (+history)
+
+[Unit]
+Description=VoC Control Tower — specialist_360 identity hourly sync
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-360-identity-sync \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_specialist_360 \
+    -e PG_PASSWORD=${VOC_PG_SPECIALIST_360_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.specialist_360_identity_sync
+
+Restart=no
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-360-identity-sync
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,35 @@
+# systemd timer — G-guard: verify /specialist-360/ still returns 301 (sunset 2026-05-16)
+#
+# Intent: alert if the nginx redirect block is accidentally removed (e.g. after
+# a full nginx config redeploy that omits the exact-match block), allowing the
+# standalone specialist-360.html to come back unnoticed.
+#
+# Schedule: daily at 06:00 UTC (= 11:30 IST), low-traffic hour.
+# Pair with: in.NorthstarOps.voc-ct.specialist-360-sunset-guard.service
+#
+# Install on VPS (Linux):
+#   sudo cp ops/launchd/in.NorthstarOps.voc-ct.specialist-360-sunset-guard.timer \
+#           /etc/systemd/system/voc-ct-specialist-360-sunset-guard.timer
+#   sudo cp ops/launchd/in.NorthstarOps.voc-ct.specialist-360-sunset-guard.service \
+#           /etc/systemd/system/voc-ct-specialist-360-sunset-guard.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-specialist-360-sunset-guard.timer
+#
+# Verify:
+#   systemctl list-timers | grep specialist-360-sunset
+#   journalctl -u voc-ct-specialist-360-sunset-guard.service --since today
+#
+# One-shot test fire:
+#   sudo systemctl start voc-ct-specialist-360-sunset-guard.service
+
+[Unit]
+Description=VoC Control Tower — G-guard: verify /specialist-360/ → 301 (sunset guard)
+Documentation=ops/launchd/in.NorthstarOps.voc-ct.specialist-360-sunset-guard.service
+
+[Timer]
+OnCalendar=*-*-* 06:00:00 UTC
+Persistent=true
+AccuracySec=300
+
+[Install]
+WantedBy=timers.target

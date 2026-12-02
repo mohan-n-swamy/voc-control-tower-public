@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=720" />
+<title>08 · Weekly Digest · v4</title>
+<!--
+================================================================================
+  V-GATE — Screen 08 v4 / Weekly Digest (email Mon 9am IST)
+================================================================================
+  Q: What does the VoC Lead see in the first 2 seconds of opening this email,
+     and what action does it enable?
+  A: A subject line that *is* the synthesis ("VPP ↑38% in BLR-MetroHub,
+     3 fatal-tier this week"). On open, a single 1-line headline action,
+     a 3-bullet executive summary, and one CTA button (Open Hub Leaderboard).
+     They can act in 5 sec without opening any of the collapsed details.
+
+  Doctrine compliance:
+   1. Synthesis-first / BLUF        — subject IS the synthesis · 1-line action
+                                      · 3-bullet exec summary · CTA above all
+                                      details
+   2. Trust gradient                — confidence dot per bullet
+   3. Editable + auditable          — synthesis is editable in web view;
+                                      version + author footer
+   4. Canonical taxonomy            — voc_category bullets reference taxonomy
+   5. Cost discipline               — provenance footer in web view (cost ·
+                                      cache · model · prompt-version)
+
+  Render mode: this single file is the WEB view. For email send, the same
+  HTML is inlined (no external CSS); the <details> blocks render as native
+  HTML5 collapsibles in modern Gmail / Outlook clients, and degrade to
+  visible text blocks in older clients.
+================================================================================
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_shared.css" />
+<script src="_shell.js" defer></script>
+<style>
+body { background:#EEEEEE; }
+
+/* Mock email client chrome */
+.mailer {
+  max-width: 760px; margin: 24px auto 60px; background:#fff;
+  border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.08), 0 1px 0 rgba(0,0,0,.04);
+  overflow:hidden;
+}
+.mail-toolbar {
+  display:flex; align-items:center; gap:10px; padding:10px 14px;
+  border-bottom:1px solid var(--brand-border); background:#FAFAFA;
+}
+.mail-toolbar .icon-btn {
+  width:30px; height:30px; border-radius:6px; background:transparent; border:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  font:600 13px/1 var(--brand-font); color:var(--brand-grey); cursor:pointer;
+}
+.mail-toolbar .icon-btn:hover { background:#fff; color:#333; }
+.mail-toolbar .sep { width:1px; height:20px; background:var(--brand-border); margin:0 4px; }
+.mail-toolbar .right {
+  margin-left:auto; font:600 11px/1 var(--mono); color:var(--brand-grey-50);
+}
+
+/* Subject */
+.mail-subj {
+  padding:24px 28px 6px;
+  font:800 22px/1.3 var(--brand-font); color:#1A1A1A; letter-spacing:-.01em;
+}
+.mail-subj .alert { color:var(--brand-red); }
+.mail-meta {
+  padding:0 28px 18px; display:flex; align-items:center; gap:10px;
+  font:600 12px/1.4 var(--brand-font); color:var(--brand-grey);
+  border-bottom:1px solid var(--brand-border);
+}
+.mail-meta .from-av {
+  width:38px; height:38px; border-radius:8px;
+  background:#fff url("assets/voc-logo.png") center/contain no-repeat;
+  border:1px solid var(--brand-border);
+  display:inline-block; font-size:0;
+}
+.mail-meta .who-block { display:flex; flex-direction:column; gap:3px; }
+.mail-meta .who-block .from { font:700 13px/1 var(--brand-font); color:#1A1A1A; }
+.mail-meta .who-block .to { font:600 11px/1 var(--brand-font); color:var(--brand-grey); }
+.mail-meta .stamp { margin-left:auto; font:600 12px/1.4 var(--mono); color:var(--brand-grey-50); }
+
+/* Body — synthesis-first */
+.mail-body { padding:26px 28px; }
+.headline {
+  display:flex; gap:14px; align-items:flex-start;
+  padding:18px 20px;
+  border-radius:12px; background: linear-gradient(180deg, #FFF1E0 0%, #FFFFFF 100%);
+  border:1.5px solid var(--brand-orange);
+}
+.headline .icn {
+  width:40px; height:40px; border-radius:10px;
+  background:var(--brand-orange); color:#1A1A1A;
+  display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;
+  font:800 18px/1 var(--mono);
+}
+.headline .copy {
+  flex:1;
+  font:700 17px/1.4 var(--brand-font); color:#1A1A1A; letter-spacing:-.005em;
+}
+.headline .copy a { color:var(--brand-orange); text-decoration:none; border-bottom:2px solid var(--brand-orange-30); }
+
+/* 3-bullet executive summary */
+.exec {
+  margin:22px 0 0;
+  display:flex; flex-direction:column; gap:10px;
+}
+.exec h3 {
+  margin:0 0 4px; font:800 11px/1 var(--brand-font); letter-spacing:.10em; color:var(--brand-grey); text-transform:uppercase;
+}
+.exec .item {
+  display:grid; grid-template-columns: 28px 1fr; gap:14px;
+  padding:14px 16px; border-radius:10px; background:#fff; border:1px solid var(--brand-border);
+}
+.exec .item .n {
+  width:28px; height:28px; border-radius:8px;
+  background:#1A1A1A; color:var(--brand-orange);
+  display:inline-flex; align-items:center; justify-content:center;
+  font:800 13px/1 var(--mono);
+}
+.exec .item .body .h {
+  font:700 14px/1.4 var(--brand-font); color:#1A1A1A;
+}
+.exec .item .body .h .red { color:var(--brand-red); }
+.exec .item .body .h .green { color:#0E7A55; }
+.exec .item .body .h .amber { color:var(--brand-amber); }
+.exec .item .body .meta {
+  margin-top:6px; font:500 12px/1.5 var(--brand-font); color:var(--brand-grey);
+}
+.exec .item .body .meta b { color:#1A1A1A; font-weight:700; }
+.exec .item .body .row {
+  margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+}
+.exec .item .body .row .conf-dot {
+  font-size:10px;
+}
+
+/* CTA */
+.cta-row {
+  margin:22px 0 0; display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+}
+.cta-btn {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:14px 22px; border-radius:10px; background:var(--brand-orange); color:#fff;
+  font:800 13px/1 var(--brand-font); letter-spacing:.02em; text-decoration:none;
+  box-shadow:0 6px 18px rgba(247,148,29,.30);
+}
+.cta-btn:hover { background:var(--brand-orange-130); }
+.cta-secondary {
+  display:inline-flex; align-items:center; gap:8px;
+  padding:14px 18px; border-radius:10px; background:#fff; color:#333;
+  font:700 13px/1 var(--brand-font); letter-spacing:.02em; text-decoration:none;
+  border:1px solid var(--brand-border);
+}
+.cta-secondary:hover { background:var(--brand-bg-soft); }
+
+/* Section divider + accordions */
+.section-rule {
+  margin:28px 0 14px; padding:14px 0 0; border-top:1px dashed var(--brand-border);
+  font:700 10px/1 var(--brand-font); letter-spacing:.10em; color:var(--brand-grey-50); text-transform:uppercase;
+}
+.acc {
+  background:#fff; border:1px solid var(--brand-border); border-radius:10px;
+  margin:8px 0;
+}
+.acc summary {
+  list-style:none; cursor:pointer; padding:14px 18px;
+  display:flex; align-items:center; gap:12px;
+  font:700 13px/1 var(--brand-font); color:#333;
+}
+.acc summary::-webkit-details-marker { display:none; }
+.acc summary .arr { transition:transform .15s; color:var(--brand-grey); }
+.acc[open] summary .arr { transform:rotate(90deg); }
+.acc summary .preview { font:500 12px/1.4 var(--brand-font); color:var(--brand-grey); flex:1; }
+.acc summary .badge {
+  font:700 10px/1 var(--mono); padding:3px 8px; border-radius:4px;
+  background:var(--brand-bg-soft); color:var(--brand-grey);
+}
+.acc .body { padding:0 18px 18px; }
+
+/* Tables in the digest */
+.dt {
+  width:100%; border-collapse:collapse; font:500 12px/1.4 var(--brand-font);
+}
+.dt th { text-align:left; padding:10px 12px; font:700 10px/1 var(--brand-font); letter-spacing:.06em; color:var(--brand-grey-50); text-transform:uppercase; background:var(--brand-bg-soft); border-bottom:1px solid var(--brand-border); }
+.dt td { padding:10px 12px; border-bottom:1px solid var(--brand-border); }
+.dt tr:last-child td { border-bottom:0; }
+.dt .num { font:700 12px/1 var(--mono); color:#333; }
+.dt .delta { font:700 11px/1 var(--mono); padding:2px 6px; border-radius:4px; }
+.dt .delta.up { background:var(--brand-red-bg); color:var(--brand-red); }
+.dt .delta.down { background:var(--brand-green-15); color:#0E7A55; }
+.dt .delta.flat { background:var(--brand-bg-soft); color:var(--brand-grey); }
+
+/* Notable case mini-cards (Pattern 3) */
+.cases { display:flex; flex-direction:column; gap:8px; }
+.case-card {
+  border:1px solid var(--brand-border); border-radius:8px; padding:12px 14px;
+}
+.case-card .r1 {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  font:500 10px/1 var(--brand-font); color:var(--brand-grey-50);
+}
+.case-card .r1 .req { font:600 10px/1 var(--mono); color:var(--brand-grey-50); letter-spacing:.04em; }
+.case-card .r1 .age { margin-left:auto; }
+.case-card .r1 .sev-ribbon { font-size:9px; padding:3px 6px; }
+.case-card .r1 .fatal-mark { font-size:8px; padding:2px 5px; }
+.case-card .r1 .chip { height:18px; padding:0 7px; font-size:9px; letter-spacing:.06em; opacity:.92; }
+.case-card .r1 .conf-dot { font-size:9px; opacity:.85; }
+.case-card .syn {
+  margin:10px 0 0; font:700 16px/1.35 var(--brand-font); color:#0A0A0A; letter-spacing:-.005em;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden;
+}
+.case-card .r3 {
+  margin:10px 0 0; display:flex; align-items:center; gap:10px;
+  font:500 11px/1 var(--brand-font); color:var(--brand-grey);
+}
+.case-card .r3 .open {
+  margin-left:auto; font:700 11px/1 var(--brand-font); color:var(--brand-orange); text-decoration:none;
+}
+
+/* Footer */
+.mail-foot {
+  margin-top:28px; padding:16px 28px; border-top:1px solid var(--brand-border);
+  background:var(--brand-bg-soft);
+  font:500 11px/1.6 var(--brand-font); color:var(--brand-grey);
+}
+.mail-foot .prov {
+  margin-top:10px; font:600 10px/1.6 var(--mono); color:var(--brand-grey-50);
+}
+.mail-foot .prov b { color:#333; }
+.mail-foot a { color:var(--brand-grey); text-decoration:underline; }
+
+/* Edit-in-web-view */
+.web-only-edit-bar {
+  display:flex; align-items:center; gap:12px;
+  padding:10px 14px; background:#FFF8E1; border-bottom:1px solid #FFE082;
+  font:600 11px/1.4 var(--brand-font); color:#7A4400;
+}
+.web-only-edit-bar .edit-trail .v { background:#FFE0B2; color:#7A4400; }
+.web-only-edit-bar button {
+  margin-left:auto;
+  background:#fff; border:1px solid #FFB74D; color:#7A4400;
+  padding:6px 12px; border-radius:6px; font:700 11px/1 var(--brand-font); cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="mailer">
+
+  <!-- Email-client chrome (web view only) — purely decorative banner so
+       reviewer sees the "email-like" framing. Action icons removed; nav
+       lives in the page footer instead. -->
+  <div class="mail-toolbar" aria-hidden="true">
+    <span class="right">Preview · Weekly digest email</span>
+  </div>
+
+  <!-- Web-view status bar (does not render in actual email send).
+       Edit-synthesis is a future feature (server-side edits not yet wired);
+       button removed until then. -->
+  <div class="web-only-edit-bar" id="editBar">
+    <span id="editBarLeft">📝 Loading latest digest from <span class="mono">workbench.biweekly_report</span>…</span>
+    <span class="edit-trail edited" id="editBarTrail" style="display:none"><span class="v">v—</span><span>—</span></span>
+  </div>
+
+  <!-- Live status banner (only when API unavailable / no data) -->
+  <div id="liveBanner" class="live-empty" style="margin:14px 16px;display:none;"></div>
+
+  <!-- SUBJECT — synthesis-first email. Headline populated live from
+       /api/orch/v1/analytics/weekly_digest when available. -->
+  <h1 class="mail-subj" id="mailSubj">
+    <span class="alert">▲</span> Weekly digest — loading headline…
+  </h1>
+  <div class="mail-meta">
+    <span class="from-av" aria-label="VoC Control Tower"></span>
+    <div class="who-block">
+      <span class="from">VoC Control Tower &lt;voc-digest@priority_pass.in&gt;</span>
+      <span class="to">to: <b>voc-leads@</b>, <b>regional-ops@</b>, <b>quality-team@</b></span>
+    </div>
+    <span class="stamp" id="mailStamp">—</span>
+  </div>
+
+  <div class="mail-body">
+
+    <!-- HEADLINE — 1 line action. Populated live from
+         /api/orch/v1/analytics/weekly_digest .headline. -->
+    <div class="headline" id="headlineBlock" style="display:none">
+      <span class="icn">▸</span>
+      <p class="copy" id="headlineCopy"></p>
+    </div>
+
+    <!-- 3-bullet executive summary — populated from .exec_summary. -->
+    <div id="execLive" style="display:none"></div>
+
+    <!-- CTA -->
+    <div class="cta-row">
+      <a class="cta-btn" href="07-leaderboard-v4.html">Open Hub Leaderboard →</a>
+      <a class="cta-secondary" href="04-reviewer-queue-v4.html">Open reviewer queue</a>
+    </div>
+
+    <!-- Detailed metrics + notable cases are server-side backlog. When
+         /api/orch/v1/analytics/weekly_digest exposes detail tables, this
+         section will be populated. Until then, no fabricated rows. -->
+
+  </div>
+
+  <!-- Footer -->
+  <div class="mail-foot">
+    <p style="margin:0">You're receiving this because you're a VoC Lead or Regional Ops manager.</p>
+    <p class="prov" id="digestProv">
+      <b>Synthesis provenance:</b> source <b>nps.extraction</b> · <b>specialist.event</b> · backed by <span class="mono">workbench.biweekly_report</span>.
+    </p>
+  </div>
+
+</div>
+
+<script>
+  // Live wiring (P7) — GET /api/orch/v1/analytics/weekly_digest
+  // The digest table may not yet exist; if not, show banner and keep mock body.
+  (function () {
+    function $(id){ return document.getElementById(id); }
+    function setText(el, txt){ if (el) el.textContent = txt; }
+
+    function renderLive(data) {
+      if (!data || !data.available) {
+        const banner = $("liveBanner");
+        const note = (data && data.notes && data.notes.length) ? (" — " + data.notes.join(" · ")) : "";
+        banner.textContent = "Live digest not yet available" + note + ". The synthesizer has not produced a report yet — no detail to show.";
+        banner.style.display = "flex";
+        setText($("editBarLeft"), "📝 No digest yet — biweekly_synthesis worker has not produced a report.");
+        setText($("mailSubj"), "Weekly digest — no report yet");
+        return;
+      }
+      // Headline.
+      if (data.headline) {
+        const subj = $("mailSubj");
+        if (subj) {
+          while (subj.firstChild) subj.removeChild(subj.firstChild);
+          const a = document.createElement("span"); a.className = "alert"; a.textContent = "▲";
+          subj.appendChild(a);
+          subj.appendChild(document.createTextNode(" " + data.headline));
+        }
+        const headline = $("headlineCopy");
+        const headlineBlock = $("headlineBlock");
+        if (headline) {
+          while (headline.firstChild) headline.removeChild(headline.firstChild);
+          headline.appendChild(document.createTextNode(data.headline));
+          headline.appendChild(document.createTextNode(" "));
+          const a = document.createElement("a");
+          a.href = "07-leaderboard-v4.html";
+          a.textContent = "Open hub workbench →";
+          headline.appendChild(a);
+        }
+        if (headlineBlock) headlineBlock.style.display = "";
+      }
+      // Exec summary.
+      if (Array.isArray(data.exec_summary) && data.exec_summary.length) {
+        const exec = $("execLive");
+        while (exec.firstChild) exec.removeChild(exec.firstChild);
+        const h = document.createElement("h3");
+        h.textContent = "This week's executive summary";
+        exec.appendChild(h);
+        const list = document.createElement("ol");
+        list.style.paddingLeft = "20px"; list.style.margin = "0";
+        data.exec_summary.forEach(line => {
+          const li = document.createElement("li");
+          li.textContent = line;
+          li.style.padding = "6px 0";
+          list.appendChild(li);
+        });
+        exec.appendChild(list);
+        exec.style.display = "";
+      }
+      // Edit bar.
+      const stamp = data.generated_at ? new Date(data.generated_at).toLocaleString("en-IN", { weekday:"short", day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit" }) : "—";
+      setText($("editBarLeft"), "📝 Live digest · ISO " + (data.iso_year || "—") + "-W" + (data.iso_week || "—") + " · generated " + stamp);
+    }
+
+    function load() {
+      if (!window.api || !window.api.orch) { setTimeout(load, 50); return; }
+      window.api.orch("v1/analytics/weekly_digest")
+        .then(renderLive)
+        .catch((err) => {
+          const banner = $("liveBanner");
+          banner.textContent = "Live digest unavailable: " + (err.message || err) + ". Please reload.";
+          banner.classList.remove("live-empty"); banner.classList.add("live-error");
+          banner.style.display = "flex";
+          setText($("editBarLeft"), "📝 Backend unreachable.");
+          setText($("mailSubj"), "Weekly digest — backend unreachable");
+        });
+    }
+    load();
+  })();
+</script>
+
+</body>
+</html>

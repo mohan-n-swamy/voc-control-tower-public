@@ -1,0 +1,29 @@
+# systemd service — weekly safe docker cleanup
+#
+# Replaces the raw root crontab line
+#   0 4 * * 0 docker image prune -af && docker builder prune -af >/dev/null 2>&1
+# whose `-a` untagged the in-use voc-ct-voc-orchestrator:latest on 2026-08-16
+# and took down all 62 docker-run timer units + the alert email channel for
+# ~26h, invisibly (output went to /dev/null and the alert channel shared the
+# pruned tag). See ops/docker-prune-safe.sh for the full incident note.
+#
+# OnFailure fires the alert template: a prune anomaly is now a same-morning
+# email, not a Monday-timer surprise.
+
+[Unit]
+Description=VoC Control Tower — safe weekly docker prune (dangling-only + tag self-heal)
+After=docker.service
+Requires=docker.service
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/opt/voc-control-tower/ops/docker-prune-safe.sh
+TimeoutStartSec=600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-prune
+
+[Install]
+WantedBy=multi-user.target

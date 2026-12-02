@@ -1,0 +1,52 @@
+_meta:
+  version: "2026.1"
+  description: "Dual-axis Voice-of-Customer (VoC) & Operational Failure Point Taxonomy"
+categories:
+  - name: "Booking & Scheduling"
+    stages:
+      - name: "checkout"
+        failure_points:
+          - name: "Preferred slot unavailable after payment"
+            fatal: true
+          - name: "Address or pin-drop mismatch"
+            fatal: false
+  - name: "Field Arrival & Punctuality"
+    stages:
+      - name: "arrival"
+        failure_points:
+          - name: "Specialist arrived >30m past promised window"
+            fatal: true
+          - name: "Unannounced reschedule without customer consent"
+            fatal: true
+  - name: "Service Execution Quality"
+    stages:
+      - name: "on_site"
+        failure_points:
+          - name: "SOP checklist step skipped on site"
+            fatal: true
+          - name: "Kit or equipment incomplete"
+            fatal: false
+  - name: "Deliverable & SLA Turnaround"
+    stages:
+      - name: "delivery"
+        failure_points:
+          - name: "Final deliverable missed promised turnaround SLA"
+            fatal: true
+          - name: "Formatting or notification link error"
+            fatal: false
+  - name: "Billing & Refunds"
+    stages:
+      - name: "post_service"
+        failure_points:
+          - name: "Refund delayed past SLA window"
+            fatal: false
+          - name: "Coupon or bundle discount not applied"
+            fatal: false
+  - name: "Support Responsiveness"
+    stages:
+      - name: "support"
+        failure_points:
+          - name: "Escalated ticket closed without resolution"
+            fatal: true
+          - name: "Repeated context asked across handoffs"
+            fatal: false

@@ -1,0 +1,27 @@
+[Unit]
+Description=voc-control-tower pilot-launch readiness audit (10-section health view)
+Documentation=file:///opt/voc-control-tower/docs/PILOT-LAUNCH-CHECKLIST.md
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/voc-control-tower
+# Run as the host user that can ssh to localhost (or has direct docker access).
+# On the VPS this is `root` (deployment user); change if multi-tenant.
+User=root
+# SSH_HOST=local → use docker directly on this host (no ssh round-trip).
+Environment=PILOT_READINESS_SSH_HOST=local
+ExecStart=/bin/bash /opt/voc-control-tower/ops/pilot-readiness-audit.sh --ssh-host local
+# Capture stdout to syslog for journalctl + ops-log file for trend analysis.
+StandardOutput=append:/var/log/voc-ct/pilot-readiness-audit.log
+StandardError=append:/var/log/voc-ct/pilot-readiness-audit.log
+# Don't restart on failure — daily timer handles retry rhythm.
+Restart=no
+# Non-zero exit (FAIL>0) is the signal; let systemd record it.
+SuccessExitStatus=0
+# Time limit: should complete in <2 minutes; 5 min cap to catch hangs.
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

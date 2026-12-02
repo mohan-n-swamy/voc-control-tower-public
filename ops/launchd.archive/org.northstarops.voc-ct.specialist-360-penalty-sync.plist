@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-360-penalty-sync — compute + persist nightly penalty events into penalty.event
+  Schedule: 04:15 IST = 22:45 UTC (previous day)
+  RAM budget: 80 MiB peak
+  Depends on: orders-sync completing at 04:00 IST (fresh order data in Postgres).
+  Required before: refresh-mat-views at 04:35 IST (peer_percentile_30d reads penalty.event).
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux.
+  On Linux: convert to systemd timer (see ops/README.md §Systemd alternative).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-360-penalty-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.penalty_sync_scheduler</string>
+        <string>--mode</string>
+        <string>nightly</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 22:45 UTC = 04:15 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>45</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-360-penalty-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-360-penalty-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

@@ -1,0 +1,43 @@
+# systemd service — M16 Phase 1c voc_complaints_aggregator reflect-external (every 15 min).
+#
+# Mirrors 12 cross-module events (penalty / hr_action / training /
+# freshdesk_recent / email_dispatch / Snowflake OMS / inline escalation) into
+# voc_complaints.case_action as idempotent reflector rows. Permission-denied
+# surfaces (voc_aggregator lacks SELECT on penalty.*, training.*, etc.) skip
+# cleanly with a Prometheus counter — no abort.
+#
+# Idempotency: UNIQUE(voc_case_id, action_type, external_event_id) partial idx.
+# Re-runs of the same window emit zero new rows (ON CONFLICT DO NOTHING).
+#
+# Single-writer: voc_aggregator (mig 076 §GRANT).
+# Advisory lock: 817 (distinct from refresh 816 / flush 818 / sheet-gap 819).
+# Pair with: voc-ct-voc-complaints-reflect.timer (every 15 min at :08/:23/:38/:53 UTC).
+# Spec: docs/plans/m16-voc-complaints-stage1.md §7.1b.
+
+[Unit]
+Description=VoC Control Tower — voc_complaints reflector (M16 Phase 1c, every 15 min)
+After=docker.service network.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-voc-complaints-reflect \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_USER=voc_aggregator \
+    -e PG_PASSWORD=${VOC_PG_AGGREGATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.voc_complaints_aggregator reflect-external
+
+Restart=no
+TimeoutStartSec=900
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-complaints-reflect
+
+[Install]
+WantedBy=multi-user.target

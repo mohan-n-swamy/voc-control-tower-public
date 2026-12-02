@@ -1,0 +1,20 @@
+# systemd timer — M28 voc_metrics rollup compute (daily 03:00 UTC).
+#
+# Pair with: voc-ct-m28-rollup.service
+#
+# 03:00 UTC = 08:30 IST — runs after M16 refresh + reflector workers
+# have completed their daily catch-up windows. The 5-min offsets used by
+# other timers (:05/15, :10/15) keep aggregator-side races out of view.
+#
+# Spec: docs/plans/m28-voc-metrics-stage1.md
+
+[Unit]
+Description=VoC Control Tower — M28 voc_metrics rollup compute (daily 03:00 UTC)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+AccuracySec=300
+
+[Install]
+WantedBy=timers.target

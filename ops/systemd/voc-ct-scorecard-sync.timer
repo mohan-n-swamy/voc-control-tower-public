@@ -1,0 +1,16 @@
+# systemd timer — voc-ct scorecard sync
+# Schedule: every hour at :15 (offset from other syncs).
+# Pair with: voc-ct-scorecard-sync.service
+
+[Unit]
+Description=VoC Control Tower — scorecard sync (hourly incremental)
+
+[Timer]
+OnCalendar=*-*-* *:15:00
+Persistent=true
+AccuracySec=60
+# Spread *:15 herd (post-pass-2 perf audit).
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

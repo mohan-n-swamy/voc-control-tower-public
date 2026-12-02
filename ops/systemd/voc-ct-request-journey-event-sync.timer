@@ -1,0 +1,11 @@
+# systemd timer — request_journey event log daily sync (M3 Phase 1B)
+[Unit]
+Description=VoC Control Tower — request_journey event log daily sync
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+AccuracySec=300
+
+[Install]
+WantedBy=timers.target

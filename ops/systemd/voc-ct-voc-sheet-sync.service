@@ -1,0 +1,20 @@
+[Unit]
+Description=VoC Control Tower — voc-sheet-sync (nightly VOC Google Sheet reconcile)
+After=network.target docker.service
+
+# Pre-reqs (one-time, human-driven):
+#   1. Local: HOME=$HOME/.gws/work GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file gws auth login
+#   2. Pack:  tar czf /tmp/gws-work.tgz -C $HOME/.gws/work .
+#   3. scp + install on VPS at /opt/.gws/work (root:root 0700)
+#
+# The worker reads PG_HOST/PG_PORT/PG_DB/PG_USER/PG_PASSWORD (not DATABASE_URL).
+# Bash wrapper sources .env so VOC_PG_SHEET_SYNC_PASSWORD interpolates inline.
+
+[Service]
+Type=oneshot
+User=root
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/bin/bash -c 'set -a && source /opt/voc-control-tower/.env && set +a && /usr/bin/docker run --rm --network voc-ct_voc-ct-net --env-file /opt/voc-control-tower/.env -e PYTHONPATH=/app -e HOME=/home/voc -e GWS_WORK_HOME=/home/voc/.gws/work -e GOOGLE_WORKSPACE_CLI_KEYRING_BACKEND=file -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e PG_DB=voc_control_tower -e PG_USER=voc_sheet_sync -e PG_PASSWORD="$VOC_PG_SHEET_SYNC_PASSWORD" -e VOC_CT_SA_PATH=/opt/app-secrets/voc-dashboard-sa.json -v /opt/.gws/work:/home/voc/.gws/work -v /opt/app-secrets/voc-dashboard-sa.json:/opt/app-secrets/voc-dashboard-sa.json:ro voc-ct-voc-orchestrator python3 -m src.workers.voc_sheet_sync --mode reconcile'
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-voc-sheet-sync

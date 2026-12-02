@@ -1,0 +1,11 @@
+# systemd timer — M10 customer_360 hourly sync (*:20 UTC).
+[Unit]
+Description=VoC Control Tower — customer_360 sync (M10, hourly)
+
+[Timer]
+OnCalendar=*-*-* *:20:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

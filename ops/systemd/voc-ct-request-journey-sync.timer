@@ -1,0 +1,12 @@
+# systemd timer — request_journey state sync (hourly)
+[Unit]
+Description=VoC Control Tower — request_journey state sync (hourly)
+
+[Timer]
+OnCalendar=*-*-* *:30:00 UTC
+RandomizedDelaySec=120
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

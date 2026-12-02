@@ -1,0 +1,27 @@
+# systemd service — spec 217 MEA-5: nightly difficult-vein event sync from
+# Snowflake PROD_DISPATCH_API.TASKS. Pair with: voc-ct-specialist-wbr-dv-sync.timer
+# Runs BEFORE the fact build (23:20 UTC) so the night's fact rows can read fresh
+# events; incremental from watermark, append-only, staleness/shrink guards fail loud.
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-specialist-wbr-dv-sync.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-specialist-wbr-dv-sync.timer
+
+[Unit]
+Description=VoC Control Tower — specialist_wbr difficult-vein sync (spec 217 MEA-5, nightly)
+After=docker.service network.target
+Requires=docker.service
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+WorkingDirectory=/opt/voc-control-tower
+ExecStart=/usr/bin/docker run --rm --network voc-ct_voc-ct-net \
+  --env-file /opt/voc-control-tower/.env \
+  -e PG_HOST=voc-ct-db -e PG_PORT=5432 -e WORKER_DATABASE_URL= -e DATABASE_URL= \
+  -v /opt/voc-control-tower/src:/app/src:ro \
+  voc-ct-voc-orchestrator:latest \
+  python -m src.workers.specialist_wbr_difficult_vein_sync --mode nightly

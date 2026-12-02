@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple Computer//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  specialist-360-orders-sync — sync FieldSpecialist orders from Snowflake into Postgres (nightly)
+  Schedule: 04:00 IST = 22:30 UTC (previous day)
+  RAM budget: 120 MiB peak
+  Runs FIRST in the specialist-360 chain; downstream workers depend on fresh order data.
+
+  Chain order (IST):
+    04:00  orders-sync       ← this plist
+    04:15  penalty-sync
+    04:20  feedback-pick
+    04:35  refresh-mat-views
+    05:00  mple-sync
+
+  NOTE: launchd plist format (macOS dev / reference). NorthstarOps VPS runs Linux.
+  On Linux: convert to systemd timer (see ops/README.md §Systemd alternative).
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>in.NorthstarOps.voc-ct.specialist-360-orders-sync</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/python3.11</string>
+        <string>-m</string>
+        <string>src.workers.orders_sync</string>
+        <string>--mode</string>
+        <string>nightly</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/opt/voc-control-tower</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PYTHONPATH</key>
+        <string>/opt/voc-control-tower</string>
+        <key>ENV_FILE</key>
+        <string>/opt/app-secrets/.env</string>
+    </dict>
+
+    <!-- 22:30 UTC = 04:00 IST -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key><integer>22</integer>
+        <key>Minute</key><integer>30</integer>
+    </dict>
+
+    <key>StandardOutPath</key>
+    <string>/var/log/voc-ct/specialist-360-orders-sync.out</string>
+    <key>StandardErrorPath</key>
+    <string>/var/log/voc-ct/specialist-360-orders-sync.err</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- Throttle: 1 h prevents accidental double-run on launchd restart -->
+    <key>ThrottleInterval</key>
+    <integer>3600</integer>
+</dict>
+</plist>

@@ -1,0 +1,40 @@
+# systemd service — spec 217 S1b: nightly specialist_wbr.order_fact build (MEA-1).
+# Pair with: voc-ct-specialist-wbr-fact-build.timer
+# Runs AFTER scorecard-sync (hourly :15), penalty sync (22:45 UTC) and vpp_painful (22:40 UTC).
+# First run on a fresh VPS:  ... python -m src.workers.specialist_wbr_fact_build --mode backfill
+#
+# Install on VPS:
+#   sudo cp ops/systemd/voc-ct-specialist-wbr-fact-build.{service,timer} /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now voc-ct-specialist-wbr-fact-build.timer
+
+[Unit]
+Description=VoC Control Tower — specialist_wbr fact build (spec 217 MEA-1, nightly)
+After=docker.service network.target
+Requires=docker.service
+OnFailure=voc-ct-alert@%n.service
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/opt/voc-control-tower/.env
+
+ExecStart=/usr/bin/docker run --rm \
+    --name voc-ct-specialist-wbr-fact-build \
+    --network voc-ct_voc-ct-net \
+    --env-file /opt/voc-control-tower/.env \
+    -e PG_HOST=voc-ct-db \
+    -e PG_PORT=5432 \
+    -e PG_USER=voc_orchestrator \
+    -e PG_PASSWORD=${VOC_PG_ORCHESTRATOR_PASSWORD} \
+    voc-ct-voc-orchestrator:latest \
+    python -m src.workers.specialist_wbr_fact_build --mode nightly
+
+Restart=no
+TimeoutStartSec=3600
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=voc-ct-specialist-wbr-fact-build
+
+[Install]
+WantedBy=multi-user.target

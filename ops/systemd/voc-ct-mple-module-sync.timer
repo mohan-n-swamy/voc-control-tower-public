@@ -1,0 +1,20 @@
+# systemd timer — voc-ct M5 v1.1 mple-module-sync.
+# Schedule: every 3h anchored at 05:00 UTC (05,08,11,14,17,20,23 UTC =
+# 10:30,13:30,16:30,19:30,22:30,01:30,04:30 IST). Changed from daily 05:00 UTC
+# on 2026-08-24 (Mohan) to cut worst-case data staleness from 24h to ~3h.
+# The 05:00 UTC anchor is load-bearing: voc-ct-training-snapshot-sync runs at
+# 05:30 UTC and expects a fresh module sync 30 min prior.
+# Overnight gap 23:00→05:00 UTC is 6h — deliberate (off-hours).
+# Runs after voc-ct-specialist-360-mple-sync (23:30 UTC) so the user_registry is fresh.
+# Pair with: voc-ct-mple-module-sync.service
+
+[Unit]
+Description=VoC Control Tower — M5 v1.1 mple-module sync (3-hourly)
+
+[Timer]
+OnCalendar=*-*-* 05/3:00:00 UTC
+Persistent=true
+AccuracySec=60
+
+[Install]
+WantedBy=timers.target

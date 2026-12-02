@@ -1,0 +1,11 @@
+# systemd timer — M8 NPS response sync every 5 min
+[Unit]
+Description=VoC Control Tower — NPS response sync (M8, every 5 min)
+
+[Timer]
+OnCalendar=*:00/30
+Persistent=true
+AccuracySec=30
+
+[Install]
+WantedBy=timers.target
