@@ -1,5 +1,7 @@
 # VoC Control Tower — Voice-of-Customer, Staff-360 & Golden Flow
 
+[![Start](https://github.com/mohan-n-swamy/voc-control-tower-public/actions/workflows/start.yml/badge.svg)](https://github.com/mohan-n-swamy/voc-control-tower-public/actions/workflows/start.yml)
+
 An open-source Voice-of-Customer (VoC), operational quality, Staff-360, and Golden Flow fulfillment control tower built on FastAPI and PostgreSQL — unifying NPS comments, call transcripts, and support chats into a declarative YAML defect taxonomy with pre-LLM PII scrubbing and CAPA workflow bridging.
 
 ![VoC Control Tower — Voice-of-Customer, Staff-360 & Golden Flow Overview](docs/screens/overview.png)
