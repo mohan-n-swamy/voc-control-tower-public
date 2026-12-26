@@ -17,16 +17,17 @@ Customer feedback sits fragmented across survey sheets, call recordings, and cha
 - PostgreSQL single-writer ledger schemas (`db/migrations/`) for VoC cases, NPS, Staff-360, Customer-360, and CAPA bridges.
 - Bundled `golden_flow/calculator.py` measuring zero-deviation end-to-end order completion + `bin/voc-demo.py` zero-credential demo.
 
-## Quickstart (Under 5 Minutes)
+## Quickstart
 
 ```bash
-git clone https://github.com/mohan-n-swamy/voc-control-tower-public.git
-cd voc-control-tower-public
-cp .env.example .env
-python3 bin/voc-demo.py                 # run offline VoC taxonomy & Golden Flow demonstration
-pytest -q tests_public/                 # run taxonomy, fatal-flag & Golden Flow unit tests
-docker compose up -d                    # launch PostgreSQL, Redis, FastAPI services & frontend
+git clone https://github.com/mohan-n-swamy/voc-control-tower-public.git && cd voc-control-tower-public && make start
 ```
+
+When it works, you see JSON taxonomy and Golden Flow metrics (`"golden_flow_pct": 50.0`) from `bin/voc-demo.py` followed by `3 passed` from `pytest`.
+
+Prerequisites: Python 3.11+ (with `venv` and `pip`), `make`.
+
+Next: edit `rules/voc_taxonomy.yaml` for your defect taxonomy, or set the `VOC_PG_*_PASSWORD` values in `.env` and run `docker compose up -d` to launch the PostgreSQL, Redis, FastAPI, and frontend stack. Note: `Dockerfile` still contains `COPY` lines for paths not shipped in this public repository (`scripts/`, `data/TrainingAcademy-config/`, `docs/channel-source-classification.sql`, `tools/`).
 
 ## Configure for Your Organization
 
